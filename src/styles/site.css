@@ -187,22 +187,27 @@ a {
   gap: 8px;
   height: var(--bar);
   text-decoration: none;
-}
-
-.bar-name,
-.bar nav a {
   white-space: nowrap;
 }
 
 .bar-name {
+  margin-right: auto;
   font-weight: 650;
-  white-space: nowrap;
 }
 
+/* A popover by default, so the browser's own box has to go first. */
 .bar nav {
+  position: static;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
 }
 
 .bar nav a {
@@ -212,6 +217,18 @@ a {
 .bar nav a:hover {
   background: var(--plate);
   color: var(--ink);
+}
+
+.bar .bar-mail {
+  order: 1;
+  height: 44px;
+  min-height: 44px;
+  padding-block: 0;
+  color: var(--ink);
+}
+
+.bar-menu {
+  display: none;
 }
 
 .bar :focus-visible {
@@ -255,17 +272,9 @@ a {
   cursor: pointer;
 }
 
-.button:hover {
-  background: #fff;
-}
-
 /* On a plate the quiet button takes the color of the fog. */
 .plate .button:not(.button-main) {
   background: var(--fog);
-}
-
-.plate .button:not(.button-main):hover {
-  background: #fff;
 }
 
 .button:active {
@@ -277,9 +286,16 @@ a {
   color: var(--plate);
 }
 
-.button-main:hover {
-  background: var(--agent);
-  color: #fff;
+/* Only for a real pointer: on a touch screen a hover color stays after the tap. */
+@media (hover: hover) {
+  .button:hover,
+  .plate .button:not(.button-main):hover {
+    background: #fff;
+  }
+
+  .button-main:hover {
+    background: #3a3d4a;
+  }
 }
 
 .button:focus-visible {
@@ -306,7 +322,7 @@ a {
 }
 
 .hero-text {
-  max-width: 44rem;
+  max-width: 50rem;
 }
 
 h1 {
@@ -323,6 +339,12 @@ h1 span {
   margin-top: 20px;
   font: 400 2.0625rem/1.2 var(--pixel);
   color: var(--agent);
+}
+
+.job {
+  margin-top: 4px;
+  font-size: 1.25rem;
+  font-weight: 650;
 }
 
 .lead {
@@ -379,8 +401,10 @@ h1 span {
   color: #fff;
 }
 
-.floor .button-job:hover {
-  background: var(--ink);
+@media (hover: hover) {
+  .floor .button-job:hover {
+    background: var(--ink);
+  }
 }
 
 .floor .button-job:focus-visible {
@@ -519,6 +543,11 @@ h1 span {
 
 .side-right {
   align-items: flex-end;
+}
+
+/* The last plate before Contact stands on the same side as Contact, clear of the figure. */
+#education {
+  align-self: flex-start;
 }
 
 .jobs > li,
@@ -661,25 +690,20 @@ h1 span {
 .lost {
   display: grid;
   align-content: center;
-  justify-items: start;
-  gap: 20px;
   min-height: 100svh;
   padding: var(--gutter);
-}
-
-.lost img {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  image-rendering: pixelated;
 }
 
 .lost h1 {
   max-width: 12ch;
   font-size: 4.125rem;
+}
+
+.lost .plate {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  width: min(100%, 44rem);
 }
 
 .lost p {
@@ -724,8 +748,66 @@ h1 span {
     margin-top: 0;
   }
 
-  .bar nav span {
+  .bar nav .icon {
     display: none;
+  }
+
+  .bar {
+    column-gap: 12px;
+  }
+
+  .bar nav a {
+    padding-inline: 8px;
+  }
+
+  .bar .bar-mail .icon {
+    display: none;
+  }
+
+  .bar .bar-mail {
+    padding-inline: 14px;
+  }
+}
+
+/* Too narrow for a row of words: the links go in a menu. */
+@media (max-width: 50em) {
+  .bar-menu {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--bar);
+    margin-right: -12px;
+    padding-inline: 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 1.0625rem/1.2 var(--text);
+    cursor: pointer;
+  }
+
+  .bar nav {
+    position: fixed;
+    inset: var(--bar) 0 auto;
+    width: 100%;
+    padding: 0 var(--gutter) 16px;
+    background: var(--ink);
+    color: var(--plate);
+  }
+
+  .bar nav:not(:popover-open) {
+    display: none;
+  }
+
+  .bar nav a {
+    flex: 1 0 100%;
+    gap: 16px;
+    padding-inline: 0;
+    border-top: 2px solid #33353f;
+  }
+
+  .bar nav .icon {
+    display: block;
   }
 }
 
@@ -740,11 +822,6 @@ h1 span {
     max-width: none;
     width: 100%;
     padding: clamp(18px, 4vw, 40px);
-    background: var(--plate);
-  }
-
-  .hero .button:not(.button-main) {
-    background: var(--fog);
   }
 
   .side {
@@ -801,7 +878,10 @@ h1 span {
 
   .bar {
     gap: 0 4px;
-    padding-right: 0;
+  }
+
+  .job {
+    font-size: 1.0625rem;
   }
 
   .bar-name {
@@ -810,14 +890,6 @@ h1 span {
 
   .bar-name span {
     display: none;
-  }
-
-  .bar nav {
-    gap: 0;
-  }
-
-  .bar nav a {
-    padding-inline: 10px;
   }
 
   .focus > div,
@@ -865,6 +937,14 @@ h1 span {
     padding-inline: 12px;
   }
 
+  .lost h1 {
+    font-size: 2.75rem;
+  }
+
+  .lost {
+    align-content: end;
+  }
+
   .company span {
     display: block;
     margin-left: 0;
@@ -874,12 +954,20 @@ h1 span {
 /* Phones on their side: little height, so the first screen gets smaller. */
 @media (max-height: 30em) and (min-aspect-ratio: 9/10) {
   h1 {
-    font-size: 2.75rem;
+    font-size: 2.40625rem;
+  }
+
+  .hero-text {
+    padding: 14px 20px;
   }
 
   .role {
     margin-top: 8px;
     font-size: 1.375rem;
+  }
+
+  .job {
+    font-size: 1.0625rem;
   }
 
   .lead {
@@ -895,6 +983,14 @@ h1 span {
   .hero .actions,
   .facts {
     margin-top: 14px;
+  }
+
+  .side .plate {
+    width: 58%;
+  }
+
+  .lost h1 {
+    font-size: 2.40625rem;
   }
 
   /* One row, so the agents stay in view. */
@@ -952,10 +1048,6 @@ h1 span {
 
   .floor {
     gap: 8px;
-  }
-
-  .bar nav a {
-    padding-inline: 7px;
   }
 }
 
@@ -1103,6 +1195,13 @@ h1 span {
 
 .paper section {
   break-inside: avoid;
+}
+
+/* The sizes above are for paper. On a screen the same page is a third larger. */
+@media screen {
+  .paper {
+    zoom: 1.34;
+  }
 }
 
 @media print {

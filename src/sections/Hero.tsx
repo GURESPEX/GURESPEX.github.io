@@ -7,11 +7,12 @@ export function Hero() {
   const [first, last] = person.name.split(' ')
   return (
     <section id="top" className="hero" data-shot="hero">
-      <div className="hero-text">
+      <div className="hero-text plate" data-solid>
         <h1 translate="no">
           <span>{first}</span> <span>{last}</span>
         </h1>
         <p className="role">{person.role}</p>
+        <p className="job">{person.job}</p>
         <p className="lead">{person.summary}</p>
         <div className="actions">
           <a className="button button-main" href={`mailto:${person.email}`}>
@@ -24,10 +25,6 @@ export function Hero() {
           </a>
         </div>
         <ul className="facts">
-          <li>
-            <Icon name="briefcase" />
-            {person.job}
-          </li>
           <li>
             <Icon name="book" />
             {education.honors}, Computer Science

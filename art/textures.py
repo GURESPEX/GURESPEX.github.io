@@ -36,6 +36,9 @@ FONT = {
     "3": "110001010001110", "4": "101101111001001", " ": "0" * 15,
 }
 
+# Three columns cannot tell a W from an N or a V from a U, so these have five.
+WIDE = {"V": "1000110001100010101000100", "W": "1000110001101011010101010"}
+
 page = Image.new("RGB", (256, 256), FOG)
 draw = ImageDraw.Draw(page)
 
@@ -54,9 +57,8 @@ def noise(x, y, w, h, amount):
 
 def text(x, y, value, color, scale=1):
     for ch in value:
-        if ch == "W":
-            # Three columns cannot tell a W from an N, so this one has five.
-            for k, bit in enumerate("1000110001101011010101010"):
+        if ch in WIDE:
+            for k, bit in enumerate(WIDE[ch]):
                 if bit == "1":
                     rect(x + (k % 5) * scale, y + (k // 5) * scale, scale, scale, color)
             x += 6 * scale
@@ -187,7 +189,7 @@ def main():
     noise(64, 144, 32, 32, 3)
     bevel(96, 144, 32, 32, STEEL, (128, 131, 146), STEEL_LO)
     bevel(128, 144, 64, 16, ORANGE, (255, 140, 90), (180, 58, 14))
-    text(134, 147, "REVIEW", INK, 2)
+    text(132, 147, "REVIEW", INK, 2)
     bevel(128, 160, 64, 16, COBALT, COBALT_HI, (22, 30, 120))
     text(144, 163, "SHIP", (240, 240, 244), 2)
     for i in range(8):

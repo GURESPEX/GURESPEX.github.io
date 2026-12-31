@@ -28,6 +28,8 @@ import { readLayout, readScroll, view } from './view'
 
 const FRAME = 1 / 30
 const COUNTER = { x: 0, y: 0.925, z: 0.62 }
+/** Jobs are read beside the figure, not in front of it. */
+const READING_X = 0.46
 const GATE_X = 4.9
 const BELT_SECONDS = 3.4
 
@@ -174,7 +176,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
   const memory = useRef({
     shot: '',
     time: 0,
-    idle: 9,
+    idle: 0,
+    after: 9,
     attend: 0,
     yaw: 0,
     pitch: 0,
@@ -264,22 +267,27 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     floor.tick(still ? 0.8 : dt)
     const { world } = floor
     const open = world.jobs.some((job) => job.stage !== 'shipped')
-    m.idle = open ? 0 : m.idle + dt
-    if (!still && m.idle > 11) {
+    // A visitor who only watches gets a job to watch. After their own first job, no others come.
+    m.idle = open || view.shot !== 'method' ? 0 : m.idle + dt
+    if (!still && !floor.visited && m.idle > 6) {
       m.idle = 0
-      floor.drop(MathUtils.randFloat(-2.6, 2.6), MathUtils.randFloat(2.2, 4.2))
+      floor.drop(MathUtils.randFloat(-2.6, 2.6), MathUtils.randFloat(2.2, 4.2), false)
     }
 
-    const cut = m.shot !== view.shot
+    // The camera moves in while a job is read, and stays to see it leave.
+    const review = floor.review
+    m.after = review > 0 ? 0 : m.after + dt
+    const name = view.shot === 'method' && !still && m.after < 1.1 ? 'review' : view.shot
+    const cut = m.shot !== name
     if (cut) {
       if (m.shot && !still && !paused) {
         gl.render(scene, camera)
         m.dissolve?.start(gl.domElement)
       }
-      m.shot = view.shot
+      m.shot = name
     }
-    const shot: Shot = SHOTS[view.shot]
-    parts.aside.visible = view.shot !== 'hero'
+    const shot: Shot = SHOTS[name]
+    parts.aside.visible = name !== 'hero'
 
     // Camera: fixed, with a slow drift that follows the scroll.
     const lens = camera as PerspectiveCamera
@@ -287,12 +295,15 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const frame = portrait ? shot.tall : shot.wide
     let { fov } = frame
     let lift = frame.shift[1]
-    if (portrait && view.shot === 'hero') {
-      // Head and shoulders, 0.8 m, always fill the band above the words.
+    /** Makes `metres` of the subject fill a band of the screen, whatever its size. */
+    const fit = (metres: number, band: { middle: number; height: number }) => {
       const distance = Math.hypot(...frame.eye.map((value, axis) => value - frame.look[axis]!))
-      fov = MathUtils.radToDeg(2 * Math.atan(0.8 / view.band.height / 2 / distance))
-      lift = 0.5 - view.band.middle
+      fov = MathUtils.radToDeg(2 * Math.atan(metres / band.height / 2 / distance))
+      lift = 0.5 - band.middle
     }
+    if (portrait && name === 'hero') fit(0.8, view.band)
+    if (name === 'review') fit(1.75, view.floor)
+    if (name === 'method') lift = 0.5 - view.floor.middle
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
     lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
     lens.lookAt(...frame.look)
@@ -312,7 +323,6 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const pose = POSES[shot.pose]
     figure.position.set(...pose.at)
     figure.rotation.y = pose.turn
-    const review = floor.review
     const reading = shot.pose === 'counter' && review > 0
     m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
     const breath = still ? 0 : Math.sin(m.time * 1.7)
@@ -333,9 +343,14 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const pitch = MathUtils.clamp(-aimY, -0.35, 0.4)
     m.yaw = cut || still ? yaw : damp(m.yaw, yaw, 7, dt)
     m.pitch = cut || still ? pitch : damp(m.pitch, pitch, 7, dt)
-    const nod =
-      reading && review > 0.62 ? Math.sin(((review - 0.62) / 0.38) * Math.PI * 2) * 0.16 : 0
-    head.rotation.set(MathUtils.lerp(m.pitch, 0.42, m.attend) + nod, m.yaw * 0.72, 0)
+    // Two nods: the head comes up from the job and goes down again, twice, and then it ships.
+    const nodding = MathUtils.clamp((review - 0.5) / 0.44, 0, 1)
+    const nod = -0.5 * (0.5 - 0.5 * Math.cos(nodding * Math.PI * 4))
+    head.rotation.set(
+      MathUtils.lerp(m.pitch, 0.5, m.attend) + nod * m.attend,
+      m.yaw * 0.72 + m.attend * 0.42,
+      0,
+    )
     torso.rotation.set(m.attend * 0.06 + breath * 0.006, m.yaw * 0.28, 0)
 
     if (shot.pose === 'desk') {
@@ -350,12 +365,11 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       armR.rotation.set(-0.5, 0, -0.55)
       foreR.rotation.set(-2.1, 0, still ? 0.1 : 0.1 + Math.sin(m.time * 4) * 0.16)
     } else {
-      // Hand up while reading, down on the crate to approve it.
-      const stamp = reading ? MathUtils.smoothstep(review, 0.72, 0.9) : 0
-      armL.rotation.set(-0.34 * (0.4 + 0.6 * m.attend), 0, 0.07)
-      foreL.rotation.set(-0.5 - m.attend * 0.35, 0, 0)
-      armR.rotation.set(-0.12 - m.attend * (1.05 - stamp * 0.25), 0, -0.07 + m.attend * 0.2)
-      foreR.rotation.set(-0.3 - m.attend * (1.1 - stamp * 0.75), 0, 0)
+      // Both hands on the counter while reading, one beside the crate.
+      armL.rotation.set(-0.14 - m.attend * 0.42, 0, 0.07 + m.attend * 0.22)
+      foreL.rotation.set(-0.5 - m.attend * 0.45, 0, 0)
+      armR.rotation.set(-0.12 - m.attend * 0.3, 0, -0.07)
+      foreR.rotation.set(-0.3 - m.attend * 0.6, 0, 0)
     }
 
     // The agents.
@@ -401,14 +415,14 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       if (!job) return
       let { x, z } = job
       if (job.stage === 'review' || job.stage === 'shipped') {
-        x = COUNTER.x
+        x = READING_X
         z = COUNTER.z
       }
       if (job.stage === 'shipped') {
         const gone = (m.leaving.get(job.id) ?? 0) + (still ? BELT_SECONDS : dt)
         m.leaving.set(job.id, gone)
         const along = Math.max(0, gone - 0.35) / BELT_SECONDS
-        x = along * (GATE_X + 0.4)
+        x = READING_X + along * (GATE_X - READING_X + 0.4)
         gate = along > 0.55 && along < 1 ? 1 : 0
         crate.visible = along < 1
       }

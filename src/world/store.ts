@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { addJob, approve, count, createWorld, FLOOR, step } from './jobs'
 
 /** Seconds the reviewer takes to read a job before it may ship. */
-export const REVIEW_SECONDS = 2.2
+export const REVIEW_SECONDS = 2.8
 
 let world = createWorld([
   [-1.5, 2.4],
@@ -11,6 +11,7 @@ let world = createWorld([
 ])
 let reviewing = 0
 let paused = false
+let visited = false
 let snapshot = { ...count(world), full: false, paused }
 const listeners = new Set<() => void>()
 
@@ -36,8 +37,13 @@ export const floor = {
   get review() {
     return snapshot.review ? Math.min(reviewing / REVIEW_SECONDS, 1) : 0
   },
+  /** True once the visitor has given a job. From then on every job on the floor is theirs. */
+  get visited() {
+    return visited
+  },
   /** Drops a job at the nearest point the agents can reach. */
-  drop(x: number, z: number) {
+  drop(x: number, z: number, byVisitor = true) {
+    visited ||= byVisitor
     const before = world
     world = addJob(
       world,

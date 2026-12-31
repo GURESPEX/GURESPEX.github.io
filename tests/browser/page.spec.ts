@@ -54,6 +54,7 @@ test('says who, what and how to make contact before any scrolling', async ({ pag
     page.getByText(person.role, { exact: true }),
     page.locator('.hero').getByRole('link', { name: 'Email me' }),
     page.locator('.hero').getByRole('link', { name: 'CV as PDF' }),
+    page.getByText(person.job, { exact: true }),
     page.locator('.facts li').last(),
   ]) {
     const box = (await item.boundingBox())!
@@ -115,6 +116,7 @@ test('the camera cuts through a dissolve', async ({ page }) => {
 test('the scene can be paused and resumed', async ({ page }) => {
   await page.goto('/')
   await sceneReady(page)
+  await page.getByRole('button', { name: 'Give the agents a job' }).click()
   await page.getByRole('button', { name: 'Pause the scene' }).click()
   await page.waitForTimeout(600)
   await page.addStyleTag({ content: 'body > :not(.scene) { visibility: hidden }' })
@@ -143,9 +145,23 @@ test.describe('with reduced motion', () => {
   })
 })
 
+test('every section is one click away, from the row or from the menu', async ({ page }) => {
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: 'Menu' })
+  const links = page.getByRole('navigation', { name: 'Sections' })
+  const phone = await menu.isVisible()
+  await expect(links).toBeVisible({ visible: !phone })
+  if (phone) await menu.click()
+  await links.getByRole('link', { name: 'Projects' }).click()
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeInViewport()
+  await expect(links).toBeVisible({ visible: !phone })
+})
+
 test('has no accessibility violations', async ({ page }) => {
   await page.goto('/')
   await page.waitForTimeout(900)
+  const menu = page.getByRole('button', { name: 'Menu' })
+  if (await menu.isVisible()) await menu.click()
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([])
 })

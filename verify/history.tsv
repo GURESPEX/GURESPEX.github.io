@@ -45,3 +45,5 @@ ts	id	event	commit	hash	note	result
 2026-12-31T19:45:14Z	review-takes-its-time	run	f142385	fe1710e9b1708461	exit 0, 20.3 s	holds
 2026-12-31T19:46:12Z	agents-carry	run	f142385	630dbbadcdc7f38a	exit 0, 8.8 s	holds
 2026-12-31T19:46:23Z	review-takes-its-time	run	f142385	fe1710e9b1708461	exit 0, 6.7 s	holds
+2026-12-31T20:08:05Z	review-takes-its-time	run	b1fe3e9	7cfa21c09a8512dc	exit 0, 2.4 s	holds
+2026-12-31T20:08:07Z	review-takes-its-time	sync	b1fe3e9	7cfa21c09a8512dc	Review is 2.8 s now and drop() also notes whether a visitor asked. The rule is the same and the test covers both.	holds

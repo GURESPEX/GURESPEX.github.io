@@ -17,11 +17,25 @@ export function Header() {
       <a className="bar-name" href="#top" aria-label={person.name} translate="no">
         {first} <span>{last}</span>
       </a>
-      <nav aria-label="Sections">
+      <a className="button bar-mail" href={`mailto:${person.email}`}>
+        <Icon name="mail" />
+        Email me
+      </a>
+      {/* A row of links on wide screens, and a menu that opens without a script on phones. */}
+      <button type="button" className="bar-menu" popoverTarget="sections">
+        <Icon name="menu" />
+        Menu
+      </button>
+      <nav
+        id="sections"
+        popover="auto"
+        aria-label="Sections"
+        onClick={(event) => event.currentTarget.hidePopover()}
+      >
         {links.map((link) => (
-          <a key={link.to} href={link.to} aria-label={link.name}>
+          <a key={link.to} href={link.to}>
             <Icon name={link.icon} />
-            <span>{link.name}</span>
+            {link.name}
           </a>
         ))}
       </nav>
