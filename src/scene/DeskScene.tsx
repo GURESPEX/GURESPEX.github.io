@@ -77,11 +77,11 @@ function Pipe({ x, z, label }: { x: number; z: number; label: string }) {
   return (
     <group position={[x, 0.75, z]}>
       <mesh geometry={mouth} material={steel} castShadow />
-      <mesh material={glassInside} position-y={2.8} renderOrder={5}>
-        <cylinderGeometry args={[0.31, 0.31, 5, 32, 1, true]} />
+      <mesh material={glassInside} position-y={4.3} renderOrder={5}>
+        <cylinderGeometry args={[0.31, 0.31, 8, 32, 1, true]} />
       </mesh>
-      <mesh material={glass} position-y={2.8} renderOrder={6}>
-        <cylinderGeometry args={[0.31, 0.31, 5, 32, 1, true]} />
+      <mesh material={glass} position-y={4.3} renderOrder={6}>
+        <cylinderGeometry args={[0.31, 0.31, 8, 32, 1, true]} />
       </mesh>
       <mesh position={[0, 0.72, 0.35]} renderOrder={7}>
         <planeGeometry args={[0.62, 0.232]} />
@@ -215,7 +215,7 @@ export function DeskScene() {
         r.t = 0;
         drawWork(paper, r.shown, true);
       }
-      if (r.marked && r.t > 0.75) {
+      if (r.marked && r.t > 1.05) {
         r.phase = "out";
         r.t = 0;
       }
@@ -273,8 +273,8 @@ export function DeskScene() {
           <mesh position-y={0.05} rotation-x={Math.PI / 2} material={lamps.bulb}>
             <circleGeometry args={[0.44, 40]} />
           </mesh>
-          <mesh position-y={2.4} material={darkSteel}>
-            <cylinderGeometry args={[0.025, 0.025, 4, 8]} />
+          <mesh position-y={3.4} material={darkSteel}>
+            <cylinderGeometry args={[0.025, 0.025, 6, 8]} />
           </mesh>
         </group>
 

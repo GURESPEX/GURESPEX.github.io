@@ -91,9 +91,9 @@ export function CapsuleBody() {
       g.fillRect(0, 0, w, h);
       g.fillStyle = ink;
       for (const x of [40, 40 + w / 2]) {
-        g.font = font(44, 650, true);
+        g.font = font(35, 650, true);
         g.fillText("N. Thongchomphu", x, 92, w / 2 - 60);
-        g.font = font(30, 500);
+        g.font = font(27, 500);
         g.fillText(person.role, x, 142);
         g.fillStyle = "#c2c9ce";
         for (let i = 0; i < 5; i++)
@@ -127,7 +127,7 @@ export function Capsule() {
   const calm = useMemo(wantsLessMotion, []);
   const holder = useRef<THREE.Group>(null!);
   const body = useRef<THREE.Group>(null!);
-  const spin = useRef({ angle: -0.35, speed: 0, held: false });
+  const spin = useRef({ angle: 1.2, speed: 0, held: false });
   const tangent = useMemo(() => new THREE.Vector3(), []);
 
   const grab = useGrab({

@@ -16,23 +16,27 @@ type View = {
   /** Which side of a wide screen the object stands on: 1 is right. */
   side: number;
   up?: number;
+  /** How high the object is, for the upper half of an upright screen, and its middle there. */
+  tall: number;
+  mid?: number;
 };
 
 const views: Record<Stop, View> = {
-  intake: { turn: -14, rise: 4, dist: 7.2, fit: 3, side: 1, up: 0.35 },
-  "job-0": { turn: 16, rise: 6, dist: 11, fit: 4.6, side: 1, up: 0 },
-  "job-1": { turn: -18, rise: -5, dist: 11, fit: 4.8, side: -1, up: 0 },
-  "job-2": { turn: 20, rise: 5, dist: 10, fit: 4, side: 1, up: 0 },
-  "job-3": { turn: -16, rise: 8, dist: 10.5, fit: 4.6, side: -1, up: 0 },
-  desk: { turn: -8, rise: 32, dist: 10.5, fit: 4.7, side: 1, up: 0.45 },
-  projects: { turn: 0, rise: 19, dist: 11.5, fit: 5.2, side: 1, up: 0 },
-  skills: { turn: -24, rise: 24, dist: 9.5, fit: 4.2, side: -1, up: 0.2 },
-  contact: { turn: 8, rise: 23, dist: 11, fit: 5.2, side: 1, up: -0.1 },
+  intake: { turn: -14, rise: 4, dist: 7.2, fit: 3, side: 1, up: 0.35, tall: 3, mid: 0.3 },
+  "job-0": { turn: 16, rise: 6, dist: 11, fit: 4.6, side: 1, up: 0, tall: 3.4 },
+  "job-1": { turn: -18, rise: -5, dist: 11, fit: 4.8, side: -1, up: 0, tall: 3.4 },
+  "job-2": { turn: 20, rise: 5, dist: 10, fit: 4, side: 1, up: 0, tall: 3.4 },
+  "job-3": { turn: -16, rise: 8, dist: 10.5, fit: 4.6, side: -1, up: 0, tall: 3.4 },
+  desk: { turn: -8, rise: 32, dist: 10.5, fit: 4.7, side: 1, up: 0.45, tall: 3.4 },
+  projects: { turn: 0, rise: 19, dist: 11.5, fit: 5.2, side: 1, up: 0, tall: 3.4 },
+  skills: { turn: -24, rise: 24, dist: 9.5, fit: 4.2, side: -1, up: 0.2, tall: 3.4 },
+  contact: { turn: 8, rise: 23, dist: 11, fit: 5.2, side: 1, up: -0.1, tall: 3.4 },
 };
 
 export const FOV = 28;
-/** Same width as the media query in styles.css. */
-const WIDE = 860;
+/** Words beside the object or below it. Same condition as the media query in styles.css. */
+const isWide = (width: number, height: number) => width >= 860 || width > height;
+const BAR = 64;
 
 /** The place on the tube after smoothing. Every moving part reads this one. */
 export const travel = { place: 0, y: 0 };
@@ -43,6 +47,8 @@ const keys = {
   rise: list("rise"),
   dist: list("dist"),
   fit: list("fit"),
+  tall: list("tall"),
+  mid: list("mid"),
   side: list("side"),
   x: stops.map((s) => focus[s][0]),
   y: stops.map((s, i) => focus[s][1] + list("up")[i]),
@@ -62,7 +68,7 @@ export function Rig() {
       : THREE.MathUtils.damp(travel.place, journey.place, 7, dt);
     const p = travel.place;
     lightRoom(p);
-    const wide = size.width >= WIDE;
+    const wide = isWide(size.width, size.height);
 
     lean.current.x = calm ? 0 : THREE.MathUtils.damp(lean.current.x, pointer.x, 3, dt);
     lean.current.y = calm ? 0 : THREE.MathUtils.damp(lean.current.y, pointer.y, 3, dt);
@@ -70,12 +76,17 @@ export function Rig() {
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const share = wide ? 0.52 : 0.94;
     const needed = between(keys.fit, p) / (2 * half * (size.width / size.height) * share);
-    const dist = Math.max(between(keys.dist, p) * (wide ? 1 : 1.25), needed);
+    const room = wide ? 0.88 : 0.5 - BAR / size.height;
+    const dist = Math.max(
+      wide ? between(keys.dist, p) : 0,
+      needed,
+      between(keys.tall, p) / (2 * half * room),
+    );
     const turn = THREE.MathUtils.degToRad(between(keys.turn, p) + lean.current.x * 3.5);
     const rise = THREE.MathUtils.degToRad(between(keys.rise, p) + lean.current.y * -2);
 
     const x = between(keys.x, p);
-    const y = between(keys.y, p);
+    const y = between(keys.y, p) + (wide ? 0 : between(keys.mid, p));
     const z = between(keys.z, p);
     travel.y = y;
     camera.position.set(
@@ -87,7 +98,7 @@ export function Rig() {
 
     // Slide the picture so the object stands beside the text, or above it on a phone.
     const right = wide ? between(keys.side, p) * 0.23 : 0;
-    const top = wide ? 0 : 0.21;
+    const top = wide ? 0 : 0.25 - BAR / 2 / size.height;
     camera.setViewOffset(
       size.width,
       size.height,

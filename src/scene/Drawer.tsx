@@ -145,11 +145,11 @@ export function Drawer() {
           <mesh position={[0, 0.3, back]} material={steel}>
             <boxGeometry args={[W + 0.24, 0.66, 0.05]} />
           </mesh>
-          <mesh position={[0, 0.27, FRONT + 0.32]} material={enamel} castShadow receiveShadow>
-            <boxGeometry args={[W + 0.4, 0.82, 0.09]} />
+          <mesh position={[0, -0.2, FRONT + 0.32]} material={enamel} castShadow receiveShadow>
+            <boxGeometry args={[W + 0.4, 0.62, 0.09]} />
           </mesh>
           <mesh
-            position={[0, 0.12, FRONT + 0.44]}
+            position={[0, -0.2, FRONT + 0.44]}
             rotation-z={Math.PI / 2}
             material={cobalt}
             castShadow

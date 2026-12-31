@@ -19,8 +19,8 @@ export function DeskSection() {
       <div className="text">
         <h2 id="desk-title">Agents build. I approve.</h2>
         <p>
-          I work with agents such as Claude Code and check everything they hand me. Take my seat:
-          hold the stamp down to approve a sheet, or send it back.
+          Agents such as Claude Code hand me work and I check it. Take my seat: hold the stamp down
+          to approve, or send it back.
         </p>
 
         <div className="ticket" data-solid>
