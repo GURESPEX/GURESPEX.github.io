@@ -65,8 +65,15 @@ test('says who, what and how to make contact before any scrolling @every-engine'
   }
 })
 
-test('a job given to the agents ships only after a review @every-engine', async ({ page }) => {
+test('a job given to the agents ships only after a review @every-engine', async ({
+  page,
+  browserName,
+}) => {
   await page.goto('/')
+  const webgl = await page.evaluate(() =>
+    Boolean(document.createElement('canvas').getContext('webgl2')),
+  )
+  test.skip(browserName !== 'chromium' && !webgl, 'This machine gives this engine no WebGL')
   await sceneReady(page)
   const status = page.locator('.floor')
   await status.scrollIntoViewIfNeeded()
