@@ -1,0 +1,51 @@
+name: Site
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.23.3
+        with:
+          node-version-file: .node-version
+          cache: true
+      - run: vp check
+      - run: node verify/check.mjs
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      # After the build, because the privacy test reads the built pages too.
+      - run: pnpm test
+      - run: pnpm test:browser
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/client
+          include-hidden-files: true
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

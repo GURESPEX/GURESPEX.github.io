@@ -1,0 +1,44 @@
+import { Icon } from '../components/Icon'
+import { education, skills } from '../data/cv'
+
+export function Skills() {
+  return (
+    <section id="skills" className="side side-right" data-shot="skills">
+      <div className="plate" data-solid>
+        <h2>Skills</h2>
+        <dl className="skills">
+          {skills.map((group) => (
+            <div key={group.name}>
+              <dt>
+                <Icon name={group.icon} />
+                {group.name}
+              </dt>
+              <dd>{group.items.join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="plate" data-solid id="education">
+        <h2>Education</h2>
+        <p className="dates">
+          {education.from} to {education.to}
+        </p>
+        <h3>{education.degree}</h3>
+        <p className="company">
+          {education.school} <span>{education.college}</span>
+        </p>
+        <dl className="grades">
+          <div>
+            <dt>Honors</dt>
+            <dd>{education.honors}</dd>
+          </div>
+          <div>
+            <dt>GPA</dt>
+            <dd>{education.gpa}</dd>
+          </div>
+        </dl>
+        <p>Courses in AI: {education.courses.join(', ')}.</p>
+      </div>
+    </section>
+  )
+}

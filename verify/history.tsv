@@ -1,0 +1,32 @@
+ts	id	event	commit	hash	note	result
+2026-12-31T19:22:09Z	floor-review-gate	add	bde2c2e	630dbbadcdc7f38a	A job ships only through approve, one at a time, after an agent has put it on the counter, and the shipped count always equals jobs made minus jobs open	unchecked
+2026-12-31T19:22:09Z	floor-jobs-finish	add	bde2c2e	630dbbadcdc7f38a	Every job on the floor is shipped in the end, as long as time passes and reviews go on	unchecked
+2026-12-31T19:22:25Z	review-takes-its-time	add	bde2c2e	dda96ba7387f6b9d	A job on the counter ships only after the full review time, and each job gets its own	unchecked
+2026-12-31T19:22:26Z	waived-src-components-floorstatus-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:27Z	waived-src-components-icon-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:27Z	waived-src-components-scene-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:28Z	waived-src-router-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:28Z	waived-src-routetree-gen-ts	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:29Z	waived-src-routes-404-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:29Z	waived-src-routes-root-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:30Z	waived-src-routes-cv-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:30Z	waived-src-routes-index-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:31Z	waived-src-sections-contact-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:31Z	waived-src-sections-experience-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:32Z	waived-src-sections-header-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:32Z	waived-src-sections-hero-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:32Z	waived-src-sections-method-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:33Z	waived-src-sections-notfound-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:33Z	waived-src-sections-projects-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:34Z	waived-src-sections-skills-tsx	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:34Z	waived-src-data-cv-ts	waive	bde2c2e		Layout and copy. The browser tests check that every fact reaches the page.	waived
+2026-12-31T19:22:35Z	waived-src-scene-dissolve-ts	waive	bde2c2e		Drawing: reads the world and never changes its rules. Checked by looking and by the browser tests.	waived
+2026-12-31T19:22:35Z	waived-src-scene-material-ts	waive	bde2c2e		Drawing: reads the world and never changes its rules. Checked by looking and by the browser tests.	waived
+2026-12-31T19:22:35Z	waived-src-scene-shots-ts	waive	bde2c2e		Drawing: reads the world and never changes its rules. Checked by looking and by the browser tests.	waived
+2026-12-31T19:22:36Z	waived-src-scene-view-ts	waive	bde2c2e		Drawing: reads the world and never changes its rules. Checked by looking and by the browser tests.	waived
+2026-12-31T19:22:36Z	waived-src-scene-stage-tsx	waive	bde2c2e		Drawing: reads the world and never changes its rules. Checked by looking and by the browser tests.	waived
+2026-12-31T19:22:37Z	waived-art-models-py	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
+2026-12-31T19:22:37Z	waived-art-textures-py	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
+2026-12-31T19:22:38Z	waived-scripts-finish-build-mjs	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
+2026-12-31T19:22:38Z	waived-scripts-serve-mjs	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
+2026-12-31T19:22:39Z	waived-scripts-still-mjs	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived

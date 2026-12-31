@@ -1,0 +1,988 @@
+@font-face {
+  font-family: 'Departure Mono';
+  src: url('@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --fog: #c5c5ce;
+  --plate: #e6e6eb;
+  --ink: #14151b;
+  --mute: #474955;
+  --line: #a5a5b1;
+  --agent: #2231c2;
+  --human: #a83508;
+  --human-fill: #f0591e;
+
+  /* The pixel font is drawn on an 11 px grid, so its sizes are multiples of 11. */
+  --pixel: 'Departure Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  --text: 'Archivo', system-ui, sans-serif;
+  --gutter: clamp(16px, 4vw, 64px);
+  --bar: 56px;
+  --notch: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: calc(var(--bar) + 16px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fog);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--text);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h1,
+h2 {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+
+h2 {
+  font-size: 2.75rem;
+  line-height: 1.1;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--agent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--agent);
+  color: #fff;
+}
+
+.icon {
+  flex: none;
+  display: block;
+}
+
+.skip {
+  position: fixed;
+  z-index: 3;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--plate);
+  transform: translateY(-80px);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* The scene: one picture behind everything, in big square pixels. */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+.scene > div {
+  position: absolute !important;
+  inset: 0;
+}
+
+.scene canvas,
+.still {
+  image-rendering: pixelated;
+}
+
+.cover,
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scene[data-ready] .still {
+  visibility: hidden;
+}
+
+/* Header */
+
+.bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  flex-wrap: wrap;
+  min-height: var(--bar);
+  padding-inline: var(--gutter);
+  background: var(--ink);
+  color: var(--plate);
+}
+
+.bar a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--bar);
+  text-decoration: none;
+}
+
+.bar-name,
+.bar nav a {
+  white-space: nowrap;
+}
+
+.bar-name {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.bar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bar nav a {
+  padding-inline: 12px;
+}
+
+.bar nav a:hover {
+  background: var(--plate);
+  color: var(--ink);
+}
+
+.bar :focus-visible {
+  outline-color: var(--plate);
+  outline-offset: -6px;
+}
+
+/* Buttons and plates have corners cut in whole pixels. */
+
+.button,
+.plate,
+.slot {
+  clip-path: polygon(
+    var(--notch) 0,
+    calc(100% - var(--notch)) 0,
+    calc(100% - var(--notch)) var(--notch),
+    100% var(--notch),
+    100% calc(100% - var(--notch)),
+    calc(100% - var(--notch)) calc(100% - var(--notch)),
+    calc(100% - var(--notch)) 100%,
+    var(--notch) 100%,
+    var(--notch) calc(100% - var(--notch)),
+    0 calc(100% - var(--notch)),
+    0 var(--notch),
+    var(--notch) var(--notch)
+  );
+}
+
+.button {
+  --notch: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 20px 8px 16px;
+  border: 0;
+  background: var(--plate);
+  color: var(--ink);
+  font: 600 1.0625rem/1.2 var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #fff;
+}
+
+/* On a plate the quiet button takes the color of the fog. */
+.plate .button:not(.button-main) {
+  background: var(--fog);
+}
+
+.plate .button:not(.button-main):hover {
+  background: #fff;
+}
+
+.button:active {
+  translate: 0 2px;
+}
+
+.button-main {
+  background: var(--ink);
+  color: var(--plate);
+}
+
+.button-main:hover {
+  background: var(--agent);
+  color: #fff;
+}
+
+.button:focus-visible {
+  outline-offset: -7px;
+}
+
+.button-main:focus-visible {
+  outline-color: var(--plate);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* First screen */
+
+.hero {
+  display: flex;
+  align-items: center;
+  min-height: calc(100svh - var(--bar));
+  padding: 32px var(--gutter);
+}
+
+.hero-text {
+  max-width: 44rem;
+}
+
+h1 {
+  font-size: 5.5rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+h1 span {
+  display: block;
+}
+
+.role {
+  margin-top: 20px;
+  font: 400 2.0625rem/1.2 var(--pixel);
+  color: var(--agent);
+}
+
+.lead {
+  max-width: 34rem;
+  margin-top: 20px;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.hero .actions {
+  margin-top: 28px;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.facts li {
+  display: flex;
+  gap: 12px;
+}
+
+/* How I work */
+
+.window {
+  display: flex;
+  align-items: flex-end;
+  height: 78svh;
+  padding-bottom: 24px;
+}
+
+.method,
+.side {
+  padding-inline: var(--gutter);
+}
+
+.plate {
+  --notch: 8px;
+  padding: clamp(24px, 4vw, 56px);
+  background: var(--plate);
+}
+
+.floor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.floor .button {
+  background: var(--agent);
+  color: #fff;
+}
+
+.floor .button:hover {
+  background: var(--ink);
+}
+
+.floor .button:focus-visible {
+  outline-color: #fff;
+}
+
+.floor dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 12px 16px;
+  background: var(--plate);
+}
+
+.floor dl div,
+.floor dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.floor dd {
+  min-width: 2ch;
+  font: 400 1.375rem/1 var(--pixel);
+}
+
+.floor p {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.floor p:empty {
+  display: none;
+}
+
+.agent {
+  color: var(--agent);
+}
+
+.human {
+  color: var(--human);
+}
+
+.intro {
+  max-width: 40rem;
+  margin-top: 16px;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+  padding-top: 32px;
+}
+
+/* A job runs along the line: blue with the agents, orange once it is approved. */
+.steps::before {
+  content: '';
+  position: absolute;
+  inset: 5px 0 auto;
+  height: 2px;
+  background: var(--ink);
+}
+
+.steps::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--agent);
+}
+
+.steps h3 {
+  margin-top: 12px;
+}
+
+.steps li[data-who='agent'] :is(.icon, .who) {
+  color: var(--agent);
+}
+
+.steps li[data-who='me'] :is(.icon, .who) {
+  color: var(--human);
+}
+
+.who {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.focus {
+  margin-top: 56px;
+}
+
+.focus > div,
+.skills > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  gap: 8px 32px;
+  padding-block: 20px;
+  border-top: 2px solid var(--line);
+}
+
+.focus dt,
+.skills dt {
+  display: flex;
+  gap: 12px;
+  font-weight: 650;
+}
+
+.focus dd {
+  max-width: 42rem;
+}
+
+.proof {
+  margin-top: 8px;
+  color: var(--mute);
+}
+
+/* Experience, projects, skills, contact: a plate on one side, the scene on the other. */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 32svh;
+}
+
+.side .plate {
+  width: min(100%, 760px);
+}
+
+.side-right {
+  align-items: flex-end;
+}
+
+.jobs > li,
+.projects > li {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 2px solid var(--line);
+}
+
+.dates,
+.kind {
+  color: var(--mute);
+}
+
+.dates {
+  font: 400 1.03125rem/1.4 var(--pixel);
+}
+
+.jobs h3 {
+  margin-top: 4px;
+}
+
+.company {
+  font-weight: 600;
+}
+
+.company span {
+  margin-left: 8px;
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.jobs ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.jobs ul li {
+  position: relative;
+  max-width: 62ch;
+  padding-left: 22px;
+}
+
+.jobs ul li::before {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+}
+
+.projects > li {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  background: var(--ink);
+  color: var(--plate);
+}
+
+.projects .kind {
+  margin-bottom: 8px;
+}
+
+.stack {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.skills {
+  margin-top: 28px;
+}
+
+#education .dates {
+  margin-top: 28px;
+}
+
+.grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin-block: 20px;
+}
+
+.grades dt {
+  color: var(--mute);
+}
+
+.grades dd {
+  font: 400 1.375rem/1.3 var(--pixel);
+}
+
+.contact {
+  min-height: 100svh;
+  padding-block: 32svh 12svh;
+}
+
+.address {
+  display: inline-block;
+  margin-block: 24px;
+  font: 400 1.375rem/1.4 var(--pixel);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  min-height: 1.55em;
+  margin-top: 12px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 12px;
+}
+
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.links a:hover {
+  color: var(--agent);
+}
+
+/* 404 */
+
+.lost {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 20px;
+  min-height: 100svh;
+  padding: var(--gutter);
+}
+
+.lost img {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.lost h1 {
+  max-width: 12ch;
+  font-size: 4.125rem;
+}
+
+.lost p {
+  max-width: 32ch;
+}
+
+@media (max-width: 85em) {
+  h1 {
+    font-size: 4.125rem;
+  }
+}
+
+@media (max-width: 68.75em) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 0 0 0 36px;
+  }
+
+  .steps::before {
+    inset: 0 auto 0 5px;
+    width: 2px;
+    height: auto;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    column-gap: 20px;
+  }
+
+  .steps li > * {
+    grid-column: 2;
+  }
+
+  .steps li > .icon {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+  }
+
+  .steps h3 {
+    margin-top: 0;
+  }
+
+  .bar nav span {
+    display: none;
+  }
+}
+
+/* Tall screens: the scene is a window above the words. */
+@media (max-aspect-ratio: 9/10) {
+  .hero {
+    align-items: flex-end;
+    padding: 0 var(--gutter) 16px;
+  }
+
+  .hero-text {
+    max-width: none;
+    width: 100%;
+    padding: clamp(18px, 4vw, 40px);
+    background: var(--plate);
+  }
+
+  .hero .button:not(.button-main) {
+    background: var(--fog);
+  }
+
+  .side {
+    align-items: stretch;
+    padding-top: 52svh;
+  }
+
+  .side .plate {
+    width: 100%;
+  }
+
+  .window {
+    height: 72svh;
+  }
+}
+
+@media (max-width: 40em) {
+  :root {
+    --bar: 52px;
+  }
+
+  h1 {
+    font-size: min(2.40625rem, 10.2vw);
+  }
+
+  h2 {
+    font-size: 2.0625rem;
+  }
+
+  .role {
+    margin-top: 12px;
+    font-size: 1.375rem;
+  }
+
+  .lead,
+  .intro {
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+
+  .hero .actions,
+  .facts {
+    margin-top: 16px;
+  }
+
+  .facts {
+    gap: 4px;
+    font-size: 0.9375rem;
+  }
+
+  .button {
+    padding-right: 16px;
+  }
+
+  .bar {
+    gap: 8px;
+    padding-right: 4px;
+  }
+
+  .bar-name {
+    font-size: 1.0625rem;
+  }
+
+  .bar-name span {
+    display: none;
+  }
+
+  .bar nav {
+    gap: 0;
+  }
+
+  .bar nav a {
+    padding-inline: 7px;
+  }
+
+  .focus > div,
+  .skills > div {
+    grid-template-columns: 1fr;
+  }
+
+  .projects > li {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .floor dl {
+    gap: 8px 16px;
+    padding: 10px 12px;
+    font-size: 0.9375rem;
+  }
+
+  .company span {
+    display: block;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* The name loads in blocks, like a picture coming off a disc. */
+  .hero-text > * {
+    animation: load 0.45s steps(7) backwards;
+  }
+
+  .hero-text > :nth-child(2) {
+    animation-delay: 0.1s;
+  }
+
+  .hero-text > :nth-child(n + 3) {
+    animation-delay: 0.2s;
+  }
+
+  .steps::after {
+    animation: along 10s steps(48) infinite;
+  }
+
+  @keyframes load {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes along {
+    0%,
+    4% {
+      left: 0;
+      background: var(--agent);
+    }
+    64%,
+    76% {
+      left: 61.5%;
+      background: var(--agent);
+    }
+    77% {
+      left: 61.5%;
+      background: var(--human-fill);
+    }
+    96%,
+    100% {
+      left: calc(100% - 12px);
+      background: var(--human-fill);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 68.75em) {
+  .steps::after {
+    animation-name: down;
+  }
+
+  @keyframes down {
+    0%,
+    4% {
+      top: 0;
+      background: var(--agent);
+    }
+    64%,
+    76% {
+      top: 62%;
+      background: var(--agent);
+    }
+    77% {
+      top: 62%;
+      background: var(--human-fill);
+    }
+    96%,
+    100% {
+      top: calc(100% - 12px);
+      background: var(--human-fill);
+    }
+  }
+}
+
+/* The printed CV */
+
+.paper {
+  width: min(100%, 186mm);
+  margin-inline: auto;
+  padding: 24px 16px;
+  background: #fff;
+  box-shadow: 0 0 0 100vmax #fff;
+  clip-path: inset(0 -100vmax);
+  font-size: 9.4pt;
+  line-height: 1.38;
+}
+
+.paper h1 {
+  font-size: 22pt;
+  letter-spacing: 0;
+}
+
+.paper .paper-role {
+  font-weight: 650;
+  font-size: 11pt;
+}
+
+.paper > p {
+  margin-top: 4pt;
+}
+
+.paper h2 {
+  margin-top: 9pt;
+  padding-top: 6pt;
+  border-top: 1.5pt solid var(--ink);
+  font-size: 12.4pt;
+}
+
+.paper h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12pt;
+  margin-top: 4pt;
+  font-size: 9.8pt;
+}
+
+.paper h3 span + span {
+  flex: none;
+  font-weight: 400;
+}
+
+.paper ul {
+  padding-left: 11pt;
+  list-style: square;
+}
+
+.paper section {
+  break-inside: avoid;
+}
+
+@media print {
+  .paper {
+    width: auto;
+    padding: 0;
+    box-shadow: none;
+    clip-path: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm 13mm;
+}
