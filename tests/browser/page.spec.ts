@@ -47,7 +47,9 @@ test('without WebGL the page works and keeps the still picture', async ({ page }
   expect(errors).toEqual([])
 })
 
-test('says who, what and how to make contact before any scrolling', async ({ page }) => {
+test('says who, what and how to make contact before any scrolling @every-engine', async ({
+  page,
+}) => {
   await page.goto('/')
   const height = page.viewportSize()!.height
   for (const item of [
@@ -63,7 +65,7 @@ test('says who, what and how to make contact before any scrolling', async ({ pag
   }
 })
 
-test('a job given to the agents ships only after a review', async ({ page }) => {
+test('a job given to the agents ships only after a review @every-engine', async ({ page }) => {
   await page.goto('/')
   await sceneReady(page)
   const status = page.locator('.floor')
@@ -129,10 +131,41 @@ test('the scene can be paused and resumed', async ({ page }) => {
   await page.locator('.button-pause').dispatchEvent('click')
   await page.waitForTimeout(1500)
   expect(first.equals(await page.locator('.scene').screenshot())).toBe(false)
+
+  // A job given to a paused scene starts it again, so it can be seen.
+  await page.locator('.button-pause').dispatchEvent('click')
+  await expect(page.locator('.button-pause')).toHaveAttribute('aria-label', 'Resume the scene')
+  await page.locator('.button-job').dispatchEvent('click')
+  await expect(page.locator('.button-pause')).toHaveAttribute('aria-label', 'Pause the scene')
 })
 
 test.describe('with reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+  test('the floor is framed again as the page scrolls', async ({ page }) => {
+    await page.goto('/')
+    await sceneReady(page)
+    const goal = await page.evaluate(() => {
+      const bottom = document.querySelector('.button-job')!.getBoundingClientRect().bottom
+      return bottom - innerHeight * 0.85
+    })
+    const picture = async () => {
+      await page.waitForTimeout(400)
+      return page.locator('.scene').screenshot()
+    }
+    const hide = '.bar, main { visibility: hidden !important }'
+    const go = (top: number) => page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), top)
+    await page.addStyleTag({ content: hide })
+    for (let top = 0; top < goal; top += 60) await go(top)
+    await go(goal)
+    const scrolled = await picture()
+    // One jump to the same place has to show the same picture.
+    await go(0)
+    await go(goal)
+    expect(scrolled.equals(await picture())).toBe(true)
+    await go(goal - 150)
+    expect(scrolled.equals(await picture())).toBe(false)
+  })
 
   test('nothing moves on its own, and a job still goes through review', async ({ page }) => {
     await page.goto('/')
@@ -152,7 +185,19 @@ test.describe('with reduced motion', () => {
   })
 })
 
-test('every section is one click away, from the row or from the menu', async ({ page }) => {
+test('the front page prints as a few pages of text', async ({ page }) => {
+  await page.goto('/')
+  await page.emulateMedia({ media: 'print' })
+  for (const screen of ['.scene', '.bar', '.floor', '.actions >> nth=0'])
+    await expect(page.locator(screen)).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
+  expect(pdf.match(/\/Type \/Page\b/g)!.length).toBeLessThanOrEqual(4)
+})
+
+test('every section is one click away, from the row or from the menu @every-engine', async ({
+  page,
+}) => {
   await page.goto('/')
   const menu = page.getByRole('button', { name: 'Menu' })
   const links = page.getByRole('navigation', { name: 'Sections' })
@@ -196,7 +241,9 @@ test('every control can be reached with the keyboard, and the first one skips to
   expect(reached.size).toBe(total)
 })
 
-test('nothing sticks out sideways, from 320 to 1920, and with 200% text', async ({ page }) => {
+test('nothing sticks out sideways, from 320 to 1920, and with 200% text @every-engine', async ({
+  page,
+}) => {
   await page.goto('/')
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   for (const [width, height] of [

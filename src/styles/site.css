@@ -1268,8 +1268,60 @@ html:not([data-live]) .floor {
 }
 
 @media print {
-  .paper .paper-nav {
+  /* The front page prints as plain text. The PDF is the version made for paper. */
+  .paper .paper-nav,
+  .skip,
+  .scene,
+  .bar,
+  .floor,
+  .actions,
+  .note {
     display: none;
+  }
+
+  html:has(#main) {
+    font-size: 58%;
+  }
+
+  #main .window {
+    display: none;
+  }
+
+  #main section {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+
+  #main h2 {
+    break-after: avoid;
+  }
+
+  #main .slot {
+    background: none;
+    color: var(--ink);
+  }
+
+  #main :is(.jobs, .projects) > li,
+  #main dl > div {
+    padding-block: 2.5mm;
+  }
+
+  #main .steps {
+    gap: 3mm;
+    margin-top: 4mm;
+  }
+
+  #main .plate {
+    width: auto;
+    max-width: none;
+    margin: 0 0 6mm;
+    padding: 0;
+    clip-path: none;
+  }
+
+  #main :is(li, article, dl > div) {
+    break-inside: avoid;
   }
 
   body {

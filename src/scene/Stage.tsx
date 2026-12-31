@@ -50,6 +50,8 @@ const HEAD: Array<[from: number, pitch: number]> = [
   [2.55, 0.3],
   [STAMP + 0.12, -0.08],
 ]
+/** With motion off the scene is a row of still pictures, this many seconds apart. */
+const BEAT = 0.6
 const headAt = (seconds: number) => HEAD.findLast(([from]) => from <= seconds)![1]
 
 const RACKS: Array<[number, number, number]> = [
@@ -226,6 +228,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     yaw: 0,
     pitch: 0,
     ready: false,
+    beat: false,
     leaving: new Map<number, number>(),
     dissolve: null as ReturnType<typeof createDissolve> | null,
   })
@@ -236,16 +239,17 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     return () => dissolve.remove()
   }, [gl])
 
-  // Thirty pictures a second, as the console aimed for. Without motion, only when something changed.
+  // Thirty pictures a second, as the console aimed for. Without motion, one each beat while a job is on its way.
   useEffect(() => {
     let handle = 0
     let last = 0
     const loop = (now: number) => {
       handle = requestAnimationFrame(loop)
-      if (now - last < FRAME * 1000 - 4) return
+      if (now - last < (still ? BEAT : FRAME) * 1000 - 4) return
       last = now
-      if (paused) return
-      if (!still || floor.busy) invalidate()
+      if (paused || (still && !floor.busy && memory.current.after > DOOR_UNTIL)) return
+      memory.current.beat = true
+      invalidate()
     }
     handle = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(handle)
@@ -253,9 +257,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
 
   useEffect(() => {
     const onScroll = () => {
-      const before = view.shot
       readScroll()
-      if ((still || paused) && view.shot !== before) invalidate()
+      if (still || paused) invalidate()
     }
     const onPointer = (event: PointerEvent) => {
       view.pointerX = (event.clientX / window.innerWidth) * 2 - 1
@@ -263,6 +266,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       view.pointed = true
     }
     const onClick = (event: MouseEvent) => {
+      // Only where the floor is the subject. Elsewhere a stray click would give a job nobody sees.
+      if (view.shot !== 'method') return
       const target = event.target as Element
       if (target.closest('[data-solid], a, button') || window.getSelection()?.toString()) return
       const pointer = new Vector2(
@@ -302,13 +307,13 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
 
   useFrame((_, delta) => {
     const m = memory.current
-    // A tab that slept must not wake up a minute ahead.
-    const dt = Math.min(delta, 0.1)
+    // A tab that slept must not wake up a minute ahead. A picture drawn because of a scroll takes no time.
+    const dt = paused ? 0 : still ? (m.beat ? BEAT : 0) : Math.min(delta, 0.1)
+    m.beat = false
     m.time += dt
     resolution.set(gl.domElement.width, gl.domElement.height)
 
-    // With motion off the agents still do the job, in jumps instead of a walk. The review keeps its time.
-    floor.tick(still && !floor.review ? 0.8 : dt)
+    floor.tick(dt)
     const { world } = floor
     const open = world.jobs.some((job) => job.stage !== 'shipped')
     // A visitor who only watches gets a job to watch. After their own first job, no others come.
@@ -321,8 +326,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // The camera moves in while a job is read, and stays to see it leave.
     const read = floor.review * REVIEW_SECONDS
     m.after = read > CUT_IN ? 0 : m.after + dt
-    const close = read > CUT_IN || (m.shot === 'review' && !still && m.after < HOLD)
-    const out = !still && m.after < DOOR_UNTIL
+    const close = read > CUT_IN || (m.shot === 'review' && m.after < HOLD)
+    const out = m.after < DOOR_UNTIL
     const name = view.shot !== 'method' ? view.shot : close ? 'review' : out ? 'door' : 'method'
     const cut = m.shot !== name
     m.since = cut ? 0 : m.since + dt
@@ -490,7 +495,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
         z = MathUtils.lerp(HANDOVER.z, READING.z, up)
       }
       if (job.stage === 'shipped') {
-        const gone = (m.leaving.get(job.id) ?? 0) + (still ? BELT_SECONDS : dt)
+        const gone = (m.leaving.get(job.id) ?? 0) + dt
         m.leaving.set(job.id, gone)
         const along = Math.max(0, gone - 0.35) / BELT_SECONDS
         x = READING.x + along * (GATE_X - READING.x + 0.4)
@@ -509,7 +514,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       done.visible = stamped
       crate.children[2]!.visible = job.stage === 'waiting' || job.stage === 'claimed'
     })
-    parts.shutter.scale.y = still ? 1 : damp(parts.shutter.scale.y, gate ? 0.35 : 1, 7, dt)
+    const shut = gate ? 0.35 : 1
+    parts.shutter.scale.y = still ? shut : damp(parts.shutter.scale.y, shut, 7, dt)
 
     gl.render(scene, camera)
     if (!m.ready) {

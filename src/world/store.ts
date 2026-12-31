@@ -68,6 +68,8 @@ export const floor = {
   /** Drops a job at the nearest point the agents can reach. */
   drop(x: number, z: number, byVisitor = true) {
     visited ||= byVisitor
+    // A job given to a paused floor would not be seen.
+    if (byVisitor) paused = false
     const before = world
     world = addJob(
       world,

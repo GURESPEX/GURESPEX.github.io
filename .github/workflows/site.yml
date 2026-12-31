@@ -25,7 +25,7 @@ jobs:
           cache: true
       - run: vp check
       - run: node verify/check.mjs
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm build
       # After the build, because the privacy test reads the built pages too.
       - run: pnpm test

@@ -57,3 +57,7 @@ ts	id	event	commit	hash	note	result
 2026-12-31T21:02:47Z	floor-review-gate	sync	ed7449b	4791f27c97dc6cf0	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds
 2026-12-31T21:02:48Z	floor-jobs-finish	sync	ed7449b	4791f27c97dc6cf0	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds
 2026-12-31T21:02:48Z	agents-carry	sync	ed7449b	4791f27c97dc6cf0	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds
+2026-12-31T21:29:26Z	review-takes-its-time	run	51ec901	883b4e6c2869de18	exit 0, 4.5 s	holds
+2026-12-31T21:29:33Z	review-takes-its-time	sync	51ec901	883b4e6c2869de18	store.ts: a visitor's job now ends the pause. Timers and counts read the same.	holds
+2026-12-31T21:29:34Z	shipped-at-the-door	run	51ec901	883b4e6c2869de18	exit 0, 4 s	holds
+2026-12-31T21:29:39Z	shipped-at-the-door	sync	51ec901	883b4e6c2869de18	store.ts: a visitor's job now ends the pause. Timers and counts read the same.	holds
