@@ -1,0 +1,346 @@
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { stops } from "../content";
+import type { Sheet } from "../lib/desk";
+import { useStore, wantsLessMotion } from "../lib/store";
+import { At, isNear } from "./At";
+import {
+  cobalt,
+  darkSteel,
+  drawn,
+  felt,
+  font,
+  glass,
+  glassInside,
+  lampOff,
+  steel,
+  turned,
+} from "./materials";
+import { travel } from "./Rig";
+import { PaperSheet, drawWork } from "./sheet";
+import { WALL_Z, focus } from "./track";
+import { useGrab } from "./useGrab";
+
+const TOP = -1.1;
+const DESK_Y = focus.desk[1];
+const AGENTS = ["Plan", "Build", "Test"] as const;
+const agentX = (agent: Sheet["agent"]) => -2.1 + AGENTS.indexOf(agent) * 0.74;
+const OUT = new THREE.Vector3(1.72, 0, -0.75);
+const REST = new THREE.Vector3(-0.15, TOP + 0.02, 0.15);
+/** The signature box of the sheet, seen from the middle of the desk. */
+const STAMP: [number, number] = [REST.x + 0.305, REST.z + 0.82];
+const LIFT = 0.52;
+
+const mouth = turned([
+  [0.3, 0.3],
+  [0.35, 0.3],
+  [0.35, 0.06],
+  [0.42, -0.03],
+  [0.43, -0.07],
+  [0.41, -0.09],
+  [0.36, -0.05],
+  [0.3, 0.05],
+]);
+const handle = turned([
+  [0.06, 0.55],
+  [0.06, 0.95],
+  [0.12, 1.0],
+  [0.19, 1.08],
+  [0.215, 1.18],
+  [0.2, 1.29],
+  [0.13, 1.37],
+  [0, 1.4],
+]);
+const shade = turned([
+  [0.12, 0.42],
+  [0.16, 0.42],
+  [0.2, 0.36],
+  [0.55, 0.06],
+  [0.58, 0],
+  [0.56, 0],
+  [0.18, 0.32],
+]);
+
+function Pipe({ x, z, label }: { x: number; z: number; label: string }) {
+  const map = useMemo(
+    () =>
+      drawn(256, 96, (g, w, h) => {
+        g.font = font(60, 620, true);
+        g.fillStyle = "#e6eaec";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(label, w / 2, h / 2 + 4, w);
+      }),
+    [label],
+  );
+  return (
+    <group position={[x, 0.75, z]}>
+      <mesh geometry={mouth} material={steel} castShadow />
+      <mesh material={glassInside} position-y={2.8} renderOrder={5}>
+        <cylinderGeometry args={[0.31, 0.31, 5, 32, 1, true]} />
+      </mesh>
+      <mesh material={glass} position-y={2.8} renderOrder={6}>
+        <cylinderGeometry args={[0.31, 0.31, 5, 32, 1, true]} />
+      </mesh>
+      <mesh position={[0, 0.72, 0.35]} renderOrder={7}>
+        <planeGeometry args={[0.62, 0.232]} />
+        <meshBasicMaterial map={map} transparent toneMapped={false} />
+      </mesh>
+      <mesh position-y={1.2} rotation-x={Math.PI / 2} material={darkSteel}>
+        <torusGeometry args={[0.33, 0.035, 12, 40]} />
+      </mesh>
+      <mesh
+        position={[0, 1.2, (WALL_Z - z) / 2 - 0.17]}
+        rotation-x={Math.PI / 2}
+        material={darkSteel}
+      >
+        <cylinderGeometry args={[0.05, 0.05, Math.abs(WALL_Z - z) - 0.33, 12]} />
+      </mesh>
+    </group>
+  );
+}
+
+type Phase = "none" | "in" | "idle" | "stamp" | "out" | "back";
+const ease = (t: number) => t * t * (3 - 2 * t);
+const span = (t: number, from: number, to: number) =>
+  ease(THREE.MathUtils.clamp((t - from) / (to - from), 0, 1));
+
+export function DeskScene() {
+  const calm = useMemo(wantsLessMotion, []);
+  const paper = useMemo(() => new PaperSheet(), []);
+  const sheetMesh = useRef<THREE.Mesh>(null!);
+  const stamp = useRef<THREE.Group>(null!);
+  const spot = useRef<THREE.SpotLight>(null!);
+  const signal = useRef<THREE.Mesh>(null!);
+  const target = useMemo(() => {
+    const t = new THREE.Object3D();
+    t.position.set(0, DESK_Y + TOP, 0.2);
+    return t;
+  }, []);
+  const lamps = useMemo(() => {
+    const lit = (color: string) =>
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2 });
+    return { good: lit("#3f63ff"), bad: lit("#e0331a"), bulb: lit("#fff6e6") };
+  }, []);
+  const run = useRef({
+    phase: "in" as Phase,
+    t: 0,
+    shown: undefined as Sheet | undefined,
+    marked: false,
+    held: false,
+    press: 0,
+    refusedAt: -9,
+  });
+
+  useEffect(() => {
+    const r = run.current;
+    const lay = (sheet: Sheet | undefined) => {
+      r.shown = sheet;
+      r.marked = false;
+      r.phase = sheet ? "in" : "none";
+      r.t = 0;
+      if (sheet) drawWork(paper, sheet, false);
+    };
+    lay(useStore.getState().desk.queue[0]);
+    return useStore.subscribe((now, before) => {
+      if (now.event === before.event) return;
+      const { kind, sheet } = now.event;
+      if (kind === "reset") return lay(now.desk.queue[0]);
+      if (kind === "refused") {
+        r.refusedAt = performance.now();
+        return;
+      }
+      // A quick second click decides about a sheet that is still on its way in.
+      if (sheet && r.shown !== sheet) {
+        r.shown = sheet;
+        r.marked = false;
+        drawWork(paper, sheet, false);
+      }
+      r.phase = kind === "approved" ? "stamp" : "back";
+      r.t = 0;
+    });
+  }, [paper]);
+
+  const grab = useGrab(
+    {
+      start: () => {
+        run.current.held = true;
+      },
+      end: () => {
+        run.current.held = false;
+      },
+    },
+    "pointer",
+  );
+
+  useFrame((_, delta) => {
+    const near = THREE.MathUtils.smoothstep(
+      1 - Math.abs(travel.place - stops.indexOf("desk")),
+      0.4,
+      0.75,
+    );
+    spot.current.intensity = 110 * near;
+    spot.current.shadow.autoUpdate = near > 0;
+    if (!isNear("desk")) return;
+    const dt = Math.min(delta, 0.05);
+    const r = run.current;
+    r.t += dt;
+
+    // The stamp: down while it is held, or while an approval plays.
+    const blocked = r.phase === "idle" && !!r.shown?.failing;
+    const goal = r.phase === "stamp" ? 1 : r.held && r.phase === "idle" ? (blocked ? 0.42 : 1) : 0;
+    r.press = THREE.MathUtils.damp(r.press, goal, goal > r.press ? 13 : 9, dt);
+    stamp.current.position.y = TOP + 0.03 + LIFT * (1 - r.press);
+    if (r.held && r.phase === "idle") {
+      const bite = blocked ? 0.4 : 0.985;
+      if (r.press > bite) {
+        if (blocked) r.held = false;
+        useStore.getState().approve();
+      }
+    }
+
+    const refused = performance.now() - r.refusedAt < 1400;
+    signal.current.material = refused ? lamps.bad : r.press > 0.9 ? lamps.good : lampOff;
+
+    const mesh = sheetMesh.current;
+    mesh.visible = r.phase !== "none" && !!r.shown;
+    if (!r.shown) return;
+    const door = r.phase === "out" ? OUT : new THREE.Vector3(agentX(r.shown.agent), 0, -0.75);
+    /** 0 on the desk, 1 rolled up under the tube, 2 gone up the tube. */
+    let way = 0;
+    if (r.phase === "stamp") {
+      if (r.press > 0.97 && !r.marked) {
+        r.marked = true;
+        r.t = 0;
+        drawWork(paper, r.shown, true);
+      }
+      if (r.marked && r.t > 0.75) {
+        r.phase = "out";
+        r.t = 0;
+      }
+    } else if (r.phase === "out" || r.phase === "back") {
+      const t = calm ? 9 : r.t;
+      way = span(t, 0, 0.6) + span(t, 0.5, 1);
+      if (t > 1) {
+        const next = useStore.getState().desk.queue[0];
+        r.shown = next;
+        r.marked = false;
+        r.phase = next ? "in" : "none";
+        r.t = 0;
+        way = 2;
+        if (next) drawWork(paper, next, false);
+        else return;
+      }
+    } else if (r.phase === "in") {
+      const t = calm ? 9 : r.t;
+      way = 2 - span(t, 0.1, 0.65) - span(t, 0.55, 1.1);
+      if (t > 1.1) r.phase = "idle";
+    }
+
+    const over = Math.min(way, 1);
+    const up = Math.max(way - 1, 0);
+    paper.roll(over * 0.98);
+    mesh.position.set(
+      THREE.MathUtils.lerp(REST.x, door.x, over),
+      THREE.MathUtils.lerp(REST.y, 0.1, over) + up * 5,
+      THREE.MathUtils.lerp(REST.z, door.z, over) - (over * 0.98 > 0.5 ? 0.24 * over : 0),
+    );
+    mesh.rotation.x = (-Math.PI / 2) * (1 - over);
+  });
+
+  return (
+    <>
+      {/* Outside the group: a light that comes and goes makes every shader compile again. */}
+      <primitive object={target} />
+      <spotLight
+        ref={spot}
+        position={[-0.3, DESK_Y + 3.1, 1.3]}
+        target={target}
+        angle={0.62}
+        distance={7}
+        penumbra={0.8}
+        color="#fff1dc"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0005}
+        shadow-camera-near={0.5}
+        shadow-camera-far={9}
+      />
+      <At stop="desk">
+        <group position={[-0.3, 2.35, 0.2]}>
+          <mesh geometry={shade} material={darkSteel} />
+          <mesh position-y={0.05} rotation-x={Math.PI / 2} material={lamps.bulb}>
+            <circleGeometry args={[0.44, 40]} />
+          </mesh>
+          <mesh position-y={2.4} material={darkSteel}>
+            <cylinderGeometry args={[0.025, 0.025, 4, 8]} />
+          </mesh>
+        </group>
+
+        {/* The desk, held by two brackets on the wall. */}
+        <mesh position={[0, TOP - 0.1, 0.1]} material={darkSteel} castShadow receiveShadow>
+          <boxGeometry args={[5, 0.2, 3]} />
+        </mesh>
+        <mesh
+          position={[0, TOP + 0.004, 0.1]}
+          rotation-x={-Math.PI / 2}
+          material={felt}
+          receiveShadow
+        >
+          <planeGeometry args={[4.8, 2.8]} />
+        </mesh>
+        {[-1.9, 1.9].map((x) => (
+          <mesh key={x} position={[x, TOP - 0.55, WALL_Z + 0.9]} material={steel} castShadow>
+            <boxGeometry args={[0.14, 0.7, 1.8]} />
+          </mesh>
+        ))}
+
+        {AGENTS.map((agent) => (
+          <Pipe key={agent} x={agentX(agent)} z={-0.75} label={agent} />
+        ))}
+        <Pipe x={OUT.x} z={OUT.z} label="Out" />
+
+        <mesh
+          ref={sheetMesh}
+          geometry={paper.geometry}
+          material={paper.material}
+          castShadow
+          receiveShadow
+        />
+
+        {/* The press: a column behind the sheet, an arm, and the stamp that slides in it. */}
+        <group position={[STAMP[0], 0, 0]}>
+          <mesh position={[0, TOP + 0.6, -1.15]} material={steel} castShadow>
+            <cylinderGeometry args={[0.13, 0.13, 1.2, 32]} />
+          </mesh>
+          <mesh position={[0, TOP + 0.06, -1.15]} material={darkSteel} castShadow>
+            <cylinderGeometry args={[0.24, 0.28, 0.12, 40]} />
+          </mesh>
+          <mesh position={[0, TOP + 1.12, (STAMP[1] - 1.15) / 2]} material={darkSteel} castShadow>
+            <boxGeometry args={[0.24, 0.2, STAMP[1] + 1.15 + 0.36]} />
+          </mesh>
+          <mesh ref={signal} position={[0, TOP + 1.25, 0.35]} material={lampOff}>
+            <sphereGeometry args={[0.06, 20, 14]} />
+          </mesh>
+        </group>
+        <group ref={stamp} position={[STAMP[0], TOP + LIFT, STAMP[1]]}>
+          <mesh position-y={0.07} material={cobalt} castShadow>
+            <boxGeometry args={[1, 0.09, 0.46]} />
+          </mesh>
+          <mesh position-y={0.17} material={steel} castShadow>
+            <boxGeometry args={[0.92, 0.12, 0.4]} />
+          </mesh>
+          <mesh position-y={0.8} material={steel} castShadow>
+            <cylinderGeometry args={[0.075, 0.075, 1.2, 24]} />
+          </mesh>
+          <mesh geometry={handle} material={cobalt} position-y={0.02} castShadow />
+          <mesh position-y={0.7} {...grab}>
+            <boxGeometry args={[1.1, 1.7, 0.8]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        </group>
+      </At>
+    </>
+  );
+}

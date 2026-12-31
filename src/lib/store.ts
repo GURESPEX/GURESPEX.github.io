@@ -1,0 +1,91 @@
+import { create } from "zustand";
+import { approve, newDesk, sendBack, type Desk, type Sheet } from "./desk";
+import { stops } from "../content";
+import { placeAt, spanOf, type Span } from "./journey";
+
+/** What just happened on the desk. The scene plays it, the page says it. */
+export type DeskEvent = {
+  n: number;
+  kind: "approved" | "returned" | "refused" | "reset";
+  sheet?: Sheet;
+};
+
+type State = {
+  /** The nearest stop, for the navigation and the room light. */
+  stop: number;
+  /** The room goes dark at the approval desk. The scene decides when it is drawn. */
+  dark: boolean;
+  desk: Desk;
+  event: DeskEvent;
+  project: number;
+  card: number;
+  /** True once the first 3D frame is on screen. */
+  sceneReady: boolean;
+  set: (part: Partial<Pick<State, "stop" | "dark" | "project" | "card" | "sceneReady">>) => void;
+  approve: () => void;
+  sendBack: () => void;
+  resetDesk: () => void;
+};
+
+export const useStore = create<State>()((set, get) => {
+  const act = (kind: "approved" | "returned", step: (desk: Desk) => Desk) => {
+    const { desk, event } = get();
+    const sheet = desk.queue[0];
+    if (!sheet) return;
+    const next = step(desk);
+    set({ desk: next, event: { n: event.n + 1, kind: next === desk ? "refused" : kind, sheet } });
+  };
+  return {
+    stop: 0,
+    dark: false,
+    desk: newDesk(),
+    event: { n: 0, kind: "reset" },
+    project: 0,
+    card: 0,
+    sceneReady: false,
+    set,
+    approve: () => act("approved", approve),
+    sendBack: () => act("returned", sendBack),
+    resetDesk: () => set({ desk: newDesk(), event: { n: get().event.n + 1, kind: "reset" } }),
+  };
+});
+
+/** The scroll position as a place on the tube. Read every frame, so it lives outside React. */
+export const journey = { place: 0 };
+
+export const wantsLessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const DESK = stops.indexOf("desk");
+
+export function lightRoom(place: number) {
+  const dark = Math.abs(place - DESK) < 0.5;
+  if (dark !== useStore.getState().dark) useStore.getState().set({ dark });
+}
+
+/** Follows the page and keeps `journey.place` true. Returns the clean-up. */
+export function followScroll(): () => void {
+  let spans: Span[] = [];
+  const read = () => {
+    journey.place = placeAt(spans, scrollY + innerHeight / 2);
+    const stop = Math.round(journey.place);
+    if (stop !== useStore.getState().stop) useStore.getState().set({ stop });
+    if (!useStore.getState().sceneReady) lightRoom(journey.place);
+  };
+  const measure = () => {
+    spans = stops.map((id) => {
+      const box = document.querySelector(`[data-stop="${id}"]`)!.getBoundingClientRect();
+      return spanOf(box.top + scrollY, box.bottom + scrollY, innerHeight);
+    });
+    read();
+  };
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(document.body);
+  addEventListener("scroll", read, { passive: true });
+  addEventListener("resize", measure);
+  measure();
+  return () => {
+    sizes.disconnect();
+    removeEventListener("scroll", read);
+    removeEventListener("resize", measure);
+  };
+}

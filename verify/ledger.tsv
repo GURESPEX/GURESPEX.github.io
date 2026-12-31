@@ -1,0 +1,38 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+desk-state	state	A desk holds the same sheets at all times, each one either waiting once or approved once	src/lib/desk.ts	8c2b3ab3db5f3885	node verify/desk.mjs	exhaustive	verify/red/desk-state.txt	holds	2026-12-31T12:46:26Z	bde2c2e	8c2b3ab3db5f3885
+desk-liveness	liveness	From every state the desk can be cleared, when the visitor keeps deciding about the first sheet	src/lib/desk.ts	8c2b3ab3db5f3885	node verify/desk.mjs	exhaustive	verify/red/desk-liveness.txt	holds	2026-12-31T12:46:26Z	bde2c2e	8c2b3ab3db5f3885
+desk-transitions	transition	approve moves exactly the first sheet to the approved ones, sendBack moves it to the end one revision higher with its tests fixed	src/lib/desk.ts	8c2b3ab3db5f3885	node verify/desk.mjs	exhaustive	verify/red/desk-transitions.txt	holds	2026-12-31T12:46:26Z	bde2c2e	8c2b3ab3db5f3885
+desk-preconditions	precondition	approve runs only when the first sheet has no failing tests, and a refused step gives the same desk back	src/lib/desk.ts	8c2b3ab3db5f3885	node verify/desk.mjs	exhaustive	verify/red/desk-preconditions.txt	holds	2026-12-31T12:46:27Z	bde2c2e	8c2b3ab3db5f3885
+desk-postconditions	postcondition	approve leaves the other sheets alone, and sendBack leaves the approved sheets alone	src/lib/desk.ts	8c2b3ab3db5f3885	node verify/desk.mjs	exhaustive	verify/red/desk-postconditions.txt	holds	2026-12-31T12:46:27Z	bde2c2e	8c2b3ab3db5f3885
+desk-invariants	invariant	No approved sheet has failing tests	src/lib/desk.ts	8c2b3ab3db5f3885	node verify/desk.mjs	exhaustive	verify/red/desk-invariants.txt	holds	2026-12-31T12:46:28Z	bde2c2e	8c2b3ab3db5f3885
+scroll-place	postcondition	The place on the tube never goes back while the page scrolls down, starts at 0 and ends at the last stop	src/lib/journey.ts	38046b805d80fb20	npx vp test run src/lib/journey.test.ts	sampled	verify/red/scroll-place.txt	broken	2026-12-31T12:46:29Z	bde2c2e	38046b805d80fb20
+waived-src-content-ts	waived	Facts from the résumé, checked by reading	src/content.ts	0cec7a453cf535fe				waived	2026-12-31T12:46:43Z	bde2c2e	
+waived-src-lib-cards-ts	waived	One flat list made from the content	src/lib/cards.ts	5f86f2bcc42fee2c				waived	2026-12-31T12:46:44Z	bde2c2e	
+waived-src-lib-store-ts	waived	Glue between the checked rules, the page and the scene, covered by the browser tests	src/lib/store.ts	af1ee50cb568916b				waived	2026-12-31T12:46:46Z	bde2c2e	
+waived-src-routetree-gen-ts	waived	Generated or framework set-up, covered by the build and browser tests	src/routeTree.gen.ts	b78de20c32a00209				waived	2026-12-31T12:46:47Z	bde2c2e	
+waived-src-router-tsx	waived	Generated or framework set-up, covered by the build and browser tests	src/router.tsx	5886744522978213				waived	2026-12-31T12:46:48Z	bde2c2e	
+waived-src-routes-404-tsx	waived	Generated or framework set-up, covered by the build and browser tests	src/routes/404.tsx	f33b1891268ab2c3				waived	2026-12-31T12:46:49Z	bde2c2e	
+waived-src-routes-root-tsx	waived	Generated or framework set-up, covered by the build and browser tests	src/routes/__root.tsx	794e94e21b335d43				waived	2026-12-31T12:46:51Z	bde2c2e	
+waived-src-routes-index-tsx	waived	Generated or framework set-up, covered by the build and browser tests	src/routes/index.tsx	3df2ab931c70e3b9				waived	2026-12-31T12:46:52Z	bde2c2e	
+waived-src-scene-materials-ts	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/materials.ts	a54090a47f35e998				waived	2026-12-31T12:46:53Z	bde2c2e	
+waived-src-scene-sheet-ts	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/sheet.ts	6e64dc114ca2bad4				waived	2026-12-31T12:46:54Z	bde2c2e	
+waived-src-scene-track-ts	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/track.ts	4043738e6f0d7fd3				waived	2026-12-31T12:46:55Z	bde2c2e	
+waived-src-scene-usegrab-ts	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/useGrab.ts	2edc977416f8e6f6				waived	2026-12-31T12:46:57Z	bde2c2e	
+waived-src-scene-at-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/At.tsx	22605e0d647492d1				waived	2026-12-31T12:46:57Z	bde2c2e	
+waived-src-scene-capsule-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Capsule.tsx	8cdbe6e83b498423				waived	2026-12-31T12:46:58Z	bde2c2e	
+waived-src-scene-delivery-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Delivery.tsx	d682c96adda6a672				waived	2026-12-31T12:47:00Z	bde2c2e	
+waived-src-scene-deskscene-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/DeskScene.tsx	f34d0efe46300ddf				waived	2026-12-31T12:47:02Z	bde2c2e	
+waived-src-scene-drawer-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Drawer.tsx	0dee0f88d163a089				waived	2026-12-31T12:47:04Z	bde2c2e	
+waived-src-scene-rig-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Rig.tsx	097720f7836cd2a3				waived	2026-12-31T12:47:04Z	bde2c2e	
+waived-src-scene-room-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Room.tsx	437c56fc0bd2439a				waived	2026-12-31T12:47:06Z	bde2c2e	
+waived-src-scene-stage-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Stage.tsx	898d10ad63eef1de				waived	2026-12-31T12:47:07Z	bde2c2e	
+waived-src-scene-stageloader-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/StageLoader.tsx	0ce7428172297793				waived	2026-12-31T12:47:09Z	bde2c2e	
+waived-src-scene-table-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/Table.tsx	a44ff9bf72b6b1fc				waived	2026-12-31T12:47:10Z	bde2c2e	
+waived-src-scene-models-tsx	waived	Drawing and movement, checked by pictures and the by-hand browser tests	src/scene/models.tsx	53c33c7c96c28087				waived	2026-12-31T12:47:11Z	bde2c2e	
+waived-src-sections-contact-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/Contact.tsx	a8ff3a12db0fbca9				waived	2026-12-31T12:47:13Z	bde2c2e	
+waived-src-sections-desksection-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/DeskSection.tsx	4679b578924fbd1b				waived	2026-12-31T12:47:14Z	bde2c2e	
+waived-src-sections-notfound-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/NotFound.tsx	380ebf6c63bee1cf				waived	2026-12-31T12:47:16Z	bde2c2e	
+waived-src-sections-page-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/Page.tsx	6df145f3ee2d76e4				waived	2026-12-31T12:47:17Z	bde2c2e	
+waived-src-sections-projects-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/Projects.tsx	a1f74272edf5033b				waived	2026-12-31T12:47:19Z	bde2c2e	
+waived-src-sections-skills-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/Skills.tsx	eae50e1e95bf6bbf				waived	2026-12-31T12:47:20Z	bde2c2e	
+waived-src-sections-topbar-tsx	waived	Page copy and layout, covered by the browser tests	src/sections/TopBar.tsx	8d2703ab0aade9d2				waived	2026-12-31T12:47:21Z	bde2c2e	
