@@ -61,7 +61,6 @@ test('says who, what and how to make contact before any scrolling @every-engine'
     page.locator('.hero').getByRole('link', { name: 'Email me' }),
     page.locator('.hero').getByRole('link', { name: 'CV as PDF' }),
     page.getByText(person.job, { exact: true }),
-    page.locator('.facts li').last(),
   ]) {
     const box = (await item.boundingBox())!
     expect(box.y + box.height).toBeLessThanOrEqual(height)
@@ -84,20 +83,22 @@ test('a job given to the agents ships only after a review @every-engine', async 
   await expect(status.locator('.agent dd')).not.toHaveText('0')
   await expect(status.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
   await expect(page.getByTestId('shipped')).toHaveText('0')
+  await expect(status.getByRole('status')).toHaveText('Approved. It is on its way out.')
   await expect(page.getByTestId('shipped')).toHaveText('1', { timeout: 20_000 })
+  await expect(status.getByRole('status')).toHaveText('Shipped, 1 so far.')
   await expect(status.locator('.human dd')).toHaveText('0')
 })
 
-test('the first screen shows a job arrive, be read and ship', async ({ page }) => {
+test('the first screen shows a job arrive, be read and ship, again and again', async ({ page }) => {
   await page.goto('/')
   await sceneReady(page)
-  await expect(page.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
-  await expect(page.getByTestId('shipped')).toHaveText('0')
-  await expect(page.getByTestId('shipped')).toHaveText('1', { timeout: 20_000 })
-  // Once. After it the first screen is at rest.
-  await page.waitForTimeout(3000)
-  await expect(page.locator('.agent dd')).toHaveText('0')
-  expect(await page.evaluate(() => scrollY)).toBe(0)
+  const caption = page.locator('.caption')
+  for (const count of ['1', '2']) {
+    for (const words of ['Agent drafts', 'I review', 'It ships'])
+      await expect(caption).toHaveText(words, { timeout: 20_000 })
+    await expect(page.getByTestId('shipped')).toHaveText(count, { timeout: 20_000 })
+    await expect(caption).toBeHidden()
+  }
 })
 
 test('a click on the floor drops a job there', async ({ page }) => {

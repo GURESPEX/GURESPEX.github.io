@@ -337,10 +337,30 @@ html:not([data-live]) .bar-pause {
 /* First screen */
 
 .hero {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: calc(100svh - var(--bar));
   padding: 32px var(--gutter);
+}
+
+/* One line beside the scene, in the color of whoever has the job. */
+.caption {
+  position: absolute;
+  top: calc(100svh - var(--bar) - 64px);
+  right: var(--gutter);
+  padding: 8px 16px;
+  background: var(--plate);
+  color: var(--human);
+  font: 400 1.375rem/1.2 var(--pixel);
+}
+
+.caption[data-now='draft'] {
+  color: var(--agent);
+}
+
+.caption:empty {
+  display: none;
 }
 
 .hero-text {
@@ -505,34 +525,21 @@ html:not([data-live]) .floor {
 }
 
 .steps {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 24px;
-  margin-top: 48px;
-  padding-top: 32px;
+  margin-top: 32px;
 }
 
-.steps::before {
-  content: '';
-  position: absolute;
-  inset: 5px 0 auto;
-  height: 2px;
-  background: var(--ink);
+.steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 12px;
 }
 
-.steps::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 12px;
-  height: 12px;
-  background: var(--agent);
-}
-
-.steps h3 {
-  margin-top: 12px;
+.steps li > :not(.icon) {
+  grid-column: 2;
 }
 
 .steps li[data-who='agent'] :is(.icon, .who) {
@@ -544,12 +551,11 @@ html:not([data-live]) .floor {
 }
 
 .who {
-  margin-bottom: 8px;
   font-weight: 600;
 }
 
 .focus {
-  margin-top: 56px;
+  margin-top: 28px;
 }
 
 .focus > div,
@@ -758,33 +764,21 @@ html:not([data-live]) .floor {
 @media (max-width: 68.75em) {
   .steps {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding: 0 0 0 36px;
+    gap: 16px;
   }
 
-  .steps::before {
-    inset: 0 auto 0 5px;
-    width: 2px;
-    height: auto;
-  }
-
+  /* The name and who does it share a line. */
   .steps li {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    column-gap: 20px;
+    grid-template-columns: 24px auto minmax(0, 1fr);
   }
 
-  .steps li > * {
-    grid-column: 2;
+  .steps li > p:last-child {
+    grid-column: 2 / -1;
   }
 
-  .steps li > .icon {
-    grid-row: 1 / span 3;
-    grid-column: 1;
-  }
-
-  .steps h3 {
-    margin-top: 0;
+  .steps li > .who {
+    grid-column: 3;
+    align-self: center;
   }
 
   .bar nav a .icon {
@@ -865,6 +859,12 @@ html:not([data-live]) .floor {
     padding: clamp(18px, 4vw, 40px);
   }
 
+  .caption {
+    inset: 16px auto auto var(--gutter);
+    padding: 4px 10px;
+    font-size: 1.0625rem;
+  }
+
   .side {
     align-items: stretch;
     padding-top: 36svh;
@@ -876,6 +876,31 @@ html:not([data-live]) .floor {
 
   .window {
     height: 72svh;
+  }
+}
+
+/* Little height on a tall screen: the scene gets the room, and Education says the same. */
+@media (max-aspect-ratio: 9/10) and (max-height: 44em) {
+  .facts {
+    display: none;
+  }
+
+  .caption {
+    inset: 8px auto auto 8px;
+    padding: 2px 6px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Small laptops: a narrower plate, so he is not behind it. */
+@media (max-width: 68.75em) and (min-height: 30em) and (min-aspect-ratio: 9/10) {
+  h1 {
+    font-size: min(4.125rem, 5.4vw);
+  }
+
+  .hero-text {
+    max-width: 54vw;
+    padding: 32px;
   }
 }
 
@@ -894,7 +919,7 @@ html:not([data-live]) .floor {
 
   .role {
     margin-top: 12px;
-    font-size: 1.375rem;
+    font-size: min(1.375rem, 8vw);
   }
 
   .lead,
@@ -922,7 +947,11 @@ html:not([data-live]) .floor {
   }
 
   .job {
-    font-size: 1.0625rem;
+    font-size: min(1.0625rem, 7vw);
+  }
+
+  .address {
+    font-size: min(1.375rem, 5.4vw);
   }
 
   .bar-name {
@@ -1035,6 +1064,11 @@ html:not([data-live]) .floor {
     font-size: 2.40625rem;
   }
 
+  .caption {
+    padding: 4px 10px;
+    font-size: 1.0625rem;
+  }
+
   /* One row, so the agents stay in view. */
   .window {
     padding-bottom: 12px;
@@ -1097,6 +1131,13 @@ html:not([data-live]) .floor {
   }
 }
 
+/* Very large text on a phone: the header takes two rows, so it scrolls away. */
+@media (max-width: 19.9em) {
+  .bar {
+    position: static;
+  }
+}
+
 @media (max-width: 21em) {
   :root {
     --gutter: 12px;
@@ -1141,63 +1182,6 @@ html:not([data-live]) .floor {
     to {
       clip-path: inset(0 0 0 0);
     }
-  }
-}
-
-/* The job on the line moves with the scroll: blue until the review, orange after it. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .steps {
-      view-timeline: --steps;
-    }
-
-    .steps::after {
-      animation: along linear both;
-      animation-timeline: --steps;
-      animation-range: entry 60% exit 0%;
-    }
-  }
-}
-
-@keyframes along {
-  from {
-    left: 0;
-    background: var(--agent);
-  }
-  60% {
-    left: 60%;
-    background: var(--agent);
-  }
-  61% {
-    background: var(--human-fill);
-  }
-  to {
-    left: calc(100% - 12px);
-    background: var(--human-fill);
-  }
-}
-
-@keyframes down {
-  from {
-    top: 0;
-    background: var(--agent);
-  }
-  60% {
-    top: 60%;
-    background: var(--agent);
-  }
-  61% {
-    background: var(--human-fill);
-  }
-  to {
-    top: calc(100% - 12px);
-    background: var(--human-fill);
-  }
-}
-
-@media (max-width: 68.75em) {
-  .steps::after {
-    animation-name: down !important;
   }
 }
 

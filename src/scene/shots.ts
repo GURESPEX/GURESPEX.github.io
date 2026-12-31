@@ -8,6 +8,8 @@ type Frame = {
   shift: [number, number]
   /** On tall screens: this many metres of the subject fill the open band above the words. */
   metres?: number
+  /** And never less than this many from side to side. */
+  across?: number
 }
 
 export type Pose = 'counter' | 'desk' | 'greet'
@@ -24,8 +26,15 @@ export const POSES: Record<Pose, { at: Vec; turn: number }> = {
 export const SHOTS = {
   hero: {
     pose: 'counter',
-    wide: { eye: [1.3, 1.8, 3.9], look: [0.2, 1.05, 0.4], fov: 33, shift: [0.3, 0] },
-    tall: { eye: [1.6, 1.75, 3.5], look: [0.2, 1.34, 0.4], fov: 38, shift: [0, 0], metres: 1.04 },
+    wide: { eye: [-3.2, 1.75, 3.3], look: [0.05, 1.1, 1.0], fov: 44, shift: [0.27, 0] },
+    tall: {
+      eye: [-3.0, 1.35, 3.5],
+      look: [0.15, 1.12, 0.95],
+      fov: 38,
+      shift: [0, 0],
+      metres: 1.8,
+      across: 2.95,
+    },
   },
   method: {
     pose: 'counter',

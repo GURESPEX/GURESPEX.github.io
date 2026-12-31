@@ -1,3 +1,4 @@
+import { Caption } from '../components/FloorStatus'
 import { Icon } from '../components/Icon'
 import { bare, education, person } from '../data/cv'
 
@@ -38,6 +39,7 @@ export function Hero() {
           </li>
         </ul>
       </div>
+      <Caption />
     </section>
   )
 }

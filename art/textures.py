@@ -1,4 +1,4 @@
-"""Paint the one 256x256 texture page the models share, plus the floor tile.
+"""Paint the one texture page the models share, plus the floor tile. Planned at 256x256, saved at twice that.
 
     python art/textures.py <portrait.png>
 
@@ -38,6 +38,14 @@ FONT = {
 
 # Three columns cannot tell a W from an N or a V from a U, so these have five.
 WIDE = {"V": "1000110001100010101000100", "W": "1000110001101011010101010"}
+
+# Five by seven for the signs, which are read from across the floor.
+SIGN = {
+    "R": "11110100011000111110101001001010001", "E": "11111100001000011110100001000011111",
+    "V": "10001100011000110001100010101000100", "I": "01110001000010000100001000010001110",
+    "W": "10001100011000110101101011101110001", "S": "01111100001000001110000010000111110",
+    "H": "10001100011000111111100011000110001", "P": "11110100011000111110100001000010000",
+}
 
 page = Image.new("RGB", (256, 256), FOG)
 draw = ImageDraw.Draw(page)
@@ -189,9 +197,7 @@ def main():
     noise(64, 144, 32, 32, 3)
     bevel(96, 144, 32, 32, STEEL, (128, 131, 146), STEEL_LO)
     bevel(128, 144, 64, 16, ORANGE, (255, 140, 90), (180, 58, 14))
-    text(132, 147, "REVIEW", INK, 2)
     bevel(128, 160, 64, 16, ORANGE, (255, 140, 90), (180, 58, 14))
-    text(144, 163, "SHIP", INK, 2)
     for i in range(8):
         bevel(192, 64 + i * 8, 64, 8, (181, 181, 189), PLASTIC_HI, (132, 132, 148))
     rect(192, 128, 32, 32, (52, 54, 66))
@@ -210,8 +216,20 @@ def main():
     def quantize(image):
         return image.point(lambda v: round(round(v / 255 * 31) * 255 / 31))
 
+    # The page doubles, so the words on the signs get twice the detail.
+    double = page.resize((512, 512), Image.NEAREST)
+    letters = ImageDraw.Draw(double)
+    for word, y in (("REVIEW", 288), ("SHIP", 320)):
+        x = 256 + (128 - len(word) * 18 + 3) // 2
+        for ch in word:
+            for k, bit in enumerate(SIGN[ch]):
+                if bit == "1":
+                    left, top = x + k % 5 * 3, y + 6 + k // 5 * 3
+                    letters.rectangle((left, top, left + 2, top + 2), fill=INK)
+            x += 18
+
     OUT.mkdir(parents=True, exist_ok=True)
-    quantize(page).save(OUT / "page.png", optimize=True)
+    quantize(double).save(OUT / "page.png", optimize=True)
 
     tile = Image.new("RGB", (64, 64), (181, 181, 189))
     t = ImageDraw.Draw(tile)

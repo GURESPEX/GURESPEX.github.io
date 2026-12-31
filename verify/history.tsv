@@ -71,3 +71,13 @@ ts	id	event	commit	hash	note	result
 2026-12-31T21:57:41Z	review-takes-its-time	sync	e9efe17	703722a99ed06d71	step takes a clear flag that only delays the handover; the store holds it false for 3.6 s after an approval. Promises unchanged, checks rerun.	holds
 2026-12-31T21:57:42Z	shipped-at-the-door	run	e9efe17	703722a99ed06d71	exit 0, 1.6 s	holds
 2026-12-31T21:57:44Z	shipped-at-the-door	sync	e9efe17	703722a99ed06d71	step takes a clear flag that only delays the handover; the store holds it false for 3.6 s after an approval. Promises unchanged, checks rerun.	holds
+2026-12-31T22:44:12Z	review-takes-its-time	run	9e0dbcc	86d083fcdd87c5e7	exit 0, 1.7 s	holds
+2026-12-31T22:44:14Z	review-takes-its-time	sync	9e0dbcc	86d083fcdd87c5e7	The store also says what happens at the counter and remembers the visitor; waiting places and homes moved. Review time and the belt count are as before.	holds
+2026-12-31T22:44:15Z	shipped-at-the-door	run	9e0dbcc	86d083fcdd87c5e7	exit 0, 1.9 s	holds
+2026-12-31T22:44:17Z	shipped-at-the-door	sync	9e0dbcc	86d083fcdd87c5e7	The store also says what happens at the counter and remembers the visitor; waiting places and homes moved. Review time and the belt count are as before.	holds
+2026-12-31T22:47:38Z	review-takes-its-time	run	9e0dbcc	5c1c5c1cc3371e2f	exit 0, 1.7 s	holds
+2026-12-31T22:47:40Z	review-takes-its-time	sync	9e0dbcc	5c1c5c1cc3371e2f	The first agent now waits closer to the counter. Nothing else changed.	holds
+2026-12-31T22:47:41Z	shipped-at-the-door	run	9e0dbcc	5c1c5c1cc3371e2f	exit 0, 2.2 s	holds
+2026-12-31T22:47:43Z	shipped-at-the-door	sync	9e0dbcc	5c1c5c1cc3371e2f	The first agent now waits closer to the counter. Nothing else changed.	holds
+2026-12-31T22:47:44Z	agents-carry	run	9e0dbcc	2003d2a52d4baa44	exit 0, 1.5 s	holds
+2026-12-31T22:47:45Z	agents-carry	sync	9e0dbcc	2003d2a52d4baa44	The first agent now waits closer to the counter. Nothing else changed.	holds

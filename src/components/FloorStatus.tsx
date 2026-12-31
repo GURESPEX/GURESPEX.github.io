@@ -16,9 +16,27 @@ export function Pause({ className }: { className: string }) {
   )
 }
 
+const CAPTION = { draft: 'Agent drafts', review: 'I review', ship: 'It ships', rest: '' }
+
+/** Says what the first screen shows. The words of the page say the same, so it is not read out. */
+export function Caption() {
+  const { now } = useFloor()
+  return (
+    <p className="caption" data-now={now} aria-hidden="true">
+      {CAPTION[now]}
+    </p>
+  )
+}
+
 /** The scene's count in words, and the way to use it without a mouse. */
 export function FloorStatus() {
-  const { agents, review, shipped, full } = useFloor()
+  const { agents, review, shipped, full, visited, now } = useFloor()
+  const news = {
+    draft: 'An agent has your job.',
+    review: 'I am reading it.',
+    ship: 'Approved. It is on its way out.',
+    rest: `Shipped, ${shipped} so far.`,
+  }
   return (
     <div className="floor" data-solid>
       <button type="button" className="button button-job" onClick={() => floor.give()}>
@@ -52,7 +70,9 @@ export function FloorStatus() {
       <p role="status">
         {full
           ? 'Six jobs are open. The next one can go in after a review.'
-          : 'Or pick a spot on the floor.'}
+          : visited
+            ? news[now]
+            : 'Or pick a spot on the floor.'}
       </p>
     </div>
   )

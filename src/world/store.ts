@@ -12,15 +12,15 @@ const SPOTS: Array<[number, number]> = [
   [-0.7, 2.3],
   [0.5, 2.4],
   [2.6, 2.5],
-  [-2.3, 3.0],
-  [-0.4, 3.4],
-  [0.9, 3.6],
+  [-2.0, 2.7],
+  [-0.1, 3.1],
+  [1.3, 3.1],
 ]
 
 let world = createWorld([
-  [-1.5, 2.4],
+  [-1.4, 1.9],
   [1.7, 2.9],
-  [-3.1, 3.6],
+  [3.6, 2.2],
 ])
 let reviewing = 0
 /** Seconds left on the belt for each approved job. */
@@ -29,26 +29,24 @@ let belt: Array<number> = []
 let wait = 0
 let paused = false
 let visited = false
-let snapshot = { ...count(world), full: false, paused }
+let snapshot = { ...told(), full: false, paused, visited }
+
+/** What happens at the counter, for the line of words beside it. */
+export type Now = 'draft' | 'review' | 'ship' | 'rest'
 
 /** What the page says: a job on the belt is out of review only when it is out of the door. */
 function told() {
   const { agents, review, shipped } = count(world)
-  return { agents, review: review + belt.length, shipped: shipped - belt.length }
+  const now: Now = review ? 'review' : belt.length ? 'ship' : agents ? 'draft' : 'rest'
+  return { agents, review: review + belt.length, shipped: shipped - belt.length, now }
 }
 
 const listeners = new Set<() => void>()
 
 function publish(full = false) {
-  const next = { ...told(), full, paused }
-  if (
-    next.agents === snapshot.agents &&
-    next.review === snapshot.review &&
-    next.shipped === snapshot.shipped &&
-    next.full === snapshot.full &&
-    next.paused === snapshot.paused
-  )
-    return
+  const next = { ...told(), full, paused, visited }
+  const keys = Object.keys(next) as Array<keyof typeof next>
+  if (keys.every((key) => next[key] === snapshot[key])) return
   snapshot = next
   for (const listener of listeners) listener()
 }
