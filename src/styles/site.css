@@ -363,6 +363,11 @@ html:not([data-live]) .bar-pause {
   display: none;
 }
 
+/* It tells about the first picture only. */
+html:not([data-picture='hero']) .caption {
+  visibility: hidden;
+}
+
 .hero-text {
   min-width: 0;
   max-width: min(50rem, 57vw);
@@ -373,7 +378,7 @@ html:not([data-live]) .bar-pause {
 }
 
 h1 {
-  font-size: min(5.5rem, 9vw);
+  font-size: min(5.5rem, 6.12vw);
   line-height: 1;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -558,11 +563,20 @@ html:not([data-live]) .floor {
   margin-top: 28px;
 }
 
+/* One pair of columns for all rows, and the first is never narrower than its longest word. */
+.focus,
+.skills {
+  display: grid;
+  grid-template-columns: minmax(min-content, 2fr) minmax(0, 5fr);
+  column-gap: 32px;
+}
+
 .focus > div,
 .skills > div {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
-  gap: 8px 32px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 8px;
   padding-block: 20px;
   border-top: 2px solid var(--line);
 }
@@ -757,7 +771,7 @@ html:not([data-live]) .floor {
 
 @media (max-width: 85em) {
   h1 {
-    font-size: min(4.125rem, 9vw);
+    font-size: min(4.125rem, 6.12vw);
   }
 }
 
@@ -854,6 +868,10 @@ html:not([data-live]) .floor {
     padding: 124px var(--gutter) 16px;
   }
 
+  h1 {
+    font-size: min(5.5rem, 9vw);
+  }
+
   .hero-text {
     max-width: none;
     width: 100%;
@@ -886,6 +904,10 @@ html:not([data-live]) .floor {
 
 /* Little height on a tall screen: the scene gets the room, and Education says the same. */
 @media (max-aspect-ratio: 9/10) and (max-height: 44em) {
+  .hero {
+    padding-top: 200px;
+  }
+
   .facts {
     display: none;
   }
@@ -972,6 +994,11 @@ html:not([data-live]) .floor {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .focus,
+  .skills {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .floor {
     gap: 12px;
   }
@@ -1024,7 +1051,7 @@ html:not([data-live]) .floor {
 /* Phones on their side: little height, so the first screen gets smaller. */
 @media (max-height: 30em) and (min-aspect-ratio: 9/10) {
   h1 {
-    font-size: min(2.40625rem, 9vw);
+    font-size: min(2.40625rem, 6.2vw);
   }
 
   .contact .plate {
@@ -1070,6 +1097,8 @@ html:not([data-live]) .floor {
   }
 
   .caption {
+    top: auto;
+    bottom: 8px;
     padding: 4px 10px;
     font-size: 1.0625rem;
   }
@@ -1276,6 +1305,7 @@ html:not([data-live]) .floor {
   .scene,
   .bar,
   .floor,
+  .caption,
   .actions,
   .note {
     display: none;

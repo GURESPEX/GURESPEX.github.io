@@ -35,7 +35,7 @@ const COUNTER = { x: 0, y: 0.925, z: 0.62 }
 const READING = { x: 0.44, z: 0.52 }
 const GATE = { x: 4.9, scale: 1 }
 /** On the first screen the door is closer and smaller, as on a film set: one picture holds the whole line. */
-const GATE_NEAR = { x: 2.5, scale: 0.8 }
+const GATE_NEAR = { x: 2.2, scale: 0.8 }
 
 // The review, by the second. A job is lifted onto the counter, the camera cuts in, he reads,
 // nods twice, stamps it, and it leaves. Head angles are held poses, as on the console.
@@ -151,9 +151,13 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const mast = put(take('mast'), x, 0, z)
       if (x < 1) aside.add(mast)
     }
-    put(take('counter'), COUNTER.x, 0, COUNTER.z)
-    put(take('belt'), 2.6, 0, COUNTER.z)
-    put(take('belt'), 6.6, 0, COUNTER.z)
+    const line = new Group()
+    root.add(line)
+    line.add(
+      put(take('counter'), COUNTER.x, 0, COUNTER.z),
+      put(take('belt'), 2.6, 0, COUNTER.z),
+      put(take('belt'), 6.6, 0, COUNTER.z),
+    )
     put(take('desk'), -4.4, 0, 1, Math.PI / 2)
     const door = new Group()
     const shutter = take('shutter')
@@ -211,6 +215,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     return {
       root,
       aside,
+      line,
       door,
       shutter,
       figure,
@@ -362,6 +367,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
         m.dissolve?.start(gl.domElement, close || out ? 8 : undefined)
       }
       m.shot = name
+      document.documentElement.dataset.picture = name
     }
     const shot: Shot = SHOTS[name]
     // Nothing dark behind his head in the close shot.
@@ -375,6 +381,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const lens = camera as PerspectiveCamera
     const portrait = size.width / size.height < 0.9
     const frame = portrait ? shot.tall : shot.wide
+    // On tall screens the page ends on him and his desk, without half a sign beside him.
+    const alone = portrait && name === 'contact'
+    parts.line.visible = !alone
     let { fov } = frame
     let lift = frame.shift[1]
     /** Makes `metres` of the subject fill a band of the screen, whatever its size. */
@@ -388,9 +397,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const across = ((frame.across ?? 0) * band.height * size.height) / size.width
       fit(Math.max(frame.metres, across), band)
     }
-    // The first screen keeps its width on squarer screens, so the door stays in it.
+    // The two pictures of the whole line keep their width on squarer screens, so the door stays in.
     const squarer = (1.6 * size.height) / size.width
-    if (!portrait && name === 'hero' && squarer > 1)
+    if (!portrait && (name === 'hero' || name === 'method') && squarer > 1)
       fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * squarer))
     // A low, wide band has room to spare: he steps aside for the words in its corner.
     const low = portrait && name === 'hero' && lens.aspect > view.band.height * 2
@@ -414,9 +423,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
 
     // The figure.
     const { figure, torso, head, armL, armR, foreL, foreR } = parts
-    const pose = POSES[shot.pose]
-    figure.position.set(...pose.at)
-    figure.rotation.y = pose.turn
+    const { at, turn } = { ...POSES[shot.pose], ...frame }
+    figure.position.set(...at)
+    figure.rotation.y = turn
     // That camera stands where his elbow is.
     figure.visible = name !== 'door'
     const reading = shot.pose === 'counter' && read > 0
@@ -427,7 +436,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     torso.rotation.set(0, 0, 0)
     head.updateWorldMatrix(true, false)
     const spot = new Vector3().setFromMatrixPosition(head.matrixWorld)
-    const facing = Math.atan2(lens.position.x - spot.x, lens.position.z - spot.z) - pose.turn
+    const facing = Math.atan2(lens.position.x - spot.x, lens.position.z - spot.z) - turn
     const toCamera = MathUtils.euclideanModulo(facing + Math.PI, Math.PI * 2) - Math.PI
     lens.updateProjectionMatrix()
     lens.updateMatrixWorld()
@@ -493,8 +502,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       part.x = unit.x
       part.z = unit.z
       const { object, left, right } = part
-      // The others wait close to that camera.
-      object.visible = name !== 'hero' || index === 1
+      // The others wait close to those cameras.
+      object.visible = name === 'hero' ? index === 1 : name !== 'contact' || index === 0
       if (moved > 0.0005 && moved < 1) {
         const turn = Math.atan2(dx, dz)
         const gap =
