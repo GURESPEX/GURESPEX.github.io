@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { between } from "../lib/journey";
-import { person } from "../content";
+import { jobs, person, type Job } from "../content";
 import { wantsLessMotion } from "../lib/store";
 import {
   cobalt,
@@ -30,13 +30,14 @@ const capShape = turned(
     [0.36, 0.115],
     [0.36, 0.2],
     [0.385, 0.215],
-    [0.385, 0.27],
-    [0.365, 0.33],
-    [0.31, 0.375],
-    [0.2, 0.39],
+    // The shoulder: a quarter of a circle.
+    ...Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 9) * (Math.PI / 2);
+      return [0.265 + 0.12 * Math.cos(a), 0.27 + 0.12 * Math.sin(a)];
+    }),
     [0, 0.39],
   ],
-  64,
+  96,
 );
 const feltShape = turned(
   [
@@ -83,26 +84,39 @@ function Cap({ flip = false }: { flip?: boolean }) {
   );
 }
 
+/** The paper inside: who it is from, or the job of the station it stands in. */
+function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job) {
+  g.fillStyle = paperColor;
+  g.fillRect(0, 0, w, h);
+  for (const x of [40, 40 + w / 2]) {
+    g.fillStyle = ink;
+    g.font = font(35, 650, true);
+    g.fillText(job?.company ?? "N. Thongchomphu", x, 92, w / 2 - 60);
+    g.font = font(27, 500);
+    g.fillText(job?.role ?? person.role, x, 142, w / 2 - 60);
+    if (job) g.fillText(job.when, x, 188, w / 2 - 60);
+    g.fillStyle = "#c2c9ce";
+    for (let i = job ? 1 : 0; i < 5; i++)
+      g.fillRect(x, 190 + i * 32, i === 4 ? 210 : 400 - (i % 2) * 40, 7);
+  }
+}
+
 /** The capsule itself. `Capsule` moves it along the track. */
-export function CapsuleBody() {
+export function CapsuleBody({ travels = false }: { travels?: boolean }) {
   const roll = useMemo(() => {
-    const map = drawn(1024, 384, (g, w, h) => {
-      g.fillStyle = paperColor;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = ink;
-      for (const x of [40, 40 + w / 2]) {
-        g.font = font(35, 650, true);
-        g.fillText("N. Thongchomphu", x, 92, w / 2 - 60);
-        g.font = font(27, 500);
-        g.fillText(person.role, x, 142);
-        g.fillStyle = "#c2c9ce";
-        for (let i = 0; i < 5; i++)
-          g.fillRect(x, 190 + i * 32, i === 4 ? 210 : 400 - (i % 2) * 40, 7);
-        g.fillStyle = ink;
-      }
-    });
+    const map = drawn(1024, 384, address);
     return new THREE.MeshStandardMaterial({ map, roughness: 0.85 });
   }, []);
+  const at = useRef(0);
+  useFrame(() => {
+    const stop = travels ? Math.round(travel.place) : 0;
+    if (stop === at.current) return;
+    at.current = stop;
+    const map = roll.map as THREE.CanvasTexture<HTMLCanvasElement>;
+    const { width, height } = map.image;
+    address(map.image.getContext("2d")!, width, height, jobs[stop - 1]);
+    map.needsUpdate = true;
+  });
   return (
     <>
       <mesh material={roll} rotation-x={Math.PI} castShadow>
@@ -169,7 +183,7 @@ export function Capsule() {
   return (
     <group ref={holder}>
       <group ref={body} rotation-order="ZXY">
-        <CapsuleBody />
+        <CapsuleBody travels />
         <mesh {...grab}>
           <cylinderGeometry args={[0.5, 0.5, 1.7, 12]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />

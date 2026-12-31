@@ -48,8 +48,8 @@ body {
     system-ui,
     sans-serif;
   transition:
-    background-color 0.4s var(--ease),
-    color 0.4s var(--ease);
+    background-color 0.08s linear,
+    color 0.08s linear;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -187,7 +187,7 @@ main {
   gap: 24px;
   background: var(--fog);
   border-bottom: 1px solid var(--line);
-  transition: background-color 0.4s var(--ease);
+  transition: background-color 0.08s linear;
 }
 
 .bar-name {
@@ -261,8 +261,8 @@ main {
   background: var(--ground);
   box-shadow: 0 0 28px 24px var(--ground);
   transition:
-    background-color 0.4s var(--ease),
-    box-shadow 0.4s var(--ease);
+    background-color 0.08s linear,
+    box-shadow 0.08s linear;
 }
 
 .hero .text {
@@ -391,7 +391,15 @@ main {
 
 .ticket-said {
   min-height: 1.55em;
+}
+
+.ticket-said:not(.bad) {
   color: var(--soft);
+}
+
+.actions [aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .note {
@@ -591,10 +599,29 @@ main {
 
 /* A short phone gives the words a little more, so the first button is on the first screen. */
 @media (max-width: 859px) and (max-height: 700px) and (orientation: portrait) {
-  .stop,
-  .stop.trail {
+  .stop.hero {
     padding-top: 43vh;
     padding-top: 43svh;
+  }
+
+  /* The buttons and the stamp share the screen. */
+  #desk .text {
+    padding-top: 16px;
+    gap: 12px;
+  }
+
+  #desk h2 {
+    font-size: 1.6rem;
+  }
+
+  #desk .ticket {
+    order: -1;
+    margin: 0;
+    padding: 16px;
+  }
+
+  #desk h2 {
+    order: -2;
   }
 }
 

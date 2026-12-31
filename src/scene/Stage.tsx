@@ -28,7 +28,7 @@ function Lights({ shadows }: { shadows: boolean }) {
     const dark = (level.current = THREE.MathUtils.damp(
       level.current,
       goal,
-      9,
+      14,
       Math.min(delta, 0.2),
     ));
     key.current.intensity = THREE.MathUtils.lerp(2, 0.03, dark);

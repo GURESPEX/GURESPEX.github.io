@@ -64,7 +64,7 @@ export class PaperSheet {
   }
 }
 
-export function drawWork(paper: PaperSheet, sheet: Sheet, marked: boolean) {
+export function drawWork(paper: PaperSheet, sheet: Sheet, seal?: "approved" | "refused") {
   paper.draw((g, w) => {
     g.font = font(30, 500);
     g.fillStyle = "#434c54";
@@ -109,7 +109,12 @@ export function drawWork(paper: PaperSheet, sheet: Sheet, marked: boolean) {
     g.setLineDash([12, 10]);
     g.strokeRect(w - 440, 800, 380, 170);
     g.setLineDash([]);
-    if (marked) {
+    if (seal === "refused") {
+      g.strokeStyle = "#c22a14";
+      g.lineWidth = 9;
+      g.strokeRect(36, y - 50, 410, 170);
+    }
+    if (seal === "approved") {
       g.translate(w - 250, 885);
       drawMark(g, 200, -0.09);
       g.setTransform(1, 0, 0, 1, 0, 0);

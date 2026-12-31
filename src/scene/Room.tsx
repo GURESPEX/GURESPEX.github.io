@@ -288,7 +288,12 @@ export function Room() {
         <Mark
           key={i}
           text={job.mark}
-          at={[[-0.85, 0.9, -0.95, 0][i], focus[`job-${i}` as "job-0"][1] + 0.3]}
+          size={[0.95, 1.05, 0.64, 0.8][i]}
+          // Clear of the tube as the camera sees it: inside the loop, then beside the pipe.
+          at={[
+            [-0.95, 2.5, 0.68, -0.86][i],
+            focus[`job-${i}` as "job-0"][1] + [-0.28, 1.9, 0.9, 1][i],
+          ]}
         />
       ))}
       <mesh material={glassInside} renderOrder={2}>

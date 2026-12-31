@@ -31,6 +31,12 @@ const REST = new THREE.Vector3(-0.15, TOP + 0.02, 0.15);
 /** The signature box of the sheet, seen from the middle of the desk. */
 const STAMP: [number, number] = [REST.x + 0.305, REST.z + 0.82];
 const LIFT = 0.52;
+/** The column the arm of the press turns on, and how far the arm stands aside. */
+const POST_Z = -1.15;
+const REACH = STAMP[1] - POST_Z;
+const ASIDE = { right: 0.62, left: -0.95 };
+/** How far the press comes before it stops over failing tests. 1 is on the paper. */
+const REFUSE = 0.76;
 
 const mouth = turned([
   [0.3, 0.3],
@@ -110,6 +116,7 @@ export function DeskScene() {
   const calm = useMemo(wantsLessMotion, []);
   const paper = useMemo(() => new PaperSheet(), []);
   const sheetMesh = useRef<THREE.Mesh>(null!);
+  const arm = useRef<THREE.Group>(null!);
   const stamp = useRef<THREE.Group>(null!);
   const spot = useRef<THREE.SpotLight>(null!);
   const signal = useRef<THREE.Mesh>(null!);
@@ -128,6 +135,7 @@ export function DeskScene() {
     t: 0,
     shown: undefined as Sheet | undefined,
     marked: false,
+    aside: ASIDE.right,
     held: false,
     press: 0,
     refusedAt: -9,
@@ -140,7 +148,7 @@ export function DeskScene() {
       r.marked = false;
       r.phase = sheet ? "in" : "none";
       r.t = 0;
-      if (sheet) drawWork(paper, sheet, false);
+      if (sheet) drawWork(paper, sheet);
     };
     lay(useStore.getState().desk.queue[0]);
     return useStore.subscribe((now, before) => {
@@ -149,18 +157,21 @@ export function DeskScene() {
       if (kind === "reset") return lay(now.desk.queue[0]);
       if (kind === "refused") {
         r.refusedAt = performance.now();
+        if (sheet) drawWork(paper, sheet, "refused");
         return;
       }
       // A quick second click decides about a sheet that is still on its way in.
       if (sheet && r.shown !== sheet) {
         r.shown = sheet;
         r.marked = false;
-        drawWork(paper, sheet, false);
+        drawWork(paper, sheet);
       }
       r.phase = kind === "approved" ? "stamp" : "back";
       r.t = 0;
+      if (isNear("desk")) useStore.getState().set({ acting: sheet });
     });
   }, [paper]);
+  useEffect(() => () => useStore.getState().set({ acting: null }), []);
 
   const grab = useGrab(
     {
@@ -182,26 +193,40 @@ export function DeskScene() {
     );
     spot.current.intensity = 110 * near;
     spot.current.shadow.autoUpdate = near > 0;
-    if (!isNear("desk")) return;
+    const free = () => {
+      if (useStore.getState().acting) useStore.getState().set({ acting: null });
+    };
+    if (!isNear("desk")) return free();
     const dt = Math.min(delta, 0.05);
     const r = run.current;
     r.t += dt;
 
-    // The stamp: down while it is held, or while an approval plays.
+    // The press: the arm swings over the box, then the stamp goes down. It stays while it is held.
     const blocked = r.phase === "idle" && !!r.shown?.failing;
-    const goal = r.phase === "stamp" ? 1 : r.held && r.phase === "idle" ? (blocked ? 0.42 : 1) : 0;
-    r.press = THREE.MathUtils.damp(r.press, goal, goal > r.press ? 13 : 9, dt);
-    stamp.current.position.y = TOP + 0.03 + LIFT * (1 - r.press);
-    if (r.held && r.phase === "idle") {
-      const bite = blocked ? 0.4 : 0.985;
-      if (r.press > bite) {
-        if (blocked) r.held = false;
-        useStore.getState().approve();
-      }
+    const sinceRefused = performance.now() - r.refusedAt;
+    const refusing = sinceRefused < 700;
+    const wanted =
+      (r.phase === "stamp" && (!r.marked || r.held || r.t < 0.12)) ||
+      (r.held && r.phase === "idle") ||
+      refusing;
+    const goal = !wanted ? 0 : blocked || refusing ? REFUSE : 1;
+    r.press = THREE.MathUtils.damp(r.press, goal, goal > r.press ? 11 : 7, dt);
+    // It leaves to the left after a mark, clear of the way out, and waits on the right.
+    const leaving = r.marked || r.phase === "out";
+    r.aside =
+      r.press > 0.9 && leaving
+        ? ASIDE.left
+        : THREE.MathUtils.damp(r.aside, leaving ? ASIDE.left : ASIDE.right, 6, dt);
+    const swung = span(r.press, 0, 0.6);
+    const shake =
+      refusing && !calm ? Math.sin(sinceRefused / 14) * 0.03 * (1 - sinceRefused / 700) : 0;
+    arm.current.rotation.y = r.aside * (1 - swung) + shake;
+    stamp.current.position.y = TOP + 0.03 + LIFT * (1 - span(r.press, 0.5, 1));
+    if (r.held && r.phase === "idle" && r.press > (blocked ? REFUSE - 0.03 : 0.985)) {
+      if (blocked) r.held = false;
+      useStore.getState().approve();
     }
-
-    const refused = performance.now() - r.refusedAt < 1400;
-    signal.current.material = refused ? lamps.bad : r.press > 0.9 ? lamps.good : lampOff;
+    signal.current.material = sinceRefused < 1800 ? lamps.bad : r.marked ? lamps.good : lampOff;
 
     const mesh = sheetMesh.current;
     mesh.visible = r.phase !== "none" && !!r.shown;
@@ -213,9 +238,11 @@ export function DeskScene() {
       if (r.press > 0.97 && !r.marked) {
         r.marked = true;
         r.t = 0;
-        drawWork(paper, r.shown, true);
+        drawWork(paper, r.shown, "approved");
       }
-      if (r.marked && r.t > 1.05) {
+      // The mark lies open for a moment after the hand lets go.
+      if (r.held) r.t = 0;
+      if (r.marked && r.t > 1.3) {
         r.phase = "out";
         r.t = 0;
       }
@@ -229,12 +256,13 @@ export function DeskScene() {
         r.phase = next ? "in" : "none";
         r.t = 0;
         way = 2;
-        if (next) drawWork(paper, next, false);
-        else return;
+        if (next) drawWork(paper, next);
+        else return free();
       }
     } else if (r.phase === "in") {
       const t = calm ? 9 : r.t;
       way = 2 - span(t, 0.1, 0.65) - span(t, 0.55, 1.1);
+      if (t > 0.5) free();
       if (t > 1.1) r.phase = "idle";
     }
 
@@ -309,36 +337,37 @@ export function DeskScene() {
           receiveShadow
         />
 
-        {/* The press: a column behind the sheet, an arm, and the stamp that slides in it. */}
-        <group position={[STAMP[0], 0, 0]}>
-          <mesh position={[0, TOP + 0.6, -1.15]} material={steel} castShadow>
+        {/* The press: a column behind the sheet, an arm that turns on it, and the stamp. */}
+        <group ref={arm} position={[STAMP[0], 0, POST_Z]}>
+          <mesh position={[0, TOP + 0.6, 0]} material={steel} castShadow>
             <cylinderGeometry args={[0.13, 0.13, 1.2, 32]} />
           </mesh>
-          <mesh position={[0, TOP + 0.06, -1.15]} material={darkSteel} castShadow>
+          <mesh position={[0, TOP + 0.06, 0]} material={darkSteel} castShadow>
             <cylinderGeometry args={[0.24, 0.28, 0.12, 40]} />
           </mesh>
-          <mesh position={[0, TOP + 1.12, (STAMP[1] - 1.15) / 2]} material={darkSteel} castShadow>
-            <boxGeometry args={[0.24, 0.2, STAMP[1] + 1.15 + 0.36]} />
+          <mesh position={[0, TOP + 1.12, REACH / 2]} material={darkSteel} castShadow>
+            <boxGeometry args={[0.24, 0.2, REACH + 0.44]} />
           </mesh>
-          <mesh ref={signal} position={[0, TOP + 1.25, 0.35]} material={lampOff}>
-            <sphereGeometry args={[0.06, 20, 14]} />
+          {/* On the front end of the arm, where nothing covers it. */}
+          <mesh ref={signal} position={[0, TOP + 1.12, REACH + 0.24]} material={lampOff}>
+            <sphereGeometry args={[0.085, 24, 16]} />
           </mesh>
-        </group>
-        <group ref={stamp} position={[STAMP[0], TOP + LIFT, STAMP[1]]}>
-          <mesh position-y={0.07} material={cobalt} castShadow>
-            <boxGeometry args={[1, 0.09, 0.46]} />
-          </mesh>
-          <mesh position-y={0.17} material={steel} castShadow>
-            <boxGeometry args={[0.92, 0.12, 0.4]} />
-          </mesh>
-          <mesh position-y={0.8} material={steel} castShadow>
-            <cylinderGeometry args={[0.075, 0.075, 1.2, 24]} />
-          </mesh>
-          <mesh geometry={handle} material={cobalt} position-y={0.02} castShadow />
-          <mesh position-y={0.7} {...grab}>
-            <boxGeometry args={[1.1, 1.7, 0.8]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-          </mesh>
+          <group ref={stamp} position={[0, TOP + LIFT, REACH]}>
+            <mesh position-y={0.07} material={cobalt} castShadow>
+              <boxGeometry args={[1, 0.09, 0.46]} />
+            </mesh>
+            <mesh position-y={0.17} material={steel} castShadow>
+              <boxGeometry args={[0.92, 0.12, 0.4]} />
+            </mesh>
+            <mesh position-y={0.8} material={steel} castShadow>
+              <cylinderGeometry args={[0.075, 0.075, 1.2, 24]} />
+            </mesh>
+            <mesh geometry={handle} material={cobalt} position-y={0.02} castShadow />
+            <mesh position-y={0.7} {...grab}>
+              <boxGeometry args={[1.1, 1.7, 0.8]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          </group>
         </group>
       </At>
     </>

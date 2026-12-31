@@ -27,7 +27,7 @@ const views: Record<Stop, View> = {
   "job-1": { turn: -18, rise: -5, dist: 11, fit: 4.8, side: -1, up: 0, tall: 3.4 },
   "job-2": { turn: 20, rise: 5, dist: 10, fit: 4, side: 1, up: 0, tall: 3.4 },
   "job-3": { turn: -16, rise: 8, dist: 10.5, fit: 4.6, side: -1, up: 0, tall: 3.4 },
-  desk: { turn: -8, rise: 32, dist: 10.5, fit: 4.7, side: 1, up: 0.45, tall: 3.4 },
+  desk: { turn: -8, rise: 32, dist: 10.5, fit: 4.7, side: 1, up: 0.45, tall: 3.2, mid: -0.75 },
   projects: { turn: 0, rise: 19, dist: 11.5, fit: 5.2, side: 1, up: 0, tall: 3.4 },
   skills: { turn: -24, rise: 24, dist: 9.5, fit: 4.2, side: -1, up: 0.2, tall: 3.4 },
   contact: { turn: 8, rise: 23, dist: 11, fit: 5.2, side: 1, up: -0.1, tall: 3.4 },

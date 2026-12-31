@@ -23,8 +23,12 @@ type State = {
   sceneReady: boolean;
   /** This browser gets no scene, only the words. */
   plain: boolean;
+  /** The sheet the scene is still busy with. The ticket waits for it. */
+  acting: Sheet | null;
   set: (
-    part: Partial<Pick<State, "stop" | "dark" | "project" | "card" | "sceneReady" | "plain">>,
+    part: Partial<
+      Pick<State, "stop" | "dark" | "project" | "card" | "sceneReady" | "plain" | "acting">
+    >,
   ) => void;
   approve: () => void;
   sendBack: () => void;
@@ -33,9 +37,9 @@ type State = {
 
 export const useStore = create<State>()((set, get) => {
   const act = (kind: "approved" | "returned", step: (desk: Desk) => Desk) => {
-    const { desk, event } = get();
+    const { desk, event, acting } = get();
     const sheet = desk.queue[0];
-    if (!sheet) return;
+    if (!sheet || acting) return;
     const next = step(desk);
     set({ desk: next, event: { n: event.n + 1, kind: next === desk ? "refused" : kind, sheet } });
   };
@@ -48,6 +52,7 @@ export const useStore = create<State>()((set, get) => {
     card: 0,
     sceneReady: false,
     plain: false,
+    acting: null,
     set,
     approve: () => act("approved", approve),
     sendBack: () => act("returned", sendBack),

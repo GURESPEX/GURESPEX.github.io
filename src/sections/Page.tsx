@@ -66,6 +66,11 @@ export function Page() {
                     <li key={point}>{point}</li>
                   ))}
                 </ul>
+                {i === 0 && (
+                  <p className="note by-hand">
+                    Spin the capsule to read its label. It changes at every station.
+                  </p>
+                )}
               </div>
             </section>
           ))}

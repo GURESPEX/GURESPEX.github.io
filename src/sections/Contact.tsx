@@ -5,7 +5,7 @@ export function Contact() {
     <section id="contact" className="stop" data-stop="contact" aria-labelledby="contact-title">
       <div className="text">
         <h2 id="contact-title">Send me something to build</h2>
-        <p>I am based in {person.place}. Email reaches me fastest.</p>
+        <p>I work in {person.place}. Email reaches me fastest.</p>
         <p className="mail">
           <a href={`mailto:${person.email}`}>{person.email}</a>
         </p>
@@ -17,6 +17,7 @@ export function Contact() {
             GitHub
           </a>
         </p>
+        <p className="note by-hand">Pull the lever to send the capsule back to the top.</p>
       </div>
     </section>
   );

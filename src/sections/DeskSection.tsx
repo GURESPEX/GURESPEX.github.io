@@ -10,8 +10,9 @@ function say({ kind, sheet }: DeskEvent): string {
 }
 
 export function DeskSection() {
-  const { desk, event, approve, sendBack, resetDesk } = useStore();
-  const sheet = desk.queue[0];
+  const { desk, event, acting, approve, sendBack, resetDesk } = useStore();
+  const sheet = acting ?? desk.queue[0];
+  const busy = acting !== null;
   const all = newDesk().queue.length;
 
   return (
@@ -40,13 +41,16 @@ export function DeskSection() {
           ) : (
             <h3>The desk is clear</h3>
           )}
+          <p className={`ticket-said ${event.kind === "refused" ? "bad" : ""}`} role="status">
+            {say(event) || `${all} sheets wait for a decision.`}
+          </p>
           <p className="actions">
             {sheet ? (
               <>
-                <button type="button" className="button" onClick={approve}>
+                <button type="button" className="button" aria-disabled={busy} onClick={approve}>
                   Approve
                 </button>
-                <button type="button" className="quiet" onClick={sendBack}>
+                <button type="button" className="quiet" aria-disabled={busy} onClick={sendBack}>
                   Send back
                 </button>
               </>
@@ -55,9 +59,6 @@ export function DeskSection() {
                 Bring new sheets
               </button>
             )}
-          </p>
-          <p className="ticket-said" role="status">
-            {say(event) || `${all} sheets wait for a decision.`}
           </p>
         </div>
         <p className="note">
