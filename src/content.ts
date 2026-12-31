@@ -24,25 +24,15 @@ export type Job = {
 
 export const jobs: Job[] = [
   {
-    when: "March to May 2024",
-    mark: "2024",
-    company: "One Geo Survey",
-    role: "Frontend Developer Intern",
+    when: "April 2025 to present",
+    mark: "Now",
+    company: "Techcons Biz",
+    role: "Full Stack Developer",
     points: [
-      "Built web applications with TypeScript and React.js.",
-      "Learned the tools around them: Git, Node Version Manager and the React ecosystem.",
-    ],
-  },
-  {
-    when: "June to October 2024",
-    mark: "2024",
-    company: "College of Computing, Khon Kaen University",
-    label: "Teaching Assistant",
-    role: "Teaching Assistant, Database Architecture Analysis and Design",
-    points: [
-      "Evaluated students' database designs and gave feedback on correctness and best practice.",
-      "Guided students through normalization, indexing and performance.",
-      "Supported the lab sessions.",
+      "Extend Wolf Approve R3 and keep it stable.",
+      "Design modular architecture around single responsibility and open-closed principles.",
+      "Practise test-driven development on the frontend and the backend.",
+      "Built real-time communication between the two with SignalR over WebSocket.",
     ],
   },
   {
@@ -58,15 +48,25 @@ export const jobs: Job[] = [
     ],
   },
   {
-    when: "April 2025 to present",
-    mark: "Now",
-    company: "Techcons Biz",
-    role: "Full Stack Developer",
+    when: "June to October 2024",
+    mark: "2024",
+    company: "College of Computing, Khon Kaen University",
+    label: "Teaching Assistant",
+    role: "Teaching Assistant, Database Architecture Analysis and Design",
     points: [
-      "Extend Wolf Approve R3 and keep it stable.",
-      "Design modular architecture around single responsibility and open-closed principles.",
-      "Practise test-driven development on the frontend and the backend.",
-      "Built real-time communication between the two with SignalR over WebSocket.",
+      "Evaluated students' database designs and gave feedback on correctness and best practice.",
+      "Guided students through normalization, indexing and performance.",
+      "Supported the lab sessions.",
+    ],
+  },
+  {
+    when: "March to May 2024",
+    mark: "2024",
+    company: "One Geo Survey",
+    role: "Frontend Developer Intern",
+    points: [
+      "Built web applications with TypeScript and React.js.",
+      "Learned the tools around them: Git, Node Version Manager and the React ecosystem.",
     ],
   },
 ];
@@ -162,6 +162,22 @@ export const skills: { group: string; items: string[] }[] = [
     ],
   },
 ];
+
+/** Where the work on this page used a skill. Only what the jobs and projects above say. */
+export const usedIn: Record<string, string> = {
+  TypeScript: "One Geo Survey, and this site",
+  "C#": "The API of Wolf Approve R3",
+  "React.js": "Wolf Approve R3 and One Geo Survey",
+  "TanStack Start": "This site",
+  SvelteKit: "The frontend of Shabu POS",
+  ".NET 9": "The API of Wolf Approve R3",
+  "Spring Boot": "The API of Shabu POS",
+  PyTorch: "Informal Words Detection",
+  "Claude Code": "Hands me work, and I check it",
+  Git: "Every job since One Geo Survey",
+  SignalR: "Real-time updates at Techcons Biz",
+  WebSocket: "Real-time updates at Techcons Biz",
+};
 
 export const education = {
   school: "Khon Kaen University",

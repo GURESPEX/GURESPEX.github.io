@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { between } from "../lib/journey";
 import { jobs, person, stops, type Job, type Stop } from "../content";
@@ -174,18 +174,33 @@ export function Capsule() {
   const spin = useRef({ angle: 1.2, speed: 0, held: false });
   const tangent = useMemo(() => new THREE.Vector3(), []);
 
+  /** The hand took it at the very top of the page, and pulls it down. */
+  const pull = useRef({ from: false, down: 0 });
+  useEffect(() => {
+    // There a finger that moves down has nothing to scroll, so it may take the capsule along.
+    const keep = (e: TouchEvent) => {
+      if (spin.current.held && pull.current.from && pull.current.down > 0) e.preventDefault();
+    };
+    addEventListener("touchmove", keep, { passive: false });
+    return () => removeEventListener("touchmove", keep);
+  }, []);
+
   const grab = useGrab({
     start: () => {
+      pull.current = { from: scrollY < 5, down: 0 };
       spin.current.held = true;
       spin.current.speed = 0;
     },
-    move: (dx, dy) => {
+    move: (dx, dy, _x, down) => {
+      pull.current.down = down;
       spin.current.angle += dx * 0.012;
       spin.current.speed = dx * 0.5;
       scrollBy({ top: dy * 1.6, behavior: "instant" });
     },
     end: () => {
       spin.current.held = false;
+      if (pull.current.from && pull.current.down > 60)
+        document.querySelector("#experience")!.scrollIntoView();
     },
   });
 

@@ -1,24 +1,25 @@
 # made by 100x verify mutate
 # command: node verify/desk.mjs
-# defect: src/lib/desk.ts:50 number: 0 becomes 1
+# defect: src/lib/desk.ts:78 compare: === becomes !==
 # exit: 1
-# digest: 4ef4dc8e3ad40b7b
-FAIL  desk-invariants. a planted defect made the check fail at src/lib/desk.ts:50: number: 0 becomes 1 (exit 1)
-Model approval desk, 3 sheets, at most 5 returns. 56 states, 91 transitions, deepest path 7.
+# digest: e0ef243f03780da7
+FAIL  desk-invariants. a planted defect made the check fail at src/lib/desk.ts:78: compare: === becomes !== (exit 1)
+Model approval desk, 3 sheets, at most 5 returns. 7 states, 12 transitions, deepest path 5.
 Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
   assumes the visitor sends sheets back at most 5 times
   assumes one visitor, one page: nothing is shared or saved
   assumes the visitor keeps deciding about the first sheet (strong fairness)
-FAIL  inv:approved-means-passing. a sheet with failing tests was approved (and 19 more). Steps: sendBack, !approve.
-pass  inv:no-sheet-lost-or-doubled. 56 states checked, exhaustive
-pass  inv:the-button-tells-the-truth. 56 states checked, exhaustive
-FAIL  guard:approve. the model forbids approve but the implementation accepted it and changed the state to {"desk":{"queue":[{"id":"status","title":"Show live status in the list","agent":"Test","rev":1,"tests":9,"failing":0},{"id":"form","title":"Validat.... Steps: sendBack, approve.
-FAIL  post:approve. only the first sheet leaves the queue (and 35 more). Steps: approve.
-pass  pinned:approve. desk pinned. Each was asked against up to 8 other values, a sample and not a proof, and the model holds more values of desk than the 8 it was asked with
-pass  guard:sendBack. 56 enabled and refused cases agree with the implementation, every refusal the state back as it was, exhaustive
-pass  post:sendBack. 35 transitions checked, exhaustive
-pass  pinned:sendBack. desk, returns pinned. Each was asked against up to 8 other values, a sample and not a proof, and the model holds more values of desk than the 8 it was asked with
+pass  inv:approved-means-passing. 7 states checked, exhaustive
+pass  inv:approved-means-nothing-missed. 7 states checked, exhaustive
+pass  inv:no-sheet-lost-or-doubled. 7 states checked, exhaustive
+pass  inv:the-button-tells-the-truth. 7 states checked, exhaustive
+FAIL  guard:approve. the model forbids approve but the implementation accepted it and changed the state to {"desk":{"queue":[{"id":"search","title":"Search by several words","agent":"Build","rev":1,"tests":18,"failing":2,"lines":["const words = text.spli.... Steps: sendBack, approve.
+FAIL  post:approve. a sheet with something the tests missed stays first, caught (and 4 more). Steps: approve.
+pass  pinned:approve. every transition was already rejected by a postcondition or an invariant, so no field was asked about
+pass  guard:sendBack. 7 enabled and refused cases agree with the implementation, every refusal the state back as it was, exhaustive
+pass  post:sendBack. 6 transitions checked, exhaustive
+pass  pinned:sendBack. desk, returns pinned. Each was asked against up to 6 other values, a sample and not a proof
 pass  pure. no apply changed its input
 pass  deadlock. every state has a step or is a stopping point, exhaustive
 pass  coverage. every step was possible somewhere, 2 of 2
-FAIL  live:every-desk-can-be-cleared. from {"desk":{"queue":[{"id":"form","title":"Validate the sign-in form","agent":"Build","rev":1,"tests":12,"failing":0},{"id":"search","title":"Speed up... the run can stay away from to forever. It gets stuck at {"desk":{"queue":[{"id":"form","title":"Validate the sign-in form","agent":"Build","rev":6,"tests":12,"failing":0}],"approved":[{"id":"search","tit.... Steps: sendBack, !approve, approve, sendBack, sendBack, sendBack, sendBack.
+FAIL  live:every-desk-can-be-cleared. from {"desk":{"queue":[{"id":"form","title":"Validate the sign-in form","agent":"Build","rev":1,"tests":12,"failing":0,"lines":["function canSignIn(emai... the run can stay away from to forever. It gets stuck at {"desk":{"queue":[{"id":"status","title":"Test the live status","agent":"Test","rev":2,"tests":9,"failing":0,"lines":["test(\"shows the live status.... Steps: sendBack, sendBack, sendBack, sendBack, sendBack.

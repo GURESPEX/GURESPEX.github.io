@@ -36,10 +36,9 @@ export function Page() {
               {person.thaiName}
             </p>
             <p className="lead">
-              Full stack developer, now AI-native. At{" "}
-              <a href={`#job-${jobs.length - 1}`}>{jobs.at(-1)!.company}</a> I build web systems
-              with React, TypeScript and .NET. AI agents do much of the typing, and I check what
-              they hand me before it ships.
+              Full stack developer, now AI-native. At <a href="#job-0">{jobs[0].company}</a> I build
+              web systems with React, TypeScript and .NET. AI agents do much of the typing, and I
+              check what they hand me before it ships.
             </p>
             <p className="actions">
               <a className="button" href="#contact">
@@ -49,6 +48,7 @@ export function Page() {
                 See how I work
               </a>
             </p>
+            <p className="note by-hand">Pull the capsule down to start.</p>
           </div>
         </section>
 

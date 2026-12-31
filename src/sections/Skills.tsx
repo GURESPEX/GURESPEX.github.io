@@ -1,4 +1,4 @@
-import { education, skills } from "../content";
+import { education, skills, usedIn } from "../content";
 import { cards } from "../lib/cards";
 import { useStore } from "../lib/store";
 
@@ -12,17 +12,20 @@ export function Skills() {
         <h2 id="skills-title">What I work with</h2>
         <label className="flick">
           <span>
-            Flick through<span className="by-hand">: drag the cards, or use this slider</span>
+            Where I used it<span className="by-hand">: drag the cards, or use this slider</span>
           </span>
           <input
             type="range"
             min={0}
             max={cards.length - 1}
             value={card}
-            aria-valuetext={`${now.name}, ${now.group}`}
+            aria-valuetext={`${now.name}: ${now.use}`}
             onChange={(e) => set({ card: Number(e.target.value) })}
           />
         </label>
+        <p>
+          <b>{now.name}</b> {now.use}
+        </p>
         <dl className="skills">
           {skills.map(({ group, items }) => (
             <div key={group}>
@@ -30,7 +33,9 @@ export function Skills() {
               <dd>
                 {items.map((name, i) => (
                   <span key={name}>
-                    <span className={name === now.name ? "picked" : undefined}>{name}</span>
+                    <span className={name === now.name ? "picked" : usedIn[name] && "used"}>
+                      {name}
+                    </span>
                     {i < items.length - 1 && ", "}
                   </span>
                 ))}

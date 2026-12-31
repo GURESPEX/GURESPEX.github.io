@@ -377,7 +377,7 @@ function Layout({ live }: ModelProps) {
   const sides = useRef<THREE.Group>(null!);
   const beams = useRef<THREE.Group>(null!);
   const blocks = useRef<THREE.Group>(null!);
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock }) => {
     const narrow =
       THREE.MathUtils.smoothstep(Math.sin(clock.elapsedTime * 0.9), -0.35, 0.35) * live.current;
     const w = THREE.MathUtils.lerp(1.6, 0.74, narrow);
@@ -396,11 +396,12 @@ function Layout({ live }: ModelProps) {
       [0, 0.28, 0.6, 0.22],
     ];
     blocks.current.children.forEach((block, i) => {
-      const at = narrow > 0.5 ? tall[i] : wide[i];
-      block.position.x = THREE.MathUtils.damp(block.position.x, at[0], 9, dt);
-      block.position.y = THREE.MathUtils.damp(block.position.y, at[1], 9, dt);
-      block.scale.x = THREE.MathUtils.damp(block.scale.x, at[2], 9, dt);
-      block.scale.y = THREE.MathUtils.damp(block.scale.y, at[3], 9, dt);
+      const [x, y, sx, sy] = wide[i].map((from, k) =>
+        THREE.MathUtils.lerp(from, tall[i][k], narrow),
+      );
+      // Each a little in front of the last one, because they cross on the way.
+      block.position.set(x, y, i * 0.02);
+      block.scale.set(sx, sy, 1);
     });
   });
   return (

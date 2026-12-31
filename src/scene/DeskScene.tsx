@@ -174,7 +174,7 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
         r.marked = false;
         drawWork(paper, sheet);
       }
-      r.phase = kind === "approved" ? "stamp" : "back";
+      r.phase = kind === "returned" ? "back" : "stamp";
       r.t = 0;
       if (isNear("desk")) useStore.getState().set({ acting: sheet });
     });
@@ -214,7 +214,7 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
     r.hold += dt;
 
     // The press: the arm swings over the box, then the stamp goes down. It stays while it is held.
-    const blocked = r.phase === "idle" && !!r.shown?.failing;
+    const blocked = r.phase === "idle" && !!(r.shown?.failing || r.shown?.caught);
     const sinceRefused = performance.now() - r.refusedAt;
     const refusing = sinceRefused < 700;
     const wanted =
@@ -244,7 +244,8 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
       if (blocked) r.held = false;
       useStore.getState().approve();
     }
-    signal.current.material = sinceRefused < 1800 ? lamps.bad : r.marked ? lamps.good : lampOff;
+    signal.current.material =
+      sinceRefused < 1800 || r.shown?.caught ? lamps.bad : r.marked ? lamps.good : lampOff;
 
     const mesh = sheetMesh.current;
     mesh.visible = r.phase !== "none" && !!r.shown;
@@ -260,7 +261,17 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
       }
       // The mark lies open for a moment after the hand lets go.
       if (r.held) r.t = 0;
-      if (r.marked && r.t > 1.3) {
+      const next = useStore.getState().desk.queue[0];
+      if (r.marked && next?.id === r.shown.id) {
+        // It does not leave: the paper shows what the tests missed.
+        if (r.t > 0.7) {
+          r.shown = next;
+          r.marked = false;
+          r.phase = "idle";
+          drawWork(paper, next);
+          free();
+        }
+      } else if (r.marked && r.t > 1.3) {
         r.phase = "out";
         r.t = 0;
       }

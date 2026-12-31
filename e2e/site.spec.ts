@@ -30,6 +30,9 @@ async function arrive(page: Page, stop: Stop) {
   await expect(page.locator("html")).toHaveAttribute("data-rest", stop);
 }
 
+/** What the desk says after a stamp on its first sheet, which is wrong with all its tests green. */
+const missed = "Too soon: an empty password gets in. All 12 tests missed it.";
+
 type Area = { x: [number, number]; y: [number, number] };
 
 /** Finds an object of the scene by the cursor it gives the mouse. Shares of the window. */
@@ -108,7 +111,7 @@ test.describe("the words", () => {
       await expect(page.getByText("turn the table")).toBeHidden();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.getByRole("button", { name: "Approve" }).click();
-      await expect(page.getByRole("status")).toHaveText("Approved: Validate the sign-in form.");
+      await expect(page.getByRole("status")).toHaveText(missed);
       expect(errors).toEqual([]);
     });
   }
@@ -130,24 +133,37 @@ test.describe("the words", () => {
   });
 });
 
-test("the approval desk never approves a sheet with failing tests", async ({ page }) => {
+test("the approval desk never approves work that is wrong", async ({ page }) => {
   await page.goto("/#desk");
   const approve = page.getByRole("button", { name: "Approve" });
+  const sendBack = page.getByRole("button", { name: "Send back" });
   const said = page.getByRole("status");
   const sheet = (name: string) => page.getByRole("heading", { name });
   await approve.click();
-  await expect(said).toHaveText("Approved: Validate the sign-in form.");
+  await expect(said).toHaveText(missed);
+  await expect(page.locator(".missed")).toContainText("password !== null");
+  await approve.click();
+  await expect(said).toContainText("Still wrong");
+  await sendBack.click();
+
   await expect(page.getByText("2 of 18 tests fail", { exact: true })).toBeVisible();
   await approve.click();
   await expect(said).toContainText("Not approved. 2 of 18 tests fail");
-  await expect(sheet("Speed up the search query")).toBeVisible();
-  await page.getByRole("button", { name: "Send back" }).click();
+  await sendBack.click();
+
+  await expect(sheet("Test the live status")).toBeVisible();
   await approve.click();
-  await expect(page.getByText("Revision 2")).toBeVisible();
+  await expect(sheet("Validate the sign-in form")).toBeVisible();
+  await expect(page.getByText('password !== ""')).toBeVisible();
+  await approve.click();
+  await expect(sheet("Search by several words")).toBeVisible();
   await approve.click();
   await expect(sheet("The desk is clear")).toBeVisible();
+
+  // A visitor who reads the change first gets the credit.
   await page.getByRole("button", { name: "Bring new sheets" }).click();
-  await expect(sheet("Validate the sign-in form")).toBeVisible();
+  await sendBack.click();
+  await expect(said).toHaveText("Good catch: an empty password gets in. All 12 tests missed it.");
 });
 
 test.describe("the scene", () => {
@@ -242,7 +258,7 @@ test.describe("by hand", () => {
       });
     }).toPass();
     await page.mouse.down();
-    await expect(said).toHaveText("Approved: Validate the sign-in form.");
+    await expect(said).toHaveText(missed);
     await page.mouse.up();
   });
 
@@ -319,8 +335,23 @@ test.describe("by finger", () => {
       const before = await place(page);
       await swipe(page, stamp, -200);
       await expect.poll(() => place(page)).toBeGreaterThan(before + 80);
-      await expect(page.getByRole("status")).toContainText("A demonstration");
+      await expect(page.getByRole("status")).toContainText("Read the change");
     });
+
+  test("pulling the capsule down starts the journey", async ({ page }) => {
+    const capsule = await findByCursor(page, "grab", { x: [0.4, 0.6], y: [0.15, 0.3] });
+    await swipe(page, capsule, 160);
+    await expect(page.locator("html")).toHaveAttribute("data-rest", "job-0");
+  });
+
+  test("a picked project stays in view, next to the table", async ({ page }) => {
+    await arrive(page, "projects");
+    for (const { name, what } of projects) {
+      await page.locator("summary", { hasText: name }).tap();
+      await expect(page.getByText(what)).toBeInViewport();
+      await expect(page.locator("summary", { hasText: name })).toBeInViewport();
+    }
+  });
 
   test("pulling the lever down sends the capsule home", async ({ page }) => {
     await arrive(page, "contact");
@@ -342,6 +373,9 @@ test.describe("the page", () => {
         { width: 390, height: 844 },
       ]) {
         await page.setViewportSize(size);
+        // Nobody turns a phone twice within one frame. The page sees each turn first.
+        await page.waitForFunction((width) => innerWidth === width, size.width);
+        await page.waitForTimeout(500);
         await expect(page.locator("html")).toHaveAttribute("data-rest", stop);
       }
     }

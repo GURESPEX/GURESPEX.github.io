@@ -9,7 +9,14 @@ const MAX_DEPTH = num(process.env.MAX_DEPTH, Infinity);
 // Revisions have no upper limit, so the model stops after this many returns to stay finite.
 const RETURNS = 5;
 const ids = newDesk().queue.map((s) => s.id).sort();
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** The same value with its keys in one order, so two equal desks give the same text. */
+const sorted = (x) =>
+  Array.isArray(x)
+    ? x.map(sorted)
+    : x && typeof x === "object"
+      ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])]))
+      : x;
+const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
 const model = {
   name: `approval desk, ${ids.length} sheets, at most ${RETURNS} returns`,
@@ -24,16 +31,20 @@ const model = {
   actions: [
     {
       name: "approve",
-      pre: (s) => s.desk.queue.length > 0 && s.desk.queue[0].failing === 0,
+      pre: (s) => s.desk.queue.length > 0 && s.desk.queue[0].failing === 0 && !s.desk.queue[0].caught,
       apply: (s) => {
         const desk = approve(s.desk);
         return desk === s.desk ? s : { ...s, desk };
       },
       post: [
-        (a, b) => same(b.desk.queue, a.desk.queue.slice(1)) || "only the first sheet leaves the queue",
-        (a, b) =>
-          same(b.desk.approved, [...a.desk.approved, a.desk.queue[0]]) ||
-          "exactly the first sheet is added to the approved ones",
+        (a, b) => {
+          const [first, ...rest] = a.desk.queue;
+          return first.fix
+            ? same(b.desk, { ...a.desk, queue: [{ ...first, caught: true }, ...rest] }) ||
+                "a sheet with something the tests missed stays first, caught"
+            : same(b.desk, { queue: rest, approved: [...a.desk.approved, first] }) ||
+                "exactly the first sheet moves to the approved ones";
+        },
       ],
     },
     {
@@ -47,7 +58,9 @@ const model = {
       post: [
         (a, b) => {
           const first = a.desk.queue[0];
-          const back = { ...first, rev: first.rev + 1, failing: 0 };
+          const { fix, caught, ...plain } = first;
+          const lines = first.lines.map((line, i) => (fix && i === fix.line ? fix.to : line));
+          const back = { ...plain, lines, rev: first.rev + 1, failing: 0 };
           return (
             same(b.desk.queue, [...a.desk.queue.slice(1), back]) ||
             "the sheet goes to the end, one revision higher, with its tests fixed"
@@ -62,6 +75,10 @@ const model = {
     {
       name: "approved-means-passing",
       holds: (s) => s.desk.approved.every((x) => x.failing === 0) || "a sheet with failing tests was approved",
+    },
+    {
+      name: "approved-means-nothing-missed",
+      holds: (s) => s.desk.approved.every((x) => !x.fix && !x.caught) || "a sheet that is wrong was approved",
     },
     {
       name: "no-sheet-lost-or-doubled",

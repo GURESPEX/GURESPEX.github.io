@@ -18,7 +18,12 @@ export function Projects() {
               <summary
                 onClick={(e) => {
                   e.preventDefault();
+                  const title = e.currentTarget;
                   set({ project: i });
+                  // The item above closes, and the picked title must not go behind the bar.
+                  requestAnimationFrame(() =>
+                    title.scrollIntoView({ block: "nearest", behavior: "instant" }),
+                  );
                 }}
               >
                 {item.name}
