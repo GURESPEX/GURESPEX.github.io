@@ -12,7 +12,7 @@ You need Node.js 24 or newer. Nothing has to be installed globally.
 
 ```sh
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173, or the address it prints
 ```
 
 | Command           | What it does                                                   |

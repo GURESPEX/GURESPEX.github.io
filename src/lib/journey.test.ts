@@ -37,3 +37,21 @@ test("between reads the list and stays inside it", () => {
   expect(between([0, 10, 30], 2)).toBe(30);
   expect(between([5], 0)).toBe(5);
 });
+
+test("a stop shorter than the window is a single point", () => {
+  expect(spanOf(100, 500, view)).toEqual([300, 300]);
+});
+
+test("the edges of a stop belong to it, and the way between has its exact shape", () => {
+  expect(placeAt([], 100)).toBe(0);
+  expect(placeAt(spans, 400)).toBe(0);
+  expect(placeAt(spans, 1200)).toBe(1);
+  expect(placeAt(spans, 2800)).toBe(2);
+  expect(placeAt(spans, 1400)).toBeCloseTo(1 + rest(0.25));
+  expect(rest(0.25)).toBeCloseTo(0.0337, 3);
+});
+
+test("between never reads past the last value", () => {
+  expect(between([0, 10, 30], 1.25)).toBe(15);
+  expect(between([0, 10, 30], 7)).toBe(30);
+});

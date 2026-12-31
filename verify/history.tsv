@@ -50,3 +50,17 @@ ts	id	event	commit	hash	note	result
 2026-12-31T12:49:16Z	desk-transitions	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-transitions.txt	killed 10 of 64
 2026-12-31T12:49:16Z	desk-state	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-state.txt	killed 10 of 64
 2026-12-31T12:49:16Z	desk-invariants	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-invariants.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-postconditions	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-postconditions.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-preconditions	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-preconditions.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-state	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-state.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-transitions	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-transitions.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-liveness	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-liveness.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-invariants	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-invariants.txt	killed 10 of 64
+2026-12-31T13:02:47Z	scroll-place	mutate	90e0655	38046b805d80fb20	killed 55 (2 by a timeout), survived 16, invalid 0. 71 planted. Report in verify/mutation/scroll-place.txt	killed 55 of 71
+2026-12-31T13:06:59Z	desk-state	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:06:59Z	desk-liveness	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:06:59Z	desk-transitions	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:06:59Z	desk-preconditions	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T13:06:59Z	desk-postconditions	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:07:00Z	desk-invariants	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:07:00Z	scroll-place	run	90e0655	38046b805d80fb20	exit 0, 1.9 s	holds

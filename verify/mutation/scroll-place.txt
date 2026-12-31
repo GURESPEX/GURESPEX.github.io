@@ -1,0 +1,106 @@
+$ npx vp test run src/lib/journey.test.ts
+mutate scroll-place
+files src/lib/journey.ts
+planted 71 edits, every one this command can make here.
+killed    55 (2 by a timeout). The check failed on a planted defect.
+survived  16. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     55 of 71 caught of the defects that ran, 77.5%. Without the 2 that only ran out of time: 53 of 71, 74.6%.
+
+survivors. Each is a defect the check did not notice.
+  src/lib/journey.ts:11  condition: bottom - top <= view becomes false
+  src/lib/journey.ts:11  arithmetic: - becomes +
+  src/lib/journey.ts:11  compare: <= becomes <
+  src/lib/journey.ts:18  condition: last < 0 becomes false
+  src/lib/journey.ts:18  compare: < becomes <=
+  src/lib/journey.ts:18  number: 0 becomes 1
+  src/lib/journey.ts:18  number: 0 becomes 1
+  src/lib/journey.ts:19  number: 0 becomes 1
+  src/lib/journey.ts:19  compare: <= becomes <
+  src/lib/journey.ts:21  compare: < becomes <=
+  src/lib/journey.ts:23  number: 1 becomes 0
+  src/lib/journey.ts:26  condition: viewMiddle <= to becomes false
+  src/lib/journey.ts:26  compare: <= becomes <
+  src/lib/journey.ts:41  arithmetic: - becomes +
+  src/lib/journey.ts:41  number: 1 becomes 0
+  src/lib/journey.ts:41  number: 0 becomes 1
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/lib/journey.ts:11  condition: bottom - top <= view becomes true. exit 1
+  survived  src/lib/journey.ts:11  condition: bottom - top <= view becomes false
+  survived  src/lib/journey.ts:11  arithmetic: - becomes +
+  survived  src/lib/journey.ts:11  compare: <= becomes <
+  killed    src/lib/journey.ts:11  arithmetic: + becomes -. exit 1
+  killed    src/lib/journey.ts:11  arithmetic: / becomes *. exit 1
+  killed    src/lib/journey.ts:11  number: 2 becomes 3. exit 1
+  killed    src/lib/journey.ts:11  arithmetic: + becomes -. exit 1
+  killed    src/lib/journey.ts:11  arithmetic: / becomes *. exit 1
+  killed    src/lib/journey.ts:11  number: 2 becomes 3. exit 1
+  killed    src/lib/journey.ts:12  arithmetic: + becomes -. exit 1
+  killed    src/lib/journey.ts:12  arithmetic: / becomes *. exit 1
+  killed    src/lib/journey.ts:12  number: 2 becomes 3. exit 1
+  killed    src/lib/journey.ts:12  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:12  arithmetic: / becomes *. exit 1
+  killed    src/lib/journey.ts:12  number: 2 becomes 3. exit 1
+  killed    src/lib/journey.ts:17  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:17  number: 1 becomes 0. exit 1
+  killed    src/lib/journey.ts:18  condition: last < 0 becomes true. exit 1
+  survived  src/lib/journey.ts:18  condition: last < 0 becomes false
+  survived  src/lib/journey.ts:18  compare: < becomes <=
+  survived  src/lib/journey.ts:18  number: 0 becomes 1
+  survived  src/lib/journey.ts:18  number: 0 becomes 1
+  survived  src/lib/journey.ts:19  number: 0 becomes 1
+  survived  src/lib/journey.ts:19  compare: <= becomes <
+  killed    src/lib/journey.ts:21  condition: viewMiddle < from becomes true. exit 1
+  killed    src/lib/journey.ts:21  condition: viewMiddle < from becomes false. exit 1
+  survived  src/lib/journey.ts:21  compare: < becomes <=
+  killed    src/lib/journey.ts:22  condition: i === 0 becomes true. exit 1
+  killed    src/lib/journey.ts:22  condition: i === 0 becomes false. exit 1
+  killed    src/lib/journey.ts:22  compare: === becomes !==. exit 1
+  killed    src/lib/journey.ts:22  number: 0 becomes 1. exit 1
+  killed    src/lib/journey.ts:22  number: 0 becomes 1. exit 1
+  killed    src/lib/journey.ts:23  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:23  number: 1 becomes 0. exit 1
+  survived  src/lib/journey.ts:23  number: 1 becomes 0
+  killed    src/lib/journey.ts:24  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:24  number: 1 becomes 0. exit 1
+  killed    src/lib/journey.ts:24  arithmetic: + becomes -. exit 1
+  killed    src/lib/journey.ts:24  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:24  arithmetic: / becomes *. exit 1
+  killed    src/lib/journey.ts:24  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:26  condition: viewMiddle <= to becomes true. exit 1
+  survived  src/lib/journey.ts:26  condition: viewMiddle <= to becomes false
+  survived  src/lib/journey.ts:26  compare: <= becomes <
+  killed    src/lib/journey.ts:31  number: 0.18 becomes 1.18. exit 1
+  killed    src/lib/journey.ts:35  number: 1 becomes 0. exit 1
+  killed    src/lib/journey.ts:35  number: 0 becomes 1. exit 1
+  killed    src/lib/journey.ts:35  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:35  arithmetic: / becomes *. exit 1
+  killed    src/lib/journey.ts:35  number: 1 becomes 0. exit 1
+  killed    src/lib/journey.ts:35  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:35  number: 2 becomes 3. exit 1
+  killed    src/lib/journey.ts:35  arithmetic: * becomes /. exit 1
+  killed    src/lib/journey.ts:36  arithmetic: * becomes /. exit 1
+  killed    src/lib/journey.ts:36  arithmetic: * becomes /. exit 1
+  killed    src/lib/journey.ts:36  number: 3 becomes 4. exit 1
+  killed    src/lib/journey.ts:36  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:36  number: 2 becomes 3. exit 1
+  killed    src/lib/journey.ts:36  arithmetic: * becomes /. exit 1
+  survived  src/lib/journey.ts:41  arithmetic: - becomes +
+  survived  src/lib/journey.ts:41  number: 1 becomes 0
+  survived  src/lib/journey.ts:41  number: 0 becomes 1
+  killed    src/lib/journey.ts:42  arithmetic: - becomes +. exit 1
+  killed    src/lib/journey.ts:42  number: 1 becomes 0. exit 1
+  killed    src/lib/journey.ts:42  arithmetic: + becomes -. exit 1
+  killed    src/lib/journey.ts:42  number: 1 becomes 0. exit 1
+  killed    src/lib/journey.ts:43  arithmetic: + becomes -. exit 1
+  killed    src/lib/journey.ts:43  arithmetic: - becomes +. timed out after 19 s
+  killed    src/lib/journey.ts:43  arithmetic: * becomes /. timed out after 19 s
+  killed    src/lib/journey.ts:43  arithmetic: - becomes +. exit 1
