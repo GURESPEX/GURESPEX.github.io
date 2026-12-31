@@ -6,6 +6,9 @@ import { education, focus, jobs, method, person, projects, skills } from '../../
 const sceneReady = (page: Page) =>
   page.waitForSelector('.scene[data-ready]', { state: 'attached', timeout: 30_000 })
 
+/** Opened here, the page skips the job that arrives on the first screen, so the floor is empty. */
+const FLOOR = '/#method'
+
 const facts = [
   person.name,
   person.role,
@@ -69,7 +72,7 @@ test('a job given to the agents ships only after a review @every-engine', async 
   page,
   browserName,
 }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   const webgl = await page.evaluate(() =>
     Boolean(document.createElement('canvas').getContext('webgl2')),
   )
@@ -85,8 +88,20 @@ test('a job given to the agents ships only after a review @every-engine', async 
   await expect(status.locator('.human dd')).toHaveText('0')
 })
 
-test('a click on the floor drops a job there', async ({ page }) => {
+test('the first screen shows a job arrive, be read and ship', async ({ page }) => {
   await page.goto('/')
+  await sceneReady(page)
+  await expect(page.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
+  await expect(page.getByTestId('shipped')).toHaveText('0')
+  await expect(page.getByTestId('shipped')).toHaveText('1', { timeout: 20_000 })
+  // Once. After it the first screen is at rest.
+  await page.waitForTimeout(3000)
+  await expect(page.locator('.agent dd')).toHaveText('0')
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+})
+
+test('a click on the floor drops a job there', async ({ page }) => {
+  await page.goto(FLOOR)
   await sceneReady(page)
   await page.locator('.window').evaluate((element) => {
     window.scrollTo({
@@ -104,7 +119,7 @@ test('a click on the floor drops a job there', async ({ page }) => {
 })
 
 test('a full floor says so', async ({ page }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   await sceneReady(page)
   const button = page.getByRole('button', { name: 'Give the agents a job' })
   for (let i = 0; i < 8; i++) await button.click({ delay: 0 })
@@ -126,7 +141,7 @@ test('the camera cuts through a dissolve', async ({ page }) => {
 })
 
 test('the scene can be paused and resumed', async ({ page }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   await sceneReady(page)
   await page.getByRole('button', { name: 'Give the agents a job' }).click()
   await page.locator('.button-pause').click()
@@ -212,7 +227,7 @@ test('the scene comes back after the graphics card was taken away', async ({ pag
 })
 
 test('a job given during a review is shown on the floor', async ({ page }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   await sceneReady(page)
   await page.locator('.button-job').click()
   await expect(page.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
@@ -242,6 +257,29 @@ test('the front page prints as a few pages of text', async ({ page }) => {
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
   expect(pdf.match(/\/Type \/Page\b/g)!.length).toBeLessThanOrEqual(4)
   await expect(page.locator('.on-paper')).toContainText(person.email)
+})
+
+test('the header is one row and the name two lines, on phones held sideways', async ({ page }) => {
+  await page.goto('/')
+  for (const [width, height] of [
+    [568, 320],
+    [812, 375],
+    [844, 390],
+    [852, 393],
+    [897, 420],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    const size = await page.evaluate(() => ({
+      bar: document.querySelector<HTMLElement>('.bar')!.offsetHeight,
+      lines: [...document.querySelectorAll('h1 span')].map((line) => {
+        const style = getComputedStyle(line)
+        return Math.round(line.getBoundingClientRect().height / parseFloat(style.lineHeight))
+      }),
+    }))
+    expect(size.bar, `header at ${width}`).toBeLessThanOrEqual(56)
+    expect(size.lines, `name at ${width}`).toEqual([1, 1])
+  }
 })
 
 test('every section is one click away, from the row or from the menu @every-engine', async ({

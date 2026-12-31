@@ -262,8 +262,7 @@ html:not([data-live]) .bar-pause {
 /* Buttons and plates have corners cut in whole pixels. */
 
 .button,
-.plate,
-.slot {
+.plate {
   clip-path: polygon(
     var(--notch) 0,
     calc(100% - var(--notch)) 0,
@@ -400,6 +399,14 @@ h1 span {
 
 /* How I work */
 
+html[data-live] .window {
+  cursor: crosshair;
+}
+
+.floor {
+  cursor: auto;
+}
+
 .window {
   display: flex;
   align-items: flex-end;
@@ -472,7 +479,7 @@ html:not([data-live]) .floor {
 }
 
 /* A break before the note, so it gets a row of its own and stays as wide as its words. */
-.floor:has(p:not(:empty))::after {
+.floor::after {
   content: '';
   order: 1;
   flex-basis: 100%;
@@ -480,10 +487,6 @@ html:not([data-live]) .floor {
 
 .floor p {
   order: 2;
-}
-
-.floor p:empty {
-  display: none;
 }
 
 .agent {
@@ -559,7 +562,8 @@ html:not([data-live]) .floor {
 }
 
 .focus dt,
-.skills dt {
+.skills dt,
+.projects h3 {
   display: flex;
   gap: 12px;
   font-weight: 650;
@@ -646,21 +650,6 @@ html:not([data-live]) .floor {
   width: 8px;
   height: 8px;
   background: var(--ink);
-}
-
-.projects > li {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 24px;
-}
-
-.slot {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  background: var(--ink);
-  color: var(--plate);
 }
 
 .projects .kind {
@@ -820,7 +809,7 @@ html:not([data-live]) .floor {
 }
 
 /* Too narrow for a row of words: the links go in a menu. */
-@media (max-width: 50em) {
+@media (max-width: 56em) {
   .bar-menu {
     display: flex;
     align-items: center;
@@ -878,7 +867,7 @@ html:not([data-live]) .floor {
 
   .side {
     align-items: stretch;
-    padding-top: 52svh;
+    padding-top: 36svh;
   }
 
   .side .plate {
@@ -947,11 +936,6 @@ html:not([data-live]) .floor {
   .focus > div,
   .skills > div {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .projects > li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
   }
 
   .floor {
@@ -1061,7 +1045,7 @@ html:not([data-live]) .floor {
     gap: 8px;
   }
 
-  .floor:has(p)::after {
+  .floor::after {
     display: none;
   }
 
@@ -1095,6 +1079,11 @@ html:not([data-live]) .floor {
 
 /* The smallest phones on their side: the counts keep their icons and drop the words. */
 @media (max-width: 40em) and (max-height: 30em) and (min-aspect-ratio: 9/10) {
+  /* The name stays on two lines, whole. */
+  h1 {
+    font-size: min(2.40625rem, 6.4vw);
+  }
+
   .floor dt {
     font-size: 0;
   }
@@ -1329,11 +1318,6 @@ html:not([data-live]) .floor {
 
   #main h2 {
     break-after: avoid;
-  }
-
-  #main .slot {
-    background: none;
-    color: var(--ink);
   }
 
   #main :is(.jobs, .projects) > li,

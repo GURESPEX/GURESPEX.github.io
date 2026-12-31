@@ -43,6 +43,8 @@ const HOLD = 0.85
 const DOOR_UNTIL = 3.5
 /** A new job is shown on the floor this long before the camera goes back to the counter. */
 const SHOW = 1.2
+/** Where the job on the first screen lies: beside the belt, so the agent carries it along the counter. */
+const INTRO: [number, number] = [2.1, 1.8]
 const HEAD: Array<[from: number, pitch: number]> = [
   [0, 0.5],
   [1.4, -0.14],
@@ -144,7 +146,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const mast = put(take('mast'), x, 0, z)
       if (x < 1) aside.add(mast)
     }
-    const counter = put(take('counter'), COUNTER.x, 0, COUNTER.z)
+    put(take('counter'), COUNTER.x, 0, COUNTER.z)
     put(take('belt'), 2.6, 0, COUNTER.z)
     put(take('belt'), 6.6, 0, COUNTER.z)
     put(take('desk'), -4.4, 0, 1, Math.PI / 2)
@@ -203,7 +205,6 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     return {
       root,
       aside,
-      counter,
       shutter,
       figure,
       units,
@@ -225,6 +226,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     after: 9,
     show: 0,
     nextId: 1,
+    intro: 0.8,
+    shown: false,
     since: 0,
     look: 0.5,
     hello: 0,
@@ -329,6 +332,13 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       floor.give(false)
     }
 
+    // The first screen shows the work once: an agent brings a job, and it is read and stamped.
+    m.intro = Math.max(0, m.intro - dt)
+    if (!still && !m.intro && !m.shown) {
+      m.shown = true
+      if (view.shot === 'hero') floor.drop(...INTRO, false)
+    }
+
     m.show = Math.max(0, m.show - dt)
     if (world.nextId !== m.nextId) {
       m.nextId = world.nextId
@@ -367,11 +377,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       fov = MathUtils.radToDeg(2 * Math.atan(metres / band.height / 2 / distance))
       lift = 0.5 - band.middle
     }
-    if (portrait && name === 'hero') fit(0.8, view.band)
+    if (portrait && frame.metres) fit(frame.metres, name === 'hero' ? view.band : view.gap)
     if (name === 'review') fit(1.26, view.floor)
     if (name === 'door') fit(3, view.floor)
-    // On tall screens the words stand where the counter is, and its ends would stick out.
-    parts.counter.visible = !(portrait && name === 'hero')
     if (name === 'method') lift = 0.5 - view.floor.middle
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
     lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
@@ -398,6 +406,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
     const breath = still ? 0 : Math.sin(m.time * 1.7)
 
+    // Measured from the plain pose, so where he looks never depends on the picture before.
+    torso.rotation.set(0, 0, 0)
     head.updateWorldMatrix(true, false)
     const spot = new Vector3().setFromMatrixPosition(head.matrixWorld)
     const facing = Math.atan2(lens.position.x - spot.x, lens.position.z - spot.z) - pose.turn

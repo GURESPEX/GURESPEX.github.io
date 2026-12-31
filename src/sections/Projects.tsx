@@ -9,15 +9,13 @@ export function Projects() {
         <ul className="projects">
           {projects.map((project) => (
             <li key={project.name}>
-              <span className="slot">
-                <Icon name={project.icon} size={48} />
-              </span>
-              <div>
-                <h3>{project.name}</h3>
-                <p className="kind">{project.kind}</p>
-                <p>{project.text}</p>
-                <p className="stack">{project.stack.join(', ')}</p>
-              </div>
+              <h3>
+                <Icon name={project.icon} />
+                {project.name}
+              </h3>
+              <p className="kind">{project.kind}</p>
+              <p>{project.text}</p>
+              <p className="stack">{project.stack.join(', ')}</p>
             </li>
           ))}
         </ul>

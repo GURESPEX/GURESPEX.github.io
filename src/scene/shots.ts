@@ -6,6 +6,8 @@ type Frame = {
   fov: number
   /** Moves the subject by a share of the screen: right and up are positive. */
   shift: [number, number]
+  /** On tall screens: this many metres of the subject fill the open band above the words. */
+  metres?: number
 }
 
 export type Pose = 'counter' | 'desk' | 'greet'
@@ -22,8 +24,8 @@ export const POSES: Record<Pose, { at: Vec; turn: number }> = {
 export const SHOTS = {
   hero: {
     pose: 'counter',
-    wide: { eye: [-1.0, 1.6, 3.8], look: [0, 1.05, 0.1], fov: 37, shift: [0.285, 0] },
-    tall: { eye: [-0.5, 1.55, 3.1], look: [0, 1.5, 0], fov: 38, shift: [0, 0.23] },
+    wide: { eye: [1.3, 1.8, 3.9], look: [0.2, 1.05, 0.4], fov: 33, shift: [0.3, 0] },
+    tall: { eye: [1.6, 1.75, 3.5], look: [0.2, 1.34, 0.4], fov: 38, shift: [0, 0], metres: 1.04 },
   },
   method: {
     pose: 'counter',
@@ -45,22 +47,22 @@ export const SHOTS = {
   experience: {
     pose: 'desk',
     wide: { eye: [-2.1, 1.75, 2.9], look: [-3.75, 1.2, 0.95], fov: 36, shift: [-0.29, 0] },
-    tall: { eye: [-2.0, 1.75, 3.1], look: [-3.95, 1.15, 0.95], fov: 50, shift: [0, 0.17] },
+    tall: { eye: [-2.0, 1.75, 3.1], look: [-4.05, 1.3, 0.95], fov: 50, shift: [0, 0], metres: 1.1 },
   },
   projects: {
     pose: 'counter',
     wide: { eye: [1.9, 2.0, 4.1], look: [4.3, 1.5, 0.5], fov: 44, shift: [0.27, 0] },
-    tall: { eye: [1.5, 2.1, 4.6], look: [4.0, 1.4, 0.5], fov: 58, shift: [0, 0.13] },
+    tall: { eye: [1.5, 2.1, 4.6], look: [4.7, 1.75, 0.6], fov: 58, shift: [0, 0], metres: 2.4 },
   },
   skills: {
     pose: 'counter',
     wide: { eye: [-0.9, 1.35, -0.4], look: [-2.6, 1.1, -3.0], fov: 46, shift: [-0.27, 0] },
-    tall: { eye: [-0.9, 1.35, -0.4], look: [-2.6, 1.1, -3.0], fov: 56, shift: [0, 0.22] },
+    tall: { eye: [-0.9, 1.35, -0.4], look: [-2.6, 1.3, -3.0], fov: 56, shift: [0, 0], metres: 1.5 },
   },
   contact: {
     pose: 'greet',
     wide: { eye: [2.3, 1.1, 5.9], look: [0.2, 1.05, 2.7], fov: 36, shift: [0.17, 0] },
-    tall: { eye: [2.0, 1.1, 5.7], look: [0.2, 1.1, 2.7], fov: 44, shift: [0, 0.18] },
+    tall: { eye: [2.0, 1.3, 5.7], look: [0.2, 1.32, 2.7], fov: 44, shift: [0, 0], metres: 1.1 },
   },
 } satisfies Record<string, Shot>
 

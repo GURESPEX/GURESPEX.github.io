@@ -49,7 +49,11 @@ export function FloorStatus() {
         </div>
       </dl>
       <Pause className="button button-pause" />
-      <p role="status">{full ? 'Six jobs are open. The next one can go in after a review.' : ''}</p>
+      <p role="status">
+        {full
+          ? 'Six jobs are open. The next one can go in after a review.'
+          : 'Or pick a spot on the floor.'}
+      </p>
     </div>
   )
 }
