@@ -1,53 +1,44 @@
-import { education, skills, usedIn } from "../content";
-import { cards } from "../lib/cards";
-import { useStore } from "../lib/store";
+import { Icon } from '../components/Icon'
+import { education, skills } from '../data/cv'
 
 export function Skills() {
-  const card = useStore((s) => s.card);
-  const set = useStore((s) => s.set);
-  const now = cards[card];
   return (
-    <section id="skills" className="stop trail" data-stop="skills" aria-labelledby="skills-title">
-      <div className="text">
-        <h2 id="skills-title">What I work with</h2>
-        <label className="flick">
-          <span>
-            Where I used it<span className="by-hand">: drag the cards, or use this slider</span>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={cards.length - 1}
-            value={card}
-            aria-valuetext={`${now.name}: ${now.use}`}
-            onChange={(e) => set({ card: Number(e.target.value) })}
-          />
-        </label>
-        <p>
-          <b>{now.name}</b> {now.use}
-        </p>
+    <section id="skills" className="side side-right" data-shot="skills">
+      <div className="plate" data-solid>
+        <h2>Skills</h2>
         <dl className="skills">
-          {skills.map(({ group, items }) => (
-            <div key={group}>
-              <dt>{group}</dt>
-              <dd>
-                {items.map((name, i) => (
-                  <span key={name}>
-                    <span className={name === now.name ? "picked" : usedIn[name] && "used"}>
-                      {name}
-                    </span>
-                    {i < items.length - 1 && ", "}
-                  </span>
-                ))}
-              </dd>
+          {skills.map((group) => (
+            <div key={group.name}>
+              <dt>
+                <Icon name={group.icon} />
+                {group.name}
+              </dt>
+              <dd>{group.items.join(', ')}</dd>
             </div>
           ))}
         </dl>
-        <h3>{education.school}</h3>
-        <p>
-          {education.degree}. {education.result}.
+      </div>
+      <div className="plate" data-solid id="education">
+        <h2>Education</h2>
+        <p className="dates">
+          {education.from} to {education.to}
         </p>
+        <h3>{education.degree}</h3>
+        <p className="company">
+          {education.school} <span>{education.college}</span>
+        </p>
+        <dl className="grades">
+          <div>
+            <dt>Honors</dt>
+            <dd>{education.honors}</dd>
+          </div>
+          <div>
+            <dt>GPA</dt>
+            <dd>{education.gpa}</dd>
+          </div>
+        </dl>
+        <p>Courses in AI: {education.courses.join(', ')}.</p>
       </div>
     </section>
-  );
+  )
 }

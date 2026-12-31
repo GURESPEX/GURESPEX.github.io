@@ -1,48 +1,27 @@
-import { projects } from "../content";
-import { useStore } from "../lib/store";
+import { Icon } from '../components/Icon'
+import { projects } from '../data/cv'
 
-/** A native accordion, so every project can be read without JavaScript. */
 export function Projects() {
-  const project = useStore((s) => s.project);
-  const set = useStore((s) => s.set);
   return (
-    <section id="projects" className="stop" data-stop="projects" aria-labelledby="projects-title">
-      <div className="text">
-        <h2 id="projects-title">Six things I made</h2>
-        <p>
-          Pick one<span className="by-hand">, or turn the table</span>.
-        </p>
-        <div className="projects">
-          {projects.map((item, i) => (
-            <details key={item.id} open={i === project}>
-              <summary
-                onClick={(e) => {
-                  e.preventDefault();
-                  const title = e.currentTarget;
-                  set({ project: i });
-                  // The item above closes, and the picked title must not go behind the bar.
-                  requestAnimationFrame(() =>
-                    title.scrollIntoView({ block: "nearest", behavior: "instant" }),
-                  );
-                }}
-              >
-                {item.name}
-              </summary>
-              <p>{item.what}</p>
-              <p>{item.how}</p>
-              {item.link ? (
-                <p>
-                  <a href={item.link}>
-                    Code on GitHub<span className="hidden">: {item.name}</span>
-                  </a>
-                </p>
-              ) : (
-                <p className="note">The code is not public.</p>
-              )}
-            </details>
+    <section id="projects" className="side" data-shot="projects">
+      <div className="plate" data-solid>
+        <h2>Projects</h2>
+        <ul className="projects">
+          {projects.map((project) => (
+            <li key={project.name}>
+              <span className="slot">
+                <Icon name={project.icon} size={48} />
+              </span>
+              <div>
+                <h3>{project.name}</h3>
+                <p className="kind">{project.kind}</p>
+                <p>{project.text}</p>
+                <p className="stack">{project.stack.join(', ')}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
-  );
+  )
 }

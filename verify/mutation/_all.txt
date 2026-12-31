@@ -1,77 +1,85 @@
 mutate --all
-2 of 2 properties measured in 1 run. Properties with the same command, the same covered code and the same level are one run.
+2 of 31 properties measured in 1 run. Properties with the same command, the same covered code and the same level are one run.
+28 waived properties have no code to measure.
+1 property was not measured. Each is listed below with the reason.
 
 From the weakest check to the strongest.
-score  killed  survived  planted  properties
-15.6%      10        54       64  desk-state, desk-liveness
+                                       score  killed  survived  planted  properties
+63.7% (59.2% without 7 that ran out of time)     100        57      157  floor-review-gate, floor-jobs-finish
 
-run 1 of 1. 2 properties: desk-state, desk-liveness
-$ node verify/desk.mjs
-mutate desk-state
-files src/lib/desk.ts
-planted 64 edits, every one this command can make here.
-killed    10. The check failed on a planted defect.
-survived  54. The check passed with the defect in place.
+run 1 of 1. 2 properties: floor-review-gate, floor-jobs-finish
+$ node verify/check.mjs
+mutate floor-review-gate
+files src/world/jobs.ts
+planted 157 edits, every one this command can make here.
+killed    100 (7 by a timeout). The check failed on a planted defect.
+survived  57. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     10 of 64 caught of the defects that ran, 15.6%.
+score     100 of 157 caught of the defects that ran, 63.7%. Without the 7 that only ran out of time: 93 of 157, 59.2%.
 
 survivors. Each is a defect the check did not notice.
-  src/lib/desk.ts:7  word: "Plan" becomes "Build"
-  src/lib/desk.ts:7  word: "Plan" becomes "Test"
-  src/lib/desk.ts:7  word: "Plan" becomes "form"
-  src/lib/desk.ts:7  word: "Plan" becomes "search"
-  src/lib/desk.ts:7  word: "Plan" becomes "status"
-  src/lib/desk.ts:7  word: "Build" becomes "Plan"
-  src/lib/desk.ts:7  word: "Build" becomes "Test"
-  src/lib/desk.ts:7  word: "Build" becomes "form"
-  src/lib/desk.ts:7  word: "Build" becomes "search"
-  src/lib/desk.ts:7  word: "Build" becomes "status"
-  src/lib/desk.ts:7  word: "Test" becomes "Plan"
-  src/lib/desk.ts:7  word: "Test" becomes "Build"
-  src/lib/desk.ts:7  word: "Test" becomes "form"
-  src/lib/desk.ts:7  word: "Test" becomes "search"
-  src/lib/desk.ts:7  word: "Test" becomes "status"
-  src/lib/desk.ts:23  word: "form" becomes "Plan"
-  src/lib/desk.ts:23  word: "form" becomes "Build"
-  src/lib/desk.ts:23  word: "form" becomes "Test"
-  src/lib/desk.ts:23  word: "form" becomes "search"
-  src/lib/desk.ts:23  word: "form" becomes "status"
-  src/lib/desk.ts:25  word: "Build" becomes "Plan"
-  src/lib/desk.ts:25  word: "Build" becomes "Test"
-  src/lib/desk.ts:25  word: "Build" becomes "form"
-  src/lib/desk.ts:25  word: "Build" becomes "search"
-  src/lib/desk.ts:25  word: "Build" becomes "status"
-  src/lib/desk.ts:26  number: 1 becomes 0
-  src/lib/desk.ts:27  number: 12 becomes 13
-  src/lib/desk.ts:28  number: 0 becomes 1
-  src/lib/desk.ts:31  word: "search" becomes "Plan"
-  src/lib/desk.ts:31  word: "search" becomes "Build"
-  src/lib/desk.ts:31  word: "search" becomes "Test"
-  src/lib/desk.ts:31  word: "search" becomes "form"
-  src/lib/desk.ts:31  word: "search" becomes "status"
-  src/lib/desk.ts:33  word: "Build" becomes "Plan"
-  src/lib/desk.ts:33  word: "Build" becomes "Test"
-  src/lib/desk.ts:33  word: "Build" becomes "form"
-  src/lib/desk.ts:33  word: "Build" becomes "search"
-  src/lib/desk.ts:33  word: "Build" becomes "status"
-  src/lib/desk.ts:34  number: 1 becomes 0
-  src/lib/desk.ts:35  number: 18 becomes 19
-  src/lib/desk.ts:36  number: 2 becomes 3
-  src/lib/desk.ts:39  word: "status" becomes "Plan"
-  src/lib/desk.ts:39  word: "status" becomes "Build"
-  src/lib/desk.ts:39  word: "status" becomes "Test"
-  src/lib/desk.ts:39  word: "status" becomes "form"
-  src/lib/desk.ts:39  word: "status" becomes "search"
-  src/lib/desk.ts:41  word: "Test" becomes "Plan"
-  src/lib/desk.ts:41  word: "Test" becomes "Build"
-  src/lib/desk.ts:41  word: "Test" becomes "form"
-  src/lib/desk.ts:41  word: "Test" becomes "search"
-  src/lib/desk.ts:41  word: "Test" becomes "status"
-  src/lib/desk.ts:42  number: 1 becomes 0
-  src/lib/desk.ts:43  number: 9 becomes 10
-  src/lib/desk.ts:44  number: 0 becomes 1
+  src/world/jobs.ts:4  word: 'waiting' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'waiting' becomes 'carried'
+  src/world/jobs.ts:4  word: 'waiting' becomes 'review'
+  src/world/jobs.ts:4  word: 'waiting' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'carried'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'review'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'carried' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'carried' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'carried' becomes 'review'
+  src/world/jobs.ts:4  word: 'carried' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'review' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'review' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'review' becomes 'carried'
+  src/world/jobs.ts:4  word: 'review' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'carried'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'review'
+  src/world/jobs.ts:26  number: 4.2 becomes 5.2
+  src/world/jobs.ts:28  number: 0 becomes 1
+  src/world/jobs.ts:28  number: 1.55 becomes 2.55
+  src/world/jobs.ts:29  number: 1.5 becomes 2.5
+  src/world/jobs.ts:32  compare: >= becomes >
+  src/world/jobs.ts:32  compare: >= becomes >
+  src/world/jobs.ts:56  arithmetic: - becomes +
+  src/world/jobs.ts:57  arithmetic: - becomes +
+  src/world/jobs.ts:59  condition: left <= distance becomes true
+  src/world/jobs.ts:59  compare: <= becomes <
+  src/world/jobs.ts:61  arithmetic: + becomes -
+  src/world/jobs.ts:61  arithmetic: / becomes *
+  src/world/jobs.ts:61  arithmetic: * becomes /
+  src/world/jobs.ts:61  arithmetic: + becomes -
+  src/world/jobs.ts:61  arithmetic: / becomes *
+  src/world/jobs.ts:61  arithmetic: * becomes /
+  src/world/jobs.ts:62  boolean: false becomes true
+  src/world/jobs.ts:68  number: 0 becomes 1
+  src/world/jobs.ts:77  condition: !nearest || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z... becomes true
+  src/world/jobs.ts:78  operand: delete || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z - job.z)
+  src/world/jobs.ts:79  arithmetic: - becomes +
+  src/world/jobs.ts:79  arithmetic: - becomes +
+  src/world/jobs.ts:79  compare: < becomes <=
+  src/world/jobs.ts:80  arithmetic: - becomes +
+  src/world/jobs.ts:80  arithmetic: - becomes +
+  src/world/jobs.ts:86  word: 'claimed' becomes 'carried'
+  src/world/jobs.ts:91  arithmetic: * becomes /
+  src/world/jobs.ts:94  arithmetic: * becomes /
+  src/world/jobs.ts:95  condition: there becomes true
+  src/world/jobs.ts:99  arithmetic: * becomes /
+  src/world/jobs.ts:102  operand: delete there &&
+  src/world/jobs.ts:129  compare: === becomes !==
+  src/world/jobs.ts:129  word: 'review' becomes 'waiting'
+  src/world/jobs.ts:129  word: 'review' becomes 'claimed'
+  src/world/jobs.ts:129  word: 'review' becomes 'carried'
+  src/world/jobs.ts:129  word: 'review' becomes 'shipped'
+  src/world/jobs.ts:130  arithmetic: - becomes +
 
 next. Read the survivors, the weakest check first. For each one that is a gap in the check, add a case that fails with that defect in, then run this again. --min <percent> makes a score under it exit 1.
+
+not measured
+  review-takes-its-time. the check is red on the code as it is (exit 1), so there is nothing to measure against. Fix it first: 100x verify run review-takes-its-time.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.

@@ -1,41 +1,44 @@
 {
-  "name": "gurespex-portfolio",
+  "name": "gurespex.github.io",
   "version": "1.0.0",
   "private": true,
+  "description": "The web CV of Natthanan Thongchomphu",
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
-    "preview": "node e2e/pages-server.mjs",
     "check": "vp check",
     "test": "vp test run",
-    "e2e": "playwright test",
-    "verify": "node verify/desk.mjs"
+    "build": "vp build && node scripts/finish-build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "test:browser": "playwright test",
+    "verify": "node verify/check.mjs",
+    "still": "node scripts/still.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
-    "@fontsource/ibm-plex-sans-thai": "^6.0.0",
-    "@react-three/drei": "^10.7.9",
+    "@fontsource/departure-mono": "^6.0.2",
     "@react-three/fiber": "^9.8.2",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-start": "^1.170.3",
+    "pixelarticons": "^2.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.188.0",
-    "zustand": "^5.1.1"
+    "three": "^0.188.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.0.0",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
-    "vite-plus": "1.12.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@^8.4.5000",
+    "vite-plus": "^1.12.0"
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "packageManager": "pnpm@12.30.1"
 }

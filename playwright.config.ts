@@ -1,31 +1,32 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from '@playwright/test'
 
-const port = 4180;
+// Chromium only: the other engines refuse to start with these.
+const launchOptions = { args: ['--enable-unsafe-swiftshader', '--mute-audio'] }
 
-/** Runs against the built files, served the way GitHub Pages serves them. */
+// Runs against the finished build, served the way GitHub Pages serves it.
 export default defineConfig({
-  testDir: "e2e",
+  testDir: 'tests/browser',
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
-  retries: process.env.CI ? 1 : 0,
-  // The CI machine draws the scene without a graphics card.
-  timeout: process.env.CI ? 180_000 : 45_000,
-  expect: { timeout: process.env.CI ? 30_000 : 10_000 },
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  workers: 3,
+  timeout: 45_000,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: `http://localhost:${port}`,
-    launchOptions: { args: ["--mute-audio", ...(process.env.CI ? [] : ["--enable-gpu"])] },
-    channel: process.env.CI ? undefined : "chrome",
-    screenshot: "only-on-failure",
+    baseURL: 'http://localhost:4173',
   },
   projects: [
-    { name: "laptop", use: { viewport: { width: 1440, height: 900 } } },
-    { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    {
+      name: 'laptop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, launchOptions },
+    },
+    { name: 'phone', use: { ...devices['Pixel 7'], launchOptions } },
+    // The page and its controls in the other engines. The full run stays on the two above.
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grep: /@every-engine/ },
+    { name: 'safari', use: { ...devices['iPhone 15'] }, grep: /@every-engine/ },
   ],
   webServer: {
-    command: "node e2e/pages-server.mjs",
-    env: { PORT: String(port) },
-    port,
-    reuseExistingServer: false,
+    command: 'node scripts/serve.mjs',
+    port: 4173,
+    reuseExistingServer: !process.env.CI,
   },
-});
+})

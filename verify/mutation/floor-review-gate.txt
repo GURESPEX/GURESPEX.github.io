@@ -1,0 +1,233 @@
+$ node verify/check.mjs
+mutate floor-review-gate
+files src/world/jobs.ts
+planted 157 edits, every one this command can make here.
+killed    100 (7 by a timeout). The check failed on a planted defect.
+survived  57. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     100 of 157 caught of the defects that ran, 63.7%. Without the 7 that only ran out of time: 93 of 157, 59.2%.
+
+survivors. Each is a defect the check did not notice.
+  src/world/jobs.ts:4  word: 'waiting' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'waiting' becomes 'carried'
+  src/world/jobs.ts:4  word: 'waiting' becomes 'review'
+  src/world/jobs.ts:4  word: 'waiting' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'carried'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'review'
+  src/world/jobs.ts:4  word: 'claimed' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'carried' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'carried' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'carried' becomes 'review'
+  src/world/jobs.ts:4  word: 'carried' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'review' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'review' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'review' becomes 'carried'
+  src/world/jobs.ts:4  word: 'review' becomes 'shipped'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'waiting'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'claimed'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'carried'
+  src/world/jobs.ts:4  word: 'shipped' becomes 'review'
+  src/world/jobs.ts:26  number: 4.2 becomes 5.2
+  src/world/jobs.ts:28  number: 0 becomes 1
+  src/world/jobs.ts:28  number: 1.55 becomes 2.55
+  src/world/jobs.ts:29  number: 1.5 becomes 2.5
+  src/world/jobs.ts:32  compare: >= becomes >
+  src/world/jobs.ts:32  compare: >= becomes >
+  src/world/jobs.ts:56  arithmetic: - becomes +
+  src/world/jobs.ts:57  arithmetic: - becomes +
+  src/world/jobs.ts:59  condition: left <= distance becomes true
+  src/world/jobs.ts:59  compare: <= becomes <
+  src/world/jobs.ts:61  arithmetic: + becomes -
+  src/world/jobs.ts:61  arithmetic: / becomes *
+  src/world/jobs.ts:61  arithmetic: * becomes /
+  src/world/jobs.ts:61  arithmetic: + becomes -
+  src/world/jobs.ts:61  arithmetic: / becomes *
+  src/world/jobs.ts:61  arithmetic: * becomes /
+  src/world/jobs.ts:62  boolean: false becomes true
+  src/world/jobs.ts:68  number: 0 becomes 1
+  src/world/jobs.ts:77  condition: !nearest || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z... becomes true
+  src/world/jobs.ts:78  operand: delete || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z - job.z)
+  src/world/jobs.ts:79  arithmetic: - becomes +
+  src/world/jobs.ts:79  arithmetic: - becomes +
+  src/world/jobs.ts:79  compare: < becomes <=
+  src/world/jobs.ts:80  arithmetic: - becomes +
+  src/world/jobs.ts:80  arithmetic: - becomes +
+  src/world/jobs.ts:86  word: 'claimed' becomes 'carried'
+  src/world/jobs.ts:91  arithmetic: * becomes /
+  src/world/jobs.ts:94  arithmetic: * becomes /
+  src/world/jobs.ts:95  condition: there becomes true
+  src/world/jobs.ts:99  arithmetic: * becomes /
+  src/world/jobs.ts:102  operand: delete there &&
+  src/world/jobs.ts:129  compare: === becomes !==
+  src/world/jobs.ts:129  word: 'review' becomes 'waiting'
+  src/world/jobs.ts:129  word: 'review' becomes 'claimed'
+  src/world/jobs.ts:129  word: 'review' becomes 'carried'
+  src/world/jobs.ts:129  word: 'review' becomes 'shipped'
+  src/world/jobs.ts:130  arithmetic: - becomes +
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/world/jobs.ts:4  word: 'waiting' becomes 'claimed'
+  survived  src/world/jobs.ts:4  word: 'waiting' becomes 'carried'
+  survived  src/world/jobs.ts:4  word: 'waiting' becomes 'review'
+  survived  src/world/jobs.ts:4  word: 'waiting' becomes 'shipped'
+  survived  src/world/jobs.ts:4  word: 'claimed' becomes 'waiting'
+  survived  src/world/jobs.ts:4  word: 'claimed' becomes 'carried'
+  survived  src/world/jobs.ts:4  word: 'claimed' becomes 'review'
+  survived  src/world/jobs.ts:4  word: 'claimed' becomes 'shipped'
+  survived  src/world/jobs.ts:4  word: 'carried' becomes 'waiting'
+  survived  src/world/jobs.ts:4  word: 'carried' becomes 'claimed'
+  survived  src/world/jobs.ts:4  word: 'carried' becomes 'review'
+  survived  src/world/jobs.ts:4  word: 'carried' becomes 'shipped'
+  survived  src/world/jobs.ts:4  word: 'review' becomes 'waiting'
+  survived  src/world/jobs.ts:4  word: 'review' becomes 'claimed'
+  survived  src/world/jobs.ts:4  word: 'review' becomes 'carried'
+  survived  src/world/jobs.ts:4  word: 'review' becomes 'shipped'
+  survived  src/world/jobs.ts:4  word: 'shipped' becomes 'waiting'
+  survived  src/world/jobs.ts:4  word: 'shipped' becomes 'claimed'
+  survived  src/world/jobs.ts:4  word: 'shipped' becomes 'carried'
+  survived  src/world/jobs.ts:4  word: 'shipped' becomes 'review'
+  killed    src/world/jobs.ts:19  compare: < becomes <=. exit 1
+  killed    src/world/jobs.ts:19  compare: > becomes >=. exit 1
+  killed    src/world/jobs.ts:20  compare: < becomes <=. exit 1
+  killed    src/world/jobs.ts:20  compare: > becomes >=. exit 1
+  killed    src/world/jobs.ts:25  number: 6 becomes 7. exit 1
+  survived  src/world/jobs.ts:26  number: 4.2 becomes 5.2
+  killed    src/world/jobs.ts:26  number: 4.2 becomes 5.2. exit 1
+  killed    src/world/jobs.ts:26  number: 1.7 becomes 2.7. exit 1
+  killed    src/world/jobs.ts:26  number: 5.2 becomes 6.2. exit 1
+  survived  src/world/jobs.ts:28  number: 0 becomes 1
+  survived  src/world/jobs.ts:28  number: 1.55 becomes 2.55
+  survived  src/world/jobs.ts:29  number: 1.5 becomes 2.5
+  survived  src/world/jobs.ts:32  compare: >= becomes >
+  killed    src/world/jobs.ts:32  logic: && becomes ||. exit 1
+  killed    src/world/jobs.ts:32  compare: <= becomes <. exit 1
+  killed    src/world/jobs.ts:32  logic: && becomes ||. exit 1
+  survived  src/world/jobs.ts:32  compare: >= becomes >
+  killed    src/world/jobs.ts:32  logic: && becomes ||. exit 1
+  killed    src/world/jobs.ts:32  compare: <= becomes <. exit 1
+  killed    src/world/jobs.ts:34  compare: !== becomes ===. exit 1
+  killed    src/world/jobs.ts:34  word: 'shipped' becomes 'waiting'. exit 1
+  killed    src/world/jobs.ts:34  word: 'shipped' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:34  word: 'shipped' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:34  word: 'shipped' becomes 'review'. exit 1
+  killed    src/world/jobs.ts:36  compare: < becomes <=. exit 1
+  killed    src/world/jobs.ts:36  compare: > becomes >=. exit 1
+  killed    src/world/jobs.ts:40  number: 0 becomes 1. exit 1
+  killed    src/world/jobs.ts:41  number: 1 becomes 0. exit 1
+  killed    src/world/jobs.ts:47  condition: !onFloor(x, z) || world.jobs.filter(isOpen).length >= MAX_OPEN becomes true. exit 1
+  killed    src/world/jobs.ts:47  condition: !onFloor(x, z) || world.jobs.filter(isOpen).length >= MAX_OPEN becomes false. exit 1
+  killed    src/world/jobs.ts:47  operand: delete !onFloor(x, z) ||. exit 1
+  killed    src/world/jobs.ts:47  operand: delete || world.jobs.filter(isOpen).length >= MAX_OPEN. exit 1
+  killed    src/world/jobs.ts:47  logic: || becomes &&. exit 1
+  killed    src/world/jobs.ts:47  compare: >= becomes >. exit 1
+  killed    src/world/jobs.ts:50  word: 'waiting' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:50  word: 'waiting' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:50  word: 'waiting' becomes 'review'. exit 1
+  killed    src/world/jobs.ts:50  word: 'waiting' becomes 'shipped'. exit 1
+  killed    src/world/jobs.ts:51  arithmetic: + becomes -. timed out after 13 s
+  killed    src/world/jobs.ts:51  number: 1 becomes 0. timed out after 13 s
+  survived  src/world/jobs.ts:56  arithmetic: - becomes +
+  survived  src/world/jobs.ts:57  arithmetic: - becomes +
+  survived  src/world/jobs.ts:59  condition: left <= distance becomes true
+  killed    src/world/jobs.ts:59  condition: left <= distance becomes false. exit 1
+  survived  src/world/jobs.ts:59  compare: <= becomes <
+  killed    src/world/jobs.ts:59  boolean: true becomes false. exit 1
+  survived  src/world/jobs.ts:61  arithmetic: + becomes -
+  survived  src/world/jobs.ts:61  arithmetic: / becomes *
+  survived  src/world/jobs.ts:61  arithmetic: * becomes /
+  survived  src/world/jobs.ts:61  arithmetic: + becomes -
+  survived  src/world/jobs.ts:61  arithmetic: / becomes *
+  survived  src/world/jobs.ts:61  arithmetic: * becomes /
+  survived  src/world/jobs.ts:62  boolean: false becomes true
+  killed    src/world/jobs.ts:68  condition: !(seconds > 0) becomes true. exit 1
+  killed    src/world/jobs.ts:68  condition: !(seconds > 0) becomes false. exit 1
+  killed    src/world/jobs.ts:68  compare: > becomes >=. exit 1
+  survived  src/world/jobs.ts:68  number: 0 becomes 1
+  killed    src/world/jobs.ts:73  condition: job.stage !== 'waiting' becomes true. exit 1
+  killed    src/world/jobs.ts:73  condition: job.stage !== 'waiting' becomes false. timed out after 13 s
+  killed    src/world/jobs.ts:73  compare: !== becomes ===. exit 1
+  killed    src/world/jobs.ts:73  word: 'waiting' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:73  word: 'waiting' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:73  word: 'waiting' becomes 'review'. exit 1
+  killed    src/world/jobs.ts:73  word: 'waiting' becomes 'shipped'. exit 1
+  killed    src/world/jobs.ts:76  condition: unit.job !== null becomes true. exit 1
+  killed    src/world/jobs.ts:76  condition: unit.job !== null becomes false. timed out after 13 s
+  killed    src/world/jobs.ts:76  compare: !== becomes ===. exit 1
+  survived  src/world/jobs.ts:77  condition: !nearest || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z... becomes true
+  killed    src/world/jobs.ts:77  condition: !nearest || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z... becomes false. exit 1
+  killed    src/world/jobs.ts:78  operand: delete !nearest ||. exit 1
+  survived  src/world/jobs.ts:78  operand: delete || Math.hypot(unit.x - job.x, unit.z - job.z) < Math.hypot(nearest.x - job.x, nearest.z - job.z)
+  killed    src/world/jobs.ts:78  logic: || becomes &&. exit 1
+  survived  src/world/jobs.ts:79  arithmetic: - becomes +
+  survived  src/world/jobs.ts:79  arithmetic: - becomes +
+  survived  src/world/jobs.ts:79  compare: < becomes <=
+  survived  src/world/jobs.ts:80  arithmetic: - becomes +
+  survived  src/world/jobs.ts:80  arithmetic: - becomes +
+  killed    src/world/jobs.ts:84  condition: !nearest becomes true. exit 1
+  killed    src/world/jobs.ts:84  condition: !nearest becomes false. exit 1
+  killed    src/world/jobs.ts:86  word: 'claimed' becomes 'waiting'. exit 1
+  survived  src/world/jobs.ts:86  word: 'claimed' becomes 'carried'
+  killed    src/world/jobs.ts:86  word: 'claimed' becomes 'review'. exit 1
+  killed    src/world/jobs.ts:86  word: 'claimed' becomes 'shipped'. exit 1
+  killed    src/world/jobs.ts:90  compare: === becomes !==. exit 1
+  killed    src/world/jobs.ts:91  condition: !job becomes true. exit 1
+  killed    src/world/jobs.ts:91  condition: !job becomes false. exit 1
+  survived  src/world/jobs.ts:91  arithmetic: * becomes /
+  killed    src/world/jobs.ts:91  number: 0 becomes 1. exit 1
+  killed    src/world/jobs.ts:93  condition: job.stage === 'claimed' becomes true. exit 1
+  killed    src/world/jobs.ts:93  condition: job.stage === 'claimed' becomes false. exit 1
+  killed    src/world/jobs.ts:93  compare: === becomes !==. exit 1
+  killed    src/world/jobs.ts:93  word: 'claimed' becomes 'waiting'. exit 1
+  killed    src/world/jobs.ts:93  word: 'claimed' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:93  word: 'claimed' becomes 'review'. exit 1
+  killed    src/world/jobs.ts:93  word: 'claimed' becomes 'shipped'. exit 1
+  survived  src/world/jobs.ts:94  arithmetic: * becomes /
+  survived  src/world/jobs.ts:95  condition: there becomes true
+  killed    src/world/jobs.ts:95  condition: there becomes false. exit 1
+  killed    src/world/jobs.ts:95  word: 'carried' becomes 'waiting'. exit 1
+  killed    src/world/jobs.ts:95  word: 'carried' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:95  word: 'carried' becomes 'review'. exit 1
+  killed    src/world/jobs.ts:95  word: 'carried' becomes 'shipped'. exit 1
+  survived  src/world/jobs.ts:99  arithmetic: * becomes /
+  killed    src/world/jobs.ts:101  compare: === becomes !==. exit 1
+  killed    src/world/jobs.ts:101  word: 'review' becomes 'waiting'. exit 1
+  killed    src/world/jobs.ts:101  word: 'review' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:101  word: 'review' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:101  word: 'review' becomes 'shipped'. exit 1
+  killed    src/world/jobs.ts:102  condition: there && counterFree becomes true. exit 1
+  killed    src/world/jobs.ts:102  condition: there && counterFree becomes false. exit 1
+  survived  src/world/jobs.ts:102  operand: delete there &&
+  killed    src/world/jobs.ts:102  operand: delete && counterFree. exit 1
+  killed    src/world/jobs.ts:102  logic: && becomes ||. exit 1
+  killed    src/world/jobs.ts:103  word: 'review' becomes 'waiting'. exit 1
+  killed    src/world/jobs.ts:103  word: 'review' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:103  word: 'review' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:103  word: 'review' becomes 'shipped'. exit 1
+  killed    src/world/jobs.ts:115  compare: === becomes !==. exit 1
+  killed    src/world/jobs.ts:115  word: 'review' becomes 'waiting'. exit 1
+  killed    src/world/jobs.ts:115  word: 'review' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:115  word: 'review' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:115  word: 'review' becomes 'shipped'. exit 1
+  killed    src/world/jobs.ts:116  condition: !job becomes true. exit 1
+  killed    src/world/jobs.ts:116  condition: !job becomes false. exit 1
+  killed    src/world/jobs.ts:122  compare: === becomes !==. timed out after 13 s
+  killed    src/world/jobs.ts:122  word: 'shipped' becomes 'waiting'. timed out after 13 s
+  killed    src/world/jobs.ts:122  word: 'shipped' becomes 'claimed'. exit 1
+  killed    src/world/jobs.ts:122  word: 'shipped' becomes 'carried'. exit 1
+  killed    src/world/jobs.ts:122  word: 'shipped' becomes 'review'. timed out after 13 s
+  killed    src/world/jobs.ts:123  arithmetic: + becomes -. exit 1
+  killed    src/world/jobs.ts:123  number: 1 becomes 0. exit 1
+  survived  src/world/jobs.ts:129  compare: === becomes !==
+  survived  src/world/jobs.ts:129  word: 'review' becomes 'waiting'
+  survived  src/world/jobs.ts:129  word: 'review' becomes 'claimed'
+  survived  src/world/jobs.ts:129  word: 'review' becomes 'carried'
+  survived  src/world/jobs.ts:129  word: 'review' becomes 'shipped'
+  survived  src/world/jobs.ts:130  arithmetic: - becomes +

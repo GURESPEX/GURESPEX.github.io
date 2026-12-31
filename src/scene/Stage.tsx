@@ -1,166 +1,569 @@
-import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { shadeRoom, useStore } from "../lib/store";
-import { Capsule } from "./Capsule";
-import { DeskScene } from "./DeskScene";
-import { Delivery } from "./Delivery";
-import { Drawer } from "./Drawer";
-import { Table } from "./Table";
-import { FOV, Rig, travel } from "./Rig";
-import { Room } from "./Room";
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  BoxGeometry,
+  CircleGeometry,
+  Group,
+  MathUtils,
+  Mesh,
+  NearestFilter,
+  Object3D,
+  PerspectiveCamera,
+  Plane,
+  PlaneGeometry,
+  Raycaster,
+  RepeatWrapping,
+  Texture,
+  TextureLoader,
+  Vector2,
+  Vector3,
+} from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { HANDOVER } from '../world/jobs'
+import type { Stage as JobStage } from '../world/jobs'
+import { BELT_SECONDS, floor, REVIEW_SECONDS, useFloor } from '../world/store'
+import { createDissolve } from './dissolve'
+import { createMaterial, createShadow, resolution } from './material'
+import { POSES, SHOTS } from './shots'
+import type { Shot } from './shots'
+import { readLayout, readScroll, view } from './view'
 
-/** One key light with shadows that follows the camera down, and soft panels for the reflections. */
-function Lights({ shadows }: { shadows: boolean }) {
-  const key = useRef<THREE.DirectionalLight>(null!);
-  const fill = useRef<THREE.HemisphereLight>(null!);
-  const scene = useThree((s) => s.scene);
-  const target = useMemo(() => new THREE.Object3D(), []);
+const FRAME = 1 / 30
+const COUNTER = { x: 0, y: 0.925, z: 0.62 }
+/** Where a job is read: beside the figure, within reach. */
+const READING = { x: 0.44, z: 0.52 }
+const GATE_X = 4.9
 
-  const level = useRef(0);
-  const shown = useRef(-1);
-  useEffect(() => () => shadeRoom(), []);
+// The review, by the second. A job is lifted onto the counter, the camera cuts in, he reads,
+// nods twice, stamps it, and it leaves. Head angles are held poses, as on the console.
+const CUT_IN = 0.45
+const STAMP = 2.9
+// After it: a moment on the orange crate, then the door until the shutter is down again.
+const HOLD = 0.85
+const DOOR_UNTIL = 3.5
+const HEAD: Array<[from: number, pitch: number]> = [
+  [0, 0.5],
+  [1.4, -0.14],
+  [1.65, 0.56],
+  [1.95, -0.14],
+  [2.2, 0.56],
+  [2.55, 0.3],
+  [STAMP + 0.12, -0.08],
+]
+/** With motion off the scene is a row of still pictures, this many seconds apart. */
+const BEAT = 0.6
+const headAt = (seconds: number) => HEAD.findLast(([from]) => from <= seconds)![1]
+
+const RACKS: Array<[number, number, number]> = [
+  ...[-5.4, -4.6, -3.8, -3.0, -2.2, 1.2, 2.0, 2.8, 5.2, 6.0].map((x): [number, number, number] => [
+    x,
+    -3.2,
+    0,
+  ]),
+  ...[-6.6, -4.4, -3.6, -0.4, 0.4, 3.4, 4.2, 7.0].map((x): [number, number, number] => [
+    x,
+    -6.4,
+    0,
+  ]),
+  [-6.9, -1.4, Math.PI / 2],
+  [-6.9, -0.6, Math.PI / 2],
+]
+const MASTS: Array<[number, number]> = [
+  [-1.0, -4.6],
+  [3.6, -4.8],
+  [-5.6, 3.0],
+  [7.4, -1.6],
+]
+
+function usePixelTexture(url: string, repeat = false): Texture {
+  const texture = useLoader(TextureLoader, url)
+  return useMemo(() => {
+    texture.magFilter = NearestFilter
+    texture.minFilter = NearestFilter
+    texture.generateMipmaps = false
+    texture.flipY = false
+    if (repeat) texture.wrapS = texture.wrapT = RepeatWrapping
+    texture.needsUpdate = true
+    return texture
+  }, [texture, repeat])
+}
+
+const damp = MathUtils.damp
+
+function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
+  const { scene: models } = useLoader(GLTFLoader, '/world/models.glb')
+  const page = usePixelTexture('/world/page.png')
+  const tile = usePixelTexture('/world/floor.png', true)
+  const { camera, gl, scene, size, invalidate } = useThree()
+  const { paused } = useFloor()
+
+  const parts = useMemo(() => {
+    const material = createMaterial(page)
+    const shadow = createShadow()
+    const root = new Group()
+
+    const take = (name: string) => {
+      const object = models.getObjectByName(name)!.clone(true)
+      object.traverse((child) => {
+        if (child instanceof Mesh) child.material = material
+      })
+      object.position.set(0, 0, 0)
+      return object
+    }
+    const put = (object: Object3D, x: number, y: number, z: number, turn = 0) => {
+      object.position.set(x, y, z)
+      object.rotation.y = turn
+      root.add(object)
+      return object
+    }
+    const disc = (radius: number) => {
+      const mesh = new Mesh(new CircleGeometry(radius, 8), shadow)
+      mesh.rotation.x = -Math.PI / 2
+      mesh.position.y = 0.012
+      return mesh
+    }
+
+    // One metre squares: the bent textures need many small faces to stay readable.
+    const ground = new Mesh(
+      new PlaneGeometry(44, 44, 44, 44),
+      createMaterial(tile, { affine: 0.6, lit: false, repeat: 22 }),
+    )
+    ground.rotation.x = -Math.PI / 2
+    root.add(ground)
+
+    // Left of the figure stays open in the first shot, because the name stands there.
+    const aside = new Group()
+    root.add(aside)
+    for (const [x, z, turn] of RACKS) {
+      const rack = put(take('rack'), x, 0, z, turn)
+      if (x < 1) aside.add(rack)
+    }
+    for (const [x, z] of MASTS) {
+      const mast = put(take('mast'), x, 0, z)
+      if (x < 1) aside.add(mast)
+    }
+    const counter = put(take('counter'), COUNTER.x, 0, COUNTER.z)
+    put(take('belt'), 2.6, 0, COUNTER.z)
+    put(take('belt'), 6.6, 0, COUNTER.z)
+    put(take('desk'), -4.4, 0, 1, Math.PI / 2)
+    const gateTurn = -Math.PI / 2 + 0.42
+    put(take('gate'), GATE_X, 0, COUNTER.z, gateTurn)
+    const shutter = put(take('shutter'), GATE_X, 2.3, COUNTER.z, gateTurn)
+
+    const figure = take('figure')
+    figure.add(disc(0.42))
+    root.add(figure)
+
+    const units = floor.world.units.map(() => {
+      const unit = take('unit')
+      unit.add(disc(0.34))
+      root.add(unit)
+      return {
+        object: unit,
+        left: unit.getObjectByName('unitLegL')!,
+        right: unit.getObjectByName('unitLegR')!,
+        pace: 0,
+        x: 0,
+        z: 0,
+      }
+    })
+
+    // Enough crates for a full floor and the one on its way out.
+    /** A block in one color of the texture page, at pixel `u`, `v`. */
+    const block = (size: [number, number, number], y: number, u: number, v: number) => {
+      const mesh = new Mesh(new BoxGeometry(...size), material)
+      const uv = mesh.geometry.getAttribute('uv')
+      const { width, height } = page.image as { width: number; height: number }
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u / width, v / height)
+      mesh.position.y = y
+      return mesh
+    }
+    const foreL = figure.getObjectByName('foreL')!
+    const stamp = new Group()
+    stamp.add(
+      block([0.09, 0.035, 0.09], -0.085, 134, 163),
+      block([0.035, 0.09, 0.035], -0.03, 146, 168),
+    )
+    // Flat on the crate when the arm is down.
+    stamp.position.y = -0.3
+    stamp.rotation.x = 1.4
+    foreL.add(stamp)
+
+    const crates = Array.from({ length: 8 }, () => {
+      const open = take('job')
+      const done = take('jobOk')
+      const crate = new Group()
+      crate.add(open, done, disc(0.24))
+      root.add(crate)
+      return { crate, open, done }
+    })
+
+    return {
+      root,
+      aside,
+      counter,
+      shutter,
+      figure,
+      units,
+      crates,
+      torso: figure.getObjectByName('torso')!,
+      head: figure.getObjectByName('head')!,
+      armL: figure.getObjectByName('armL')!,
+      armR: figure.getObjectByName('armR')!,
+      foreL,
+      stamp,
+      foreR: figure.getObjectByName('foreR')!,
+    }
+  }, [models, page, tile])
+
+  const memory = useRef({
+    shot: '',
+    time: 0,
+    idle: 0,
+    after: 9,
+    since: 0,
+    look: 0.5,
+    hello: 0,
+    attend: 0,
+    yaw: 0,
+    pitch: 0,
+    ready: false,
+    beat: false,
+    leaving: new Map<number, number>(),
+    dissolve: null as ReturnType<typeof createDissolve> | null,
+  })
+
+  useEffect(() => {
+    const dissolve = createDissolve(gl.domElement)
+    memory.current.dissolve = dissolve
+    return () => dissolve.remove()
+  }, [gl])
+
+  // Thirty pictures a second, as the console aimed for. Without motion, one each beat while a job is on its way.
+  useEffect(() => {
+    let handle = 0
+    let last = 0
+    const loop = (now: number) => {
+      handle = requestAnimationFrame(loop)
+      if (now - last < (still ? BEAT : FRAME) * 1000 - 4) return
+      last = now
+      if (paused || (still && !floor.busy && memory.current.after > DOOR_UNTIL)) return
+      memory.current.beat = true
+      invalidate()
+    }
+    handle = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(handle)
+  }, [still, paused, invalidate])
+
+  useEffect(() => {
+    const onScroll = () => {
+      readScroll()
+      if (still || paused) invalidate()
+    }
+    const onPointer = (event: PointerEvent) => {
+      view.pointerX = (event.clientX / window.innerWidth) * 2 - 1
+      view.pointerY = 1 - (event.clientY / window.innerHeight) * 2
+      view.pointed = true
+    }
+    const onClick = (event: MouseEvent) => {
+      // Only where the floor is the subject. Elsewhere a stray click would give a job nobody sees.
+      if (view.shot !== 'method') return
+      const target = event.target as Element
+      if (target.closest('[data-solid], a, button') || window.getSelection()?.toString()) return
+      const pointer = new Vector2(
+        (event.clientX / window.innerWidth) * 2 - 1,
+        1 - (event.clientY / window.innerHeight) * 2,
+      )
+      const ray = new Raycaster()
+      ray.setFromCamera(pointer, camera)
+      const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3())
+      if (hit) floor.drop(hit.x, hit.z)
+      if (still || paused) invalidate()
+    }
+    const onResize = () => {
+      readLayout()
+      onScroll()
+    }
+    onResize()
+    // The words change height when the fonts arrive, and the figure has to make room.
+    const text = document.querySelector('.hero-text')
+    const watcher = new ResizeObserver(() => {
+      readLayout()
+      if (still || paused) invalidate()
+    })
+    if (text) watcher.observe(text)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize)
+    window.addEventListener('pointermove', onPointer, { passive: true })
+    window.addEventListener('click', onClick)
+    return () => {
+      watcher.disconnect()
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('click', onClick)
+    }
+  }, [camera, invalidate, still, paused])
+
   useFrame((_, delta) => {
-    const { y } = travel;
-    target.position.set(0, y, 0);
-    key.current.position.set(-5, y + 7, 8);
-    // The room goes dark around the approval desk.
-    const goal = useStore.getState().dark ? 1 : 0;
-    const dark = (level.current = THREE.MathUtils.damp(
-      level.current,
-      goal,
-      14,
-      Math.min(delta, 0.2),
-    ));
-    if (Math.abs(dark - shown.current) > 0.004) shadeRoom((shown.current = dark));
-    key.current.intensity = THREE.MathUtils.lerp(2, 0.03, dark);
-    fill.current.intensity = THREE.MathUtils.lerp(0.85, 0.035, dark);
-    scene.environmentIntensity = THREE.MathUtils.lerp(0.62, 0.11, dark);
-  });
+    const m = memory.current
+    // A tab that slept must not wake up a minute ahead. A picture drawn because of a scroll takes no time.
+    const dt = paused ? 0 : still ? (m.beat ? BEAT : 0) : Math.min(delta, 0.1)
+    m.beat = false
+    m.time += dt
+    resolution.set(gl.domElement.width, gl.domElement.height)
 
-  return (
-    <>
-      <primitive object={target} />
-      <hemisphereLight ref={fill} args={["#ffffff", "#b9c2c9", 1.1]} />
-      <directionalLight
-        ref={key}
-        target={target}
-        castShadow={shadows}
-        shadow-mapSize={[2048, 2048]}
-        shadow-radius={7}
-        shadow-blurSamples={14}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
-        shadow-camera-near={0.5}
-        shadow-camera-far={26}
-      />
-      <Environment resolution={256} frames={1}>
-        <color attach="background" args={["#a9b2b9"]} />
-        <Lightformer
-          form="rect"
-          intensity={5}
-          position={[0, 6, 3]}
-          scale={[9, 3, 1]}
-          target={[0, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={6}
-          position={[-6, 1, 3]}
-          scale={[1, 9, 1]}
-          target={[0, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={3}
-          position={[6, 0, 4]}
-          scale={[0.6, 9, 1]}
-          target={[0, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={0.15}
-          position={[1.5, 0, 7]}
-          scale={[3, 9, 1]}
-          target={[0, 0, 0]}
-        />
-      </Environment>
-    </>
-  );
+    floor.tick(dt)
+    const { world } = floor
+    const open = world.jobs.some((job) => job.stage !== 'shipped')
+    // A visitor who only watches gets a job to watch. After their own first job, no others come.
+    m.idle = open || view.shot !== 'method' ? 0 : m.idle + dt
+    if (!still && !floor.visited && m.idle > 6) {
+      m.idle = 0
+      floor.give(false)
+    }
+
+    // The camera moves in while a job is read, and stays to see it leave.
+    const read = floor.review * REVIEW_SECONDS
+    m.after = read > CUT_IN ? 0 : m.after + dt
+    const close = read > CUT_IN || (m.shot === 'review' && m.after < HOLD)
+    const out = m.after < DOOR_UNTIL
+    const name = view.shot !== 'method' ? view.shot : close ? 'review' : out ? 'door' : 'method'
+    const cut = m.shot !== name
+    m.since = cut ? 0 : m.since + dt
+    if (cut) {
+      if (m.shot && !still && !paused) {
+        gl.render(scene, camera)
+        m.dissolve?.start(gl.domElement, close || out ? 8 : undefined)
+      }
+      m.shot = name
+    }
+    const shot: Shot = SHOTS[name]
+    // Nothing dark behind his head in the close shot.
+    parts.aside.visible = name !== 'hero' && name !== 'review'
+
+    // Camera: fixed, with a slow drift that follows the scroll.
+    const lens = camera as PerspectiveCamera
+    const portrait = size.width / size.height < 0.9
+    const frame = portrait ? shot.tall : shot.wide
+    let { fov } = frame
+    let lift = frame.shift[1]
+    /** Makes `metres` of the subject fill a band of the screen, whatever its size. */
+    const fit = (metres: number, band: { middle: number; height: number }) => {
+      const distance = Math.hypot(...frame.eye.map((value, axis) => value - frame.look[axis]!))
+      fov = MathUtils.radToDeg(2 * Math.atan(metres / band.height / 2 / distance))
+      lift = 0.5 - band.middle
+    }
+    if (portrait && name === 'hero') fit(0.8, view.band)
+    if (name === 'review') fit(1.26, view.floor)
+    if (name === 'door') fit(3, view.floor)
+    // On tall screens the words stand where the counter is, and its ends would stick out.
+    parts.counter.visible = !(portrait && name === 'hero')
+    if (name === 'method') lift = 0.5 - view.floor.middle
+    const drift = still ? 0 : (view.progress - 0.3) * 0.5
+    lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
+    lens.lookAt(...frame.look)
+    lens.fov = fov
+    lens.aspect = size.width / size.height
+    lens.setViewOffset(
+      size.width,
+      size.height,
+      -frame.shift[0] * size.width,
+      lift * size.height,
+      size.width,
+      size.height,
+    )
+
+    // The figure.
+    const { figure, torso, head, armL, armR, foreL, foreR } = parts
+    const pose = POSES[shot.pose]
+    figure.position.set(...pose.at)
+    figure.rotation.y = pose.turn
+    // That camera stands where his elbow is.
+    figure.visible = name !== 'door'
+    const reading = shot.pose === 'counter' && read > 0
+    m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
+    const breath = still ? 0 : Math.sin(m.time * 1.7)
+
+    head.updateWorldMatrix(true, false)
+    const spot = new Vector3().setFromMatrixPosition(head.matrixWorld)
+    const facing = Math.atan2(lens.position.x - spot.x, lens.position.z - spot.z) - pose.turn
+    const toCamera = MathUtils.euclideanModulo(facing + Math.PI, Math.PI * 2) - Math.PI
+    lens.updateProjectionMatrix()
+    lens.updateMatrixWorld()
+    const seen = spot.clone().project(lens)
+    const wide = Math.min(lens.aspect, 1.8)
+    const aimX = view.pointed && !still ? (view.pointerX - seen.x) * wide * 0.55 : 0
+    const aimY = view.pointed && !still ? (view.pointerY - seen.y) * 0.4 : 0
+    // At the desk the work comes first: a glance over the shoulder, not a stare.
+    const reach = shot.pose === 'desk' ? 0.55 : 1
+    const yaw = MathUtils.clamp(toCamera * reach + aimX, -1.15, 1.15) * (1 - m.attend)
+    // From a high camera the face would be all hair, so he looks up to it.
+    const away = Math.hypot(lens.position.x - spot.x, lens.position.z - spot.z)
+    const rise = Math.atan2(lens.position.y - spot.y, away)
+    const pitch = MathUtils.clamp(-aimY - rise * 0.8, -0.45, 0.2)
+    m.yaw = cut || still ? yaw : damp(m.yaw, yaw, 7, dt)
+    m.pitch = cut || still ? pitch : damp(m.pitch, pitch, 7, dt)
+    m.look = cut || still ? headAt(read) : damp(m.look, headAt(read), 16, dt)
+    // One nod for the visitor who gets as far as Contact.
+    const hello = name === 'contact' && !still && m.since > 0.7 && m.since < 1 ? 0.4 : 0
+    m.hello = damp(m.hello, hello, 18, dt)
+    // Turned first, then nodding: down is down from where he faces.
+    head.rotation.order = 'YXZ'
+    head.rotation.set(
+      MathUtils.lerp(m.pitch, m.look, m.attend) + m.hello,
+      m.yaw * 0.72 + m.attend * 0.62,
+      0,
+    )
+    torso.rotation.set(m.attend * 0.06 + breath * 0.006, m.yaw * 0.28, 0)
+
+    if (shot.pose === 'desk') {
+      const tap = still ? 0 : 1
+      armL.rotation.set(-0.2, 0, 0.05)
+      armR.rotation.set(-0.2, 0, -0.05)
+      foreL.rotation.set(-0.85 + tap * Math.max(0, Math.sin(m.time * 11)) * 0.07, 0, 0)
+      foreR.rotation.set(-0.85 + tap * Math.max(0, Math.sin(m.time * 13 + 1)) * 0.07, 0, 0)
+    } else if (shot.pose === 'greet') {
+      armL.rotation.set(0.04, 0, 0.06)
+      foreL.rotation.set(-0.15, 0, 0)
+      armR.rotation.set(0.04, 0, -0.06)
+      foreR.rotation.set(-0.15, 0, 0)
+    } else {
+      // One hand rests on the counter. The other goes up, and comes down on the crate.
+      const up = reading && !still ? MathUtils.smoothstep(read, STAMP - 0.4, STAMP - 0.12) : 0
+      const down = reading ? MathUtils.smoothstep(read, STAMP - 0.1, STAMP) : 0
+      const lift = up - down
+      armL.rotation.set(
+        -0.14 - m.attend * (0.5 + lift * 0.9 + down * 0.66),
+        0,
+        0.07 + m.attend * (0.3 + lift * 0.5),
+      )
+      foreL.rotation.set(-0.5 - m.attend * (0.5 - down * 0.9), 0, 0)
+      parts.stamp.visible = up > 0
+      armR.rotation.set(-0.12 - m.attend * 0.12, 0, -0.07)
+      foreR.rotation.set(-0.3 - m.attend * 0.45, 0, 0)
+    }
+
+    // The agents.
+    world.units.forEach((unit, index) => {
+      const part = parts.units[index]!
+      const dx = unit.x - part.x
+      const dz = unit.z - part.z
+      const moved = Math.hypot(dx, dz)
+      part.x = unit.x
+      part.z = unit.z
+      const { object, left, right } = part
+      if (moved > 0.0005 && moved < 1) {
+        const turn = Math.atan2(dx, dz)
+        const gap =
+          MathUtils.euclideanModulo(turn - object.rotation.y + Math.PI, Math.PI * 2) - Math.PI
+        object.rotation.y += gap * Math.min(1, dt * 9)
+        part.pace += moved * 11
+      } else if (unit.job === null) {
+        // Nothing to do: face the visitor.
+        const turn = Math.atan2(lens.position.x - unit.x, lens.position.z - unit.z)
+        const gap =
+          MathUtils.euclideanModulo(turn - object.rotation.y + Math.PI, Math.PI * 2) - Math.PI
+        object.rotation.y += gap * (still ? 1 : Math.min(1, dt * 4))
+        part.pace = 0
+      }
+      left.rotation.x = Math.sin(part.pace) * 0.6
+      right.rotation.x = -Math.sin(part.pace) * 0.6
+      object.position.set(unit.x, Math.abs(Math.sin(part.pace)) * 0.035, unit.z)
+    })
+
+    // The crates.
+    const place: Record<JobStage, number> = {
+      waiting: 0,
+      claimed: 0,
+      carried: 0.62,
+      review: COUNTER.y,
+      shipped: COUNTER.y,
+    }
+    let gate = 0
+    parts.crates.forEach(({ crate, open: blue, done }, index) => {
+      const job = world.jobs[index]
+      crate.visible = Boolean(job)
+      if (!job) return
+      let { x, z } = job
+      let y = place[job.stage]
+      if (job.stage === 'review') {
+        // From the agent's hands up onto the counter, in view of the wide camera.
+        const up = still ? 1 : MathUtils.clamp(read / 0.35, 0, 1)
+        x = MathUtils.lerp(HANDOVER.x, READING.x, up)
+        y = MathUtils.lerp(place.carried, COUNTER.y, up) + Math.sin(up * Math.PI) * 0.3
+        z = MathUtils.lerp(HANDOVER.z, READING.z, up)
+      }
+      if (job.stage === 'shipped') {
+        const gone = (m.leaving.get(job.id) ?? 0) + dt
+        m.leaving.set(job.id, gone)
+        const along = Math.max(0, gone - 0.35) / BELT_SECONDS
+        x = READING.x + along * (GATE_X - READING.x + 0.4)
+        z = MathUtils.lerp(READING.z, COUNTER.z, Math.min(along * 5, 1))
+        gate = along > 0.55 && along < 1 ? 1 : 0
+        crate.visible = along < 1
+      }
+      const carrier = world.units.findIndex((unit) => unit.job === job.id)
+      const lift =
+        job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.position.y : 0
+      crate.position.set(x, y + lift, z)
+      crate.rotation.y =
+        job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.rotation.y : 0
+      const stamped = job.stage === 'shipped' || (job.stage === 'review' && read >= STAMP)
+      blue.visible = !stamped
+      done.visible = stamped
+      crate.children[2]!.visible = job.stage === 'waiting' || job.stage === 'claimed'
+    })
+    const shut = gate ? 0.35 : 1
+    parts.shutter.scale.y = still ? shut : damp(parts.shutter.scale.y, shut, 7, dt)
+
+    gl.render(scene, camera)
+    if (!m.ready) {
+      m.ready = true
+      onReady()
+    }
+  }, 1)
+
+  return <primitive object={parts.root} />
 }
 
-/** Tells the page that the first picture is there, or that the browser took it away. */
-function Ready({ onLost }: { onLost: () => void }) {
-  const frames = useRef(0);
-  const { gl, scene, camera } = useThree();
-  // Compile every shader now, so no stop stutters when the camera first gets there.
-  useEffect(() => {
-    void gl.compileAsync(scene, camera);
-    // The same for the drawn pictures, one in each frame.
-    const maps = new Set<THREE.Texture>();
-    scene.traverse((o) => {
-      const { map } = ((o as THREE.Mesh).material ?? {}) as { map?: THREE.Texture | null };
-      if (map) maps.add(map);
-    });
-    const left = [...maps];
-    const next = () => {
-      const map = left.pop();
-      if (!map) return;
-      gl.initTexture(map);
-      id = requestAnimationFrame(next);
-    };
-    let id = requestAnimationFrame(next);
-    return () => cancelAnimationFrame(id);
-  }, [gl, scene, camera]);
-  useEffect(() => {
-    gl.domElement.addEventListener("webglcontextlost", onLost);
-    return () => gl.domElement.removeEventListener("webglcontextlost", onLost);
-  }, [gl, onLost]);
-  useFrame(() => {
-    if (++frames.current === 3) useStore.getState().set({ sceneReady: true });
-  });
-  useEffect(() => () => useStore.getState().set({ sceneReady: false }), []);
-  return null;
+/** Big enough that about 300 rows fill the window, and never a fraction of a CSS pixel. */
+function pixelSize() {
+  return Math.max(2, Math.round(window.innerHeight / 300))
 }
 
-export default function Stage({ light, onLost }: { light: boolean; onLost: () => void }) {
-  const [{ dpr, shadows }, setQuality] = useState(() => ({
-    dpr: light ? 0.3 : Math.min(devicePixelRatio, 2),
-    shadows: !light,
-  }));
-  // A slow device first loses sharpness, then the shadows.
-  const easeOff = () =>
-    setQuality((q) =>
-      q.dpr > 1 ? { ...q, dpr: Math.max(1, q.dpr * 0.75) } : { ...q, shadows: false },
-    );
+export default function Stage({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {
+  const [pixel, setPixel] = useState(pixelSize)
+  const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  useEffect(() => {
+    const query = matchMedia('(prefers-reduced-motion: reduce)')
+    const onQuery = () => setStill(query.matches)
+    const onResize = () => setPixel(pixelSize())
+    query.addEventListener('change', onQuery)
+    window.addEventListener('resize', onResize)
+    return () => {
+      query.removeEventListener('change', onQuery)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
+
   return (
     <Canvas
-      shadows="variance"
-      dpr={dpr}
-      camera={{ fov: FOV, near: 0.5, far: 60 }}
-      gl={{
-        antialias: !light,
-        powerPreference: "high-performance",
-        toneMapping: THREE.NeutralToneMapping,
+      dpr={1 / pixel}
+      frameloop="demand"
+      flat
+      gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
+      camera={{ near: 0.1, far: 40 }}
+      onCreated={({ gl }) => {
+        gl.setClearAlpha(0)
+        gl.domElement.addEventListener('webglcontextlost', onLost)
       }}
-      eventSource={document.body}
-      eventPrefix="client"
     >
-      <PerformanceMonitor onDecline={easeOff} flipflops={3} />
-      <Rig />
-      <Lights shadows={shadows} />
-      <Room />
-      <Capsule />
-      <DeskScene shadows={shadows} />
-      <Table />
-      <Drawer />
-      <Delivery />
-      <Ready onLost={onLost} />
+      {/* Without its own boundary the canvas is hidden, at zero size, while the models load. */}
+      <Suspense fallback={null}>
+        <Floor still={still} onReady={onReady} />
+      </Suspense>
     </Canvas>
-  );
+  )
 }

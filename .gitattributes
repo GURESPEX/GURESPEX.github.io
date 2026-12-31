@@ -1,2 +1,4 @@
-# The formatter wants LF, also in a Windows checkout.
 * text=auto eol=lf
+*.png binary
+*.glb binary
+*.pdf binary

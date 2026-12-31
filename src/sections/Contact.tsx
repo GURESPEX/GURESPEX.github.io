@@ -1,24 +1,65 @@
-import { person } from "../content";
+import { useState } from 'react'
+import { Icon } from '../components/Icon'
+import { person } from '../data/cv'
+import { PDF } from './Hero'
 
 export function Contact() {
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(person.email)
+      setCopied('yes')
+    } catch {
+      setCopied('failed')
+    }
+  }
+
   return (
-    <section id="contact" className="stop" data-stop="contact" aria-labelledby="contact-title">
-      <div className="text">
-        <h2 id="contact-title">Send me something to build</h2>
-        <p>I work in {person.place}. Email reaches me fastest.</p>
-        <p className="mail">
-          <a href={`mailto:${person.email}`}>{person.email}</a>
-        </p>
-        <p className="actions">
-          <a className="quiet" href={person.linkedin}>
-            LinkedIn
+    <section id="contact" className="side contact" data-shot="contact">
+      <div className="plate" data-solid>
+        <h2>Contact</h2>
+        <p className="intro">Email is the quickest way to reach me.</p>
+        <a className="address" href={`mailto:${person.email}`}>
+          {person.email.split('@')[0]}
+          <wbr />@{person.email.split('@')[1]}
+        </a>
+        <div className="actions">
+          <a className="button button-main" href={`mailto:${person.email}`}>
+            <Icon name="mail" />
+            Email me
           </a>
-          <a className="quiet" href={person.github}>
-            GitHub
-          </a>
+          <button type="button" className="button" onClick={copy}>
+            <Icon name={copied === 'yes' ? 'check' : 'copy'} />
+            {copied === 'yes' ? 'Copied' : 'Copy address'}
+          </button>
+        </div>
+        <p role="status" className="note">
+          {copied === 'yes' && 'The address is on your clipboard.'}
+          {copied === 'failed' &&
+            'Your browser blocked the copy. Select the address above and copy it by hand.'}
         </p>
-        <p className="note by-hand">Pull or tap the lever to send the capsule back to the top.</p>
+        <ul className="links">
+          <li>
+            <a href={person.linkedin}>
+              <Icon name="linkedin" />
+              LinkedIn
+            </a>
+          </li>
+          <li>
+            <a href={person.github}>
+              <Icon name="github" />
+              GitHub
+            </a>
+          </li>
+          <li>
+            <a href={PDF} download>
+              <Icon name="download" />
+              CV as PDF
+            </a>
+          </li>
+        </ul>
       </div>
     </section>
-  );
+  )
 }

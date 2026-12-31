@@ -1,46 +1,52 @@
-# gurespex.github.io
+# Natthanan Thongchomphu, web CV
 
-The portfolio of Natthanan Thongchomphu, full stack developer, working AI-native.
+The one-page CV at <https://gurespex.github.io/>, drawn like a game for the first PlayStation.
 
-One capsule travels through a glass pneumatic tube as you scroll, from the first job to the inbox. On the way you can spin it, stamp the work of an AI agent, turn a table of projects, flick through a drawer of skills and pull the lever that sends it back up.
+![The first screen: the name on the left, a low polygon Natthanan in black sunglasses behind a review counter on the right](public/share.png)
 
-Live: https://gurespex.github.io/
+Click the floor and a small machine picks up the job and carries it to the counter. It ships only after the figure behind the counter has read it.
 
 ## Run it
 
-You need Node.js 24 or newer. Nothing has to be installed globally.
+You need Node 24 or newer and pnpm.
 
 ```sh
-npm install
-npm run dev        # http://localhost:5173, or the address it prints
+pnpm install
+pnpm exec playwright install chromium firefox webkit
+pnpm dev
 ```
 
-| Command           | What it does                                                   |
-| ----------------- | -------------------------------------------------------------- |
-| `npm run dev`     | Development server                                             |
-| `npm run build`   | Writes the static site to `dist/client`                        |
-| `npm run preview` | Serves the build on port 4173, the way GitHub Pages serves it  |
-| `npm run check`   | Format, lint and types                                         |
-| `npm test`        | Unit tests                                                     |
-| `npm run verify`  | Checks the rules of the approval desk in every reachable state |
-| `npm run e2e`     | Browser tests against the build. Run `npm run build` first     |
+`pnpm dev` prints the address. The browser from the second command prints the PDF during a build and runs the browser tests.
 
-The browser tests use the Chrome on your machine. There are no settings and no keys.
+| Command             | What it does                                                  |
+| ------------------- | ------------------------------------------------------------- |
+| `pnpm build`        | Builds the static site and the PDF into `dist/client`         |
+| `pnpm preview`      | Serves that build at <http://localhost:4173>                  |
+| `pnpm check`        | Format, lint and types                                        |
+| `pnpm test`         | Rules of the floor, and a scan for private facts              |
+| `pnpm test:browser` | The built site in a laptop and a phone size. Build first      |
+| `pnpm verify`       | Visits every state of a small floor and checks what must hold |
 
 ## Change it
 
-- **Text, jobs, projects, skills, links:** `src/content.ts`. The page, the scene and the tests read it from there.
-- **A new project** needs an object for the turntable in `src/scene/models.tsx`. TypeScript tells you when one is missing.
-- **Colors and type:** `src/styles.css` for the page, `src/scene/materials.ts` for the scene.
-- **The route of the tube and the camera:** `src/scene/track.ts` and `src/scene/Rig.tsx`.
-- **The share picture:** `public/share.png`, 1200 by 630.
+- **Words and facts:** `src/data/cv.ts`. The page, the PDF and the tests all read it.
+- **Colors and type:** the top of `src/styles/site.css`.
+- **Cameras:** `src/scene/shots.ts`, one fixed camera for each section.
+- **The rules of the floor:** `src/world/jobs.ts`. Run `pnpm verify` after a change.
+- **Models:** `art/models.py` builds them in Blender 5 and writes `public/world/models.glb`.
+- **Textures:** `python art/textures.py <portrait.png>` paints the 256 by 256 pixel texture page. It needs Pillow. The portrait itself is not in this repository.
+- **Still pictures:** after a change to the first screen, run `pnpm build && pnpm still`, then build again. Shared links, the 404 page and browsers without WebGL show them.
 
-## How it is built
+## Publish it
 
-React 19, TanStack Start (prerendered to plain files), TypeScript, Vite+ and React Three Fiber. Everything in the scene is geometry made in code. There are no downloaded models or images.
+Open a pull request. The workflow in `.github/workflows/site.yml` checks, builds and tests it. A merge to `main` does the same and then puts the build on GitHub Pages.
 
-The words are HTML and come first. The 3D code loads after them, and the page keeps working when the browser has no WebGL or no JavaScript. A computer without a graphics card gets the words alone. Add `?light` to the address to see the scene there anyway, without shadows and less sharp. The tests on GitHub use that. With reduced motion the camera jumps between the stops and nothing moves by itself.
+## Limits
 
-## Release it
+- The scene needs WebGL 2. Without it, or without JavaScript, the page shows a still picture and every word of the CV.
+- With reduced motion turned on, the cameras jump without a transition and nothing walks.
+- The phone number is left out on purpose, because public pages get scraped.
 
-Work happens on a branch, with a pull request into `main` (GitHub Flow). The workflow in `.github/workflows/site.yml` checks, builds and tests every pull request. A merge into `main` runs the same steps and then deploys the files that were tested. GitHub Pages has to be set to **Source: GitHub Actions** in the repository settings.
+## Credits
+
+Icons: [Pixelarticons](https://github.com/halfmage/pixelarticons), MIT. Type: [Departure Mono](https://departuremono.com) and [Archivo](https://github.com/Omnibus-Type/Archivo), both under the SIL Open Font License.

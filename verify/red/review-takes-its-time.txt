@@ -1,0 +1,34 @@
+Seeded defect in src/world/store.ts: the review is over at once (reviewing >= 0)
+
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.2 C:/Personal Drive/My Files/Programming/AI/GURESPEX.github.io
+
+ ❯ tests/unit/store.test.ts (2 tests | 1 failed) 175ms
+   × reads a job for the full review time before it ships 161ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+FAIL  tests/unit/store.test.ts > reads a job for the full review time before it ships
+AssertionError: expected 'shipped' to be 'review' // Object.is equality
+
+Expected: "review"
+Received: "shipped"
+
+ ❯ tests/unit/store.test.ts:13:19
+     11|   let ticks = 0
+     12|   while (stage() !== 'review' && ticks++ < 3000) floor.tick(1 / 30)
+     13|   expect(stage()).toBe('review')
+       |                   ^
+     14|   wait(REVIEW_SECONDS - 0.2)
+     15|   expect(floor.world.shipped).toBe(0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  02:44:41
+   Duration  1.81s (transform 47%, tests 26%, import 24%, worker 3%)
+
+exit 1

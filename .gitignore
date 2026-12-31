@@ -1,10 +1,8 @@
-node_modules
-dist
-.output
-.nitro
-.tanstack
-.100x
-test-results
-playwright-report
+node_modules/
+dist/
+.output/
+.tanstack/
+.nitro/
+test-results/
+playwright-report/
 *.log
-.DS_Store
