@@ -23,7 +23,7 @@ export const SHOTS = {
   hero: {
     pose: 'counter',
     wide: { eye: [-0.8, 1.55, 3.0], look: [0, 1.2, 0], fov: 37, shift: [0.23, 0.05] },
-    tall: { eye: [-0.5, 1.5, 3.1], look: [0, 1.3, 0], fov: 38, shift: [0.0, 0.23] },
+    tall: { eye: [-0.5, 1.55, 3.1], look: [0, 1.5, 0], fov: 38, shift: [0, 0.23] },
   },
   method: {
     pose: 'counter',

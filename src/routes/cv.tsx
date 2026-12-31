@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { education, focus, jobs, person, projects, skills } from '../data/cv'
+import { education, focus, jobs, person, projects, site, skills } from '../data/cv'
 
 const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '')
 
@@ -11,12 +11,14 @@ export const Route = createFileRoute('/cv')({
   component: () => (
     <main className="paper">
       <header>
-        <h1>{person.name}</h1>
+        <h1 translate="no">{person.name}</h1>
         <p className="paper-role">
           {person.role}. {person.job}.
         </p>
         <p>
           {person.place} | <a href={`mailto:${person.email}`}>{person.email}</a> |{' '}
+          <a href={site}>{bare(site)}</a>
+          <br />
           <a href={person.linkedin}>{bare(person.linkedin)}</a> |{' '}
           <a href={person.github}>{bare(person.github)}</a>
         </p>

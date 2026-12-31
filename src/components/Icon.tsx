@@ -16,6 +16,8 @@ import linkedin from 'pixelarticons/svg/linkedin.svg?raw'
 import mail from 'pixelarticons/svg/mail.svg?raw'
 import mapPin from 'pixelarticons/svg/map-pin.svg?raw'
 import monitor from 'pixelarticons/svg/monitor.svg?raw'
+import pause from 'pixelarticons/svg/pause.svg?raw'
+import play from 'pixelarticons/svg/play.svg?raw'
 import receipt from 'pixelarticons/svg/receipt.svg?raw'
 import robot from 'pixelarticons/svg/robot.svg?raw'
 import search from 'pixelarticons/svg/search.svg?raw'
@@ -46,6 +48,8 @@ const files = {
   mail,
   'map-pin': mapPin,
   monitor,
+  pause,
+  play,
   receipt,
   robot,
   search,

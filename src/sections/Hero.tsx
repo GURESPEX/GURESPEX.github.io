@@ -8,7 +8,7 @@ export function Hero() {
   return (
     <section id="top" className="hero" data-shot="hero">
       <div className="hero-text">
-        <h1>
+        <h1 translate="no">
           <span>{first}</span> <span>{last}</span>
         </h1>
         <p className="role">{person.role}</p>

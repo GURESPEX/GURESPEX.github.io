@@ -30,3 +30,18 @@ ts	id	event	commit	hash	note	result
 2026-12-31T19:22:38Z	waived-scripts-finish-build-mjs	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
 2026-12-31T19:22:38Z	waived-scripts-serve-mjs	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
 2026-12-31T19:22:39Z	waived-scripts-still-mjs	waive	bde2c2e		A tool that runs by hand or in the build. Its output is looked at and the browser tests load it.	waived
+2026-12-31T19:22:56Z	floor-review-gate	run	f142385	630dbbadcdc7f38a	exit 0, 2.7 s	holds
+2026-12-31T19:23:00Z	floor-jobs-finish	run	f142385	630dbbadcdc7f38a	exit 0, 4.3 s	holds
+2026-12-31T19:23:05Z	review-takes-its-time	run	f142385	dda96ba7387f6b9d	exit 0, 3.6 s	holds
+2026-12-31T19:30:19Z	floor-review-gate	mutate	f142385	630dbbadcdc7f38a	killed 100 (7 by a timeout), survived 57, invalid 0. 157 planted. Report in verify/mutation/floor-review-gate.txt	killed 100 of 157
+2026-12-31T19:30:19Z	floor-jobs-finish	mutate	f142385	630dbbadcdc7f38a	killed 100 (7 by a timeout), survived 57, invalid 0. 157 planted. Report in verify/mutation/floor-jobs-finish.txt	killed 100 of 157
+2026-12-31T19:33:26Z	review-takes-its-time	run	f142385	fe1710e9b1708461	exit 0, 2.5 s	holds
+2026-12-31T19:36:02Z	agents-carry	add	f142385	630dbbadcdc7f38a	The nearest free agent walks straight to a job at 1.5 metres a second, carries it to the counter and goes home, and the counts match the floor	unchecked
+2026-12-31T19:36:09Z	floor-review-gate	sync	f142385	630dbbadcdc7f38a	Read the covered code and its check after the pause change. The rule is unchanged.	holds
+2026-12-31T19:36:16Z	floor-jobs-finish	sync	f142385	630dbbadcdc7f38a	Read the covered code and its check after the pause change. The rule is unchanged.	holds
+2026-12-31T19:36:20Z	review-takes-its-time	sync	f142385	fe1710e9b1708461	Read the covered code and its check after the pause change. The rule is unchanged.	holds
+2026-12-31T19:36:55Z	agents-carry	run	f142385	630dbbadcdc7f38a	exit 0, 19.9 s	holds
+2026-12-31T19:44:49Z	agents-carry	run	f142385	630dbbadcdc7f38a	exit 0, 18.2 s	holds
+2026-12-31T19:45:14Z	review-takes-its-time	run	f142385	fe1710e9b1708461	exit 0, 20.3 s	holds
+2026-12-31T19:46:12Z	agents-carry	run	f142385	630dbbadcdc7f38a	exit 0, 8.8 s	holds
+2026-12-31T19:46:23Z	review-takes-its-time	run	f142385	fe1710e9b1708461	exit 0, 6.7 s	holds

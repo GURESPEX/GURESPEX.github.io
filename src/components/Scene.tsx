@@ -41,6 +41,10 @@ export function Scene() {
   return (
     <div className="scene" data-ready={ready || undefined} aria-hidden="true">
       <picture>
+        <source
+          media="(max-aspect-ratio: 9/10) and (max-height: 700px)"
+          srcSet="/world/still-short.png"
+        />
         <source media="(max-aspect-ratio: 9/10)" srcSet="/world/still-tall.png" />
         <img className="still" src="/world/still-wide.png" alt="" />
       </picture>

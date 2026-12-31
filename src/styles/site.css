@@ -36,7 +36,7 @@
 }
 
 html {
-  scroll-padding-top: calc(var(--bar) + 16px);
+  scroll-padding-top: calc(var(--bar) - 1px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -91,6 +91,11 @@ h3 {
   line-height: 1.3;
 }
 
+a,
+button {
+  touch-action: manipulation;
+}
+
 a {
   color: inherit;
   text-underline-offset: 0.2em;
@@ -141,6 +146,8 @@ a {
 
 .scene canvas,
 .still {
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
 
@@ -367,16 +374,16 @@ h1 span {
   gap: 12px 24px;
 }
 
-.floor .button {
+.floor .button-job {
   background: var(--agent);
   color: #fff;
 }
 
-.floor .button:hover {
+.floor .button-job:hover {
   background: var(--ink);
 }
 
-.floor .button:focus-visible {
+.floor .button-job:focus-visible {
   outline-color: #fff;
 }
 
@@ -433,7 +440,6 @@ h1 span {
   padding-top: 32px;
 }
 
-/* A job runs along the line: blue with the agents, orange once it is approved. */
 .steps::before {
   content: '';
   position: absolute;
@@ -621,7 +627,8 @@ h1 span {
 
 .address {
   display: inline-block;
-  margin-block: 24px;
+  margin-block: 16px;
+  padding-block: 8px;
   font: 400 1.375rem/1.4 var(--pixel);
   overflow-wrap: anywhere;
 }
@@ -793,8 +800,8 @@ h1 span {
   }
 
   .bar {
-    gap: 8px;
-    padding-right: 4px;
+    gap: 0 4px;
+    padding-right: 0;
   }
 
   .bar-name {
@@ -810,7 +817,7 @@ h1 span {
   }
 
   .bar nav a {
-    padding-inline: 7px;
+    padding-inline: 10px;
   }
 
   .focus > div,
@@ -823,15 +830,132 @@ h1 span {
     gap: 16px;
   }
 
+  .floor {
+    gap: 12px;
+  }
+
   .floor dl {
-    gap: 8px 16px;
+    order: 1;
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 8px;
     padding: 10px 12px;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+  }
+
+  .floor dl div {
+    gap: 6px;
+  }
+
+  .floor dd {
+    min-width: 1ch;
+  }
+
+  .floor dl .icon,
+  .button-pause span {
+    display: none;
+  }
+
+  .button-pause {
+    padding-right: 16px;
+  }
+
+  .hero .button {
+    gap: 8px;
+    padding-inline: 12px;
   }
 
   .company span {
     display: block;
     margin-left: 0;
+  }
+}
+
+/* Phones on their side: little height, so the first screen gets smaller. */
+@media (max-height: 30em) and (min-aspect-ratio: 9/10) {
+  h1 {
+    font-size: 2.75rem;
+  }
+
+  .role {
+    margin-top: 8px;
+    font-size: 1.375rem;
+  }
+
+  .lead {
+    max-width: 24rem;
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+
+  .hero {
+    padding-block: 16px;
+  }
+
+  .hero .actions,
+  .facts {
+    margin-top: 14px;
+  }
+
+  /* One row, so the agents stay in view. */
+  .window {
+    padding-bottom: 12px;
+  }
+
+  .floor {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .floor p {
+    position: absolute;
+    bottom: calc(100% + 8px);
+  }
+
+  .floor dl {
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 9px 12px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .floor dd {
+    min-width: 1ch;
+  }
+
+  .floor .button {
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .floor dl .icon,
+  .button-pause span {
+    display: none;
+  }
+}
+
+@media (max-width: 21em) {
+  :root {
+    --gutter: 12px;
+  }
+
+  /* Room for the head above the words. */
+  .hero {
+    padding-top: 124px;
+  }
+
+  .hero-text {
+    padding: 14px;
+  }
+
+  .floor {
+    gap: 8px;
+  }
+
+  .bar nav a {
+    padding-inline: 7px;
   }
 }
 
@@ -853,10 +977,6 @@ h1 span {
     animation-delay: 0.2s;
   }
 
-  .steps::after {
-    animation: along 10s steps(48) infinite;
-  }
-
   @keyframes load {
     from {
       clip-path: inset(0 100% 0 0);
@@ -865,55 +985,62 @@ h1 span {
       clip-path: inset(0 0 0 0);
     }
   }
+}
 
-  @keyframes along {
-    0%,
-    4% {
-      left: 0;
-      background: var(--agent);
+/* The job on the line moves with the scroll: blue until the review, orange after it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .steps {
+      view-timeline: --steps;
     }
-    64%,
-    76% {
-      left: 61.5%;
-      background: var(--agent);
-    }
-    77% {
-      left: 61.5%;
-      background: var(--human-fill);
-    }
-    96%,
-    100% {
-      left: calc(100% - 12px);
-      background: var(--human-fill);
+
+    .steps::after {
+      animation: along linear both;
+      animation-timeline: --steps;
+      animation-range: entry 60% exit 0%;
     }
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (max-width: 68.75em) {
-  .steps::after {
-    animation-name: down;
+@keyframes along {
+  from {
+    left: 0;
+    background: var(--agent);
   }
+  60% {
+    left: 60%;
+    background: var(--agent);
+  }
+  61% {
+    background: var(--human-fill);
+  }
+  to {
+    left: calc(100% - 12px);
+    background: var(--human-fill);
+  }
+}
 
-  @keyframes down {
-    0%,
-    4% {
-      top: 0;
-      background: var(--agent);
-    }
-    64%,
-    76% {
-      top: 62%;
-      background: var(--agent);
-    }
-    77% {
-      top: 62%;
-      background: var(--human-fill);
-    }
-    96%,
-    100% {
-      top: calc(100% - 12px);
-      background: var(--human-fill);
-    }
+@keyframes down {
+  from {
+    top: 0;
+    background: var(--agent);
+  }
+  60% {
+    top: 60%;
+    background: var(--agent);
+  }
+  61% {
+    background: var(--human-fill);
+  }
+  to {
+    top: calc(100% - 12px);
+    background: var(--human-fill);
+  }
+}
+
+@media (max-width: 68.75em) {
+  .steps::after {
+    animation-name: down !important;
   }
 }
 
@@ -926,8 +1053,8 @@ h1 span {
   background: #fff;
   box-shadow: 0 0 0 100vmax #fff;
   clip-path: inset(0 -100vmax);
-  font-size: 9.4pt;
-  line-height: 1.38;
+  font-size: 9pt;
+  line-height: 1.34;
 }
 
 .paper h1 {
@@ -941,17 +1068,22 @@ h1 span {
 }
 
 .paper > p {
+  margin-top: 2.5pt;
+}
+
+.paper h2 + * {
   margin-top: 4pt;
 }
 
 .paper h2 {
-  margin-top: 9pt;
-  padding-top: 6pt;
+  margin-top: 7pt;
+  padding-top: 5pt;
   border-top: 1.5pt solid var(--ink);
   font-size: 12.4pt;
 }
 
 .paper h3 {
+  text-wrap: wrap;
   display: flex;
   justify-content: space-between;
   gap: 12pt;
@@ -974,6 +1106,10 @@ h1 span {
 }
 
 @media print {
+  body {
+    background: #fff;
+  }
+
   .paper {
     width: auto;
     padding: 0;

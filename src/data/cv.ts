@@ -48,7 +48,7 @@ export const focus: Array<Focus> = [
   {
     name: 'AI native development',
     icon: 'robot',
-    text: 'I use AI agents to help design and build software, and I have trained language models of my own.',
+    text: 'I use AI agents to help design and build software, and I have trained text models myself.',
     proof:
       'Claude Code, LangChain and Google AI Studio. Five sequence models trained and compared in PyTorch.',
   },
@@ -99,7 +99,7 @@ export const jobs: Array<Job> = [
     place: 'Khon Kaen, Thailand',
     points: [
       'Turned Figma designs into responsive React interfaces for Wolf Approve R3.',
-      'Introduced a feature-based structure to keep the code maintainable for the team.',
+      'Implemented a feature-based architecture, so the code scales and the team can work on it together.',
       'Developed API endpoints in .NET 9 and C#, following SOLID principles.',
     ],
   },
@@ -111,7 +111,7 @@ export const jobs: Array<Job> = [
     place: 'Khon Kaen, Thailand',
     points: [
       'Reviewed students’ database designs and gave feedback on correctness and good practice.',
-      'Guided students through normalization, indexing and query performance.',
+      'Guided students through normalization, indexing and performance optimization.',
       'Supported lab sessions with technical advice.',
     ],
   },

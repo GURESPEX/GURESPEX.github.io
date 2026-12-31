@@ -14,7 +14,7 @@ export function Header() {
   const [first, last] = person.name.split(' ')
   return (
     <header className="bar" data-solid>
-      <a className="bar-name" href="#top" aria-label={person.name}>
+      <a className="bar-name" href="#top" aria-label={person.name} translate="no">
         {first} <span>{last}</span>
       </a>
       <nav aria-label="Sections">

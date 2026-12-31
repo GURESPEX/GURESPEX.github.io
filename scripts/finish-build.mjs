@@ -15,12 +15,14 @@ try {
   const page = await browser.newPage()
   await page.goto(`http://127.0.0.1:${server.address().port}/cv/`, { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
-  await page.pdf({
+  const pdf = await page.pdf({
     path: out('Natthanan-Thongchomphu-CV.pdf'),
     preferCSSPageSize: true,
     printBackground: true,
     tagged: true,
   })
+  const pages = pdf.toString('latin1').match(/\/Type \/Page\b/g)?.length
+  if (pages !== 1) throw new Error(`The CV must fit one A4 page, and it takes ${pages}`)
 } finally {
   await browser.close()
   server.close()

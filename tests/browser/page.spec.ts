@@ -102,15 +102,28 @@ test('the camera cuts through a dissolve', async ({ page }) => {
   await page.goto('/')
   await sceneReady(page)
   const seen = await page.evaluate(async () => {
-    const cover = document.querySelector<HTMLCanvasElement>('.cover')!
     let shown = false
-    const watch = new MutationObserver(() => (shown ||= !cover.hidden))
-    watch.observe(cover, { attributes: true })
+    const watch = new MutationObserver(() => (shown ||= Boolean(document.querySelector('.cover'))))
+    watch.observe(document.querySelector('.scene')!, { childList: true, subtree: true })
     document.getElementById('projects')!.scrollIntoView({ behavior: 'instant' })
     await new Promise((done) => setTimeout(done, 2500))
-    return { shown, hiddenAgain: cover.hidden }
+    return { shown, left: document.querySelectorAll('.cover').length }
   })
-  expect(seen).toEqual({ shown: true, hiddenAgain: true })
+  expect(seen).toEqual({ shown: true, left: 0 })
+})
+
+test('the scene can be paused and resumed', async ({ page }) => {
+  await page.goto('/')
+  await sceneReady(page)
+  await page.getByRole('button', { name: 'Pause the scene' }).click()
+  await page.waitForTimeout(600)
+  await page.addStyleTag({ content: 'body > :not(.scene) { visibility: hidden }' })
+  const first = await page.locator('.scene').screenshot()
+  await page.waitForTimeout(1200)
+  expect(first.equals(await page.locator('.scene').screenshot())).toBe(true)
+  await page.locator('.button-pause').dispatchEvent('click')
+  await page.waitForTimeout(1500)
+  expect(first.equals(await page.locator('.scene').screenshot())).toBe(false)
 })
 
 test.describe('with reduced motion', () => {

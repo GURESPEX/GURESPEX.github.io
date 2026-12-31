@@ -8,6 +8,21 @@ export const view = {
   pointerX: 0,
   pointerY: 0,
   pointed: false,
+  /** On tall screens, the band above the first words: its middle and height as shares of the screen. */
+  band: { middle: 0.25, height: 0.37 },
+}
+
+/** Measures the band the figure has to fit in, wherever the words end up. */
+export function readLayout() {
+  const text = document.querySelector<HTMLElement>('.hero-text')
+  const bar = document.querySelector<HTMLElement>('.bar')
+  if (!text || !bar) return
+  const top = bar.offsetHeight
+  const bottom = Math.max(text.getBoundingClientRect().top + window.scrollY, top + 80)
+  view.band = {
+    middle: (top + bottom) / 2 / window.innerHeight,
+    height: (bottom - top) / window.innerHeight,
+  }
 }
 
 /** Points `view` at the section that has crossed the middle of the screen. */

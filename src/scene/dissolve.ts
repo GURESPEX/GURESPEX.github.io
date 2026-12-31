@@ -8,8 +8,6 @@ const STEP_MS = 26
 export function createDissolve(source: HTMLCanvasElement) {
   const cover = document.createElement('canvas')
   cover.className = 'cover'
-  cover.hidden = true
-  source.parentElement!.append(cover)
   const context = cover.getContext('2d')!
   let timer = 0
 
@@ -33,14 +31,14 @@ export function createDissolve(source: HTMLCanvasElement) {
       context.fillStyle = getComputedStyle(document.body).backgroundColor
       context.fillRect(0, 0, cover.width, cover.height)
       context.drawImage(picture, 0, 0)
-      cover.hidden = false
+      source.after(cover)
       let level = 0
       timer = window.setInterval(() => {
         clearStep(level)
         level += 1
         if (level === 16) {
           window.clearInterval(timer)
-          cover.hidden = true
+          cover.remove()
         }
       }, STEP_MS)
     },

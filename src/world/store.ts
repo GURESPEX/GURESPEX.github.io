@@ -10,16 +10,18 @@ let world = createWorld([
   [-3.1, 3.6],
 ])
 let reviewing = 0
-let snapshot = { ...count(world), full: false }
+let paused = false
+let snapshot = { ...count(world), full: false, paused }
 const listeners = new Set<() => void>()
 
 function publish(full = false) {
-  const next = { ...count(world), full }
+  const next = { ...count(world), full, paused }
   if (
     next.agents === snapshot.agents &&
     next.review === snapshot.review &&
     next.shipped === snapshot.shipped &&
-    next.full === snapshot.full
+    next.full === snapshot.full &&
+    next.paused === snapshot.paused
   )
     return
   snapshot = next
@@ -45,7 +47,12 @@ export const floor = {
     publish(world === before)
     return world !== before
   },
+  pause(value: boolean) {
+    paused = value
+    publish()
+  },
   tick(seconds: number) {
+    if (paused) return
     world = step(world, seconds)
     if (count(world).review) {
       reviewing += seconds

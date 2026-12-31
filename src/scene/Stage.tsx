@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CircleGeometry,
   Group,
@@ -18,13 +18,13 @@ import {
   Vector3,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { floor } from '../world/store'
+import { floor, useFloor } from '../world/store'
 import type { Stage as JobStage } from '../world/jobs'
 import { createDissolve } from './dissolve'
 import { createMaterial, createShadow, resolution } from './material'
 import { POSES, SHOTS } from './shots'
 import type { Shot } from './shots'
-import { readScroll, view } from './view'
+import { readLayout, readScroll, view } from './view'
 
 const FRAME = 1 / 30
 const COUNTER = { x: 0, y: 0.925, z: 0.62 }
@@ -72,6 +72,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
   const page = usePixelTexture('/world/page.png')
   const tile = usePixelTexture('/world/floor.png', true)
   const { camera, gl, scene, size, invalidate } = useThree()
+  const { paused } = useFloor()
 
   const parts = useMemo(() => {
     const material = createMaterial(page)
@@ -196,17 +197,18 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       handle = requestAnimationFrame(loop)
       if (now - last < FRAME * 1000 - 4) return
       last = now
+      if (paused) return
       if (!still || floor.world.jobs.some((job) => job.stage !== 'shipped')) invalidate()
     }
     handle = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(handle)
-  }, [still, invalidate])
+  }, [still, paused, invalidate])
 
   useEffect(() => {
     const onScroll = () => {
       const before = view.shot
       readScroll()
-      if (still && view.shot !== before) invalidate()
+      if ((still || paused) && view.shot !== before) invalidate()
     }
     const onPointer = (event: PointerEvent) => {
       view.pointerX = (event.clientX / window.innerWidth) * 2 - 1
@@ -224,20 +226,32 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       ray.setFromCamera(pointer, camera)
       const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3())
       if (hit) floor.drop(hit.x, hit.z)
-      if (still) invalidate()
+      if (still || paused) invalidate()
     }
-    readScroll()
+    const onResize = () => {
+      readLayout()
+      onScroll()
+    }
+    onResize()
+    // The words change height when the fonts arrive, and the figure has to make room.
+    const text = document.querySelector('.hero-text')
+    const watcher = new ResizeObserver(() => {
+      readLayout()
+      if (still || paused) invalidate()
+    })
+    if (text) watcher.observe(text)
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', onResize)
     window.addEventListener('pointermove', onPointer, { passive: true })
     window.addEventListener('click', onClick)
     return () => {
+      watcher.disconnect()
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onPointer)
       window.removeEventListener('click', onClick)
     }
-  }, [camera, invalidate, still])
+  }, [camera, invalidate, still, paused])
 
   useFrame((_, delta) => {
     const m = memory.current
@@ -258,7 +272,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
 
     const cut = m.shot !== view.shot
     if (cut) {
-      if (m.shot && !still) {
+      if (m.shot && !still && !paused) {
         gl.render(scene, camera)
         m.dissolve?.start(gl.domElement)
       }
@@ -271,16 +285,24 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const lens = camera as PerspectiveCamera
     const portrait = size.width / size.height < 0.9
     const frame = portrait ? shot.tall : shot.wide
+    let { fov } = frame
+    let lift = frame.shift[1]
+    if (portrait && view.shot === 'hero') {
+      // Head and shoulders, 0.8 m, always fill the band above the words.
+      const distance = Math.hypot(...frame.eye.map((value, axis) => value - frame.look[axis]!))
+      fov = MathUtils.radToDeg(2 * Math.atan(0.8 / view.band.height / 2 / distance))
+      lift = 0.5 - view.band.middle
+    }
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
     lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
     lens.lookAt(...frame.look)
-    lens.fov = frame.fov
+    lens.fov = fov
     lens.aspect = size.width / size.height
     lens.setViewOffset(
       size.width,
       size.height,
       -frame.shift[0] * size.width,
-      frame.shift[1] * size.height,
+      lift * size.height,
       size.width,
       size.height,
     )
@@ -445,7 +467,10 @@ export default function Stage({ onReady, onLost }: { onReady: () => void; onLost
         gl.domElement.addEventListener('webglcontextlost', onLost)
       }}
     >
-      <Floor still={still} onReady={onReady} />
+      {/* Without its own boundary the canvas is hidden, at zero size, while the models load. */}
+      <Suspense fallback={null}>
+        <Floor still={still} onReady={onReady} />
+      </Suspense>
     </Canvas>
   )
 }
