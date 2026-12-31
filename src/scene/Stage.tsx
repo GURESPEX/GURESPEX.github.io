@@ -497,7 +497,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       if (job.stage === 'shipped') {
         const gone = (m.leaving.get(job.id) ?? 0) + dt
         m.leaving.set(job.id, gone)
-        const along = Math.max(0, gone - 0.35) / BELT_SECONDS
+        // He lets go first, and it is through the door as the count goes up.
+        const along = Math.max(0, gone - 0.35) / (BELT_SECONDS - 0.35)
         x = READING.x + along * (GATE_X - READING.x + 0.4)
         z = MathUtils.lerp(READING.z, COUNTER.z, Math.min(along * 5, 1))
         gate = along > 0.55 && along < 1 ? 1 : 0
