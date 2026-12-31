@@ -1064,6 +1064,21 @@ html:not([data-live]) .floor {
   }
 }
 
+/* The smallest phones on their side: the counts keep their icons and drop the words. */
+@media (max-width: 40em) and (max-height: 30em) and (min-aspect-ratio: 9/10) {
+  .floor dt {
+    font-size: 0;
+  }
+
+  .floor dl .icon {
+    display: block;
+  }
+
+  .floor .button-job .icon {
+    display: none;
+  }
+}
+
 @media (max-width: 21em) {
   :root {
     --gutter: 12px;
@@ -1224,6 +1239,16 @@ html:not([data-live]) .floor {
 .paper h3 span + span {
   flex: none;
   font-weight: 400;
+}
+
+@media screen and (max-width: 40em) {
+  .paper h3 {
+    display: block;
+  }
+
+  .paper h3 span {
+    display: block;
+  }
 }
 
 .paper ul {

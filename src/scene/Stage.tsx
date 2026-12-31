@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  BoxGeometry,
   CircleGeometry,
   Group,
   MathUtils,
@@ -37,6 +38,9 @@ const GATE_X = 4.9
 // nods twice, stamps it, and it leaves. Head angles are held poses, as on the console.
 const CUT_IN = 0.45
 const STAMP = 2.9
+// After it: a moment on the orange crate, then the door until the shutter is down again.
+const HOLD = 0.85
+const DOOR_UNTIL = 3.5
 const HEAD: Array<[from: number, pitch: number]> = [
   [0, 0.5],
   [1.4, -0.14],
@@ -163,6 +167,26 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     })
 
     // Enough crates for a full floor and the one on its way out.
+    /** A block in one color of the texture page, at pixel `u`, `v`. */
+    const block = (size: [number, number, number], y: number, u: number, v: number) => {
+      const mesh = new Mesh(new BoxGeometry(...size), material)
+      const uv = mesh.geometry.getAttribute('uv')
+      const { width, height } = page.image as { width: number; height: number }
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u / width, v / height)
+      mesh.position.y = y
+      return mesh
+    }
+    const foreL = figure.getObjectByName('foreL')!
+    const stamp = new Group()
+    stamp.add(
+      block([0.09, 0.035, 0.09], -0.085, 134, 163),
+      block([0.035, 0.09, 0.035], -0.03, 146, 168),
+    )
+    // Flat on the crate when the arm is down.
+    stamp.position.y = -0.3
+    stamp.rotation.x = 1.4
+    foreL.add(stamp)
+
     const crates = Array.from({ length: 8 }, () => {
       const open = take('job')
       const done = take('jobOk')
@@ -184,7 +208,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       head: figure.getObjectByName('head')!,
       armL: figure.getObjectByName('armL')!,
       armR: figure.getObjectByName('armR')!,
-      foreL: figure.getObjectByName('foreL')!,
+      foreL,
+      stamp,
       foreR: figure.getObjectByName('foreR')!,
     }
   }, [models, page, tile])
@@ -296,14 +321,15 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // The camera moves in while a job is read, and stays to see it leave.
     const read = floor.review * REVIEW_SECONDS
     m.after = read > CUT_IN ? 0 : m.after + dt
-    const close = read > CUT_IN || (m.shot === 'review' && !still && m.after < 1)
-    const name = view.shot === 'method' && close ? 'review' : view.shot
+    const close = read > CUT_IN || (m.shot === 'review' && !still && m.after < HOLD)
+    const out = !still && m.after < DOOR_UNTIL
+    const name = view.shot !== 'method' ? view.shot : close ? 'review' : out ? 'door' : 'method'
     const cut = m.shot !== name
     m.since = cut ? 0 : m.since + dt
     if (cut) {
       if (m.shot && !still && !paused) {
         gl.render(scene, camera)
-        m.dissolve?.start(gl.domElement, name === 'review' || m.shot === 'review' ? 8 : undefined)
+        m.dissolve?.start(gl.domElement, close || out ? 8 : undefined)
       }
       m.shot = name
     }
@@ -324,7 +350,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       lift = 0.5 - band.middle
     }
     if (portrait && name === 'hero') fit(0.8, view.band)
-    if (name === 'review') fit(1.12, view.floor)
+    if (name === 'review') fit(1.26, view.floor)
+    if (name === 'door') fit(3, view.floor)
     // On tall screens the words stand where the counter is, and its ends would stick out.
     parts.counter.visible = !(portrait && name === 'hero')
     if (name === 'method') lift = 0.5 - view.floor.middle
@@ -347,6 +374,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const pose = POSES[shot.pose]
     figure.position.set(...pose.at)
     figure.rotation.y = pose.turn
+    // That camera stands where his elbow is.
+    figure.visible = name !== 'door'
     const reading = shot.pose === 'counter' && read > 0
     m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
     const breath = still ? 0 : Math.sin(m.time * 1.7)
@@ -370,10 +399,12 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const pitch = MathUtils.clamp(-aimY - rise * 0.8, -0.45, 0.2)
     m.yaw = cut || still ? yaw : damp(m.yaw, yaw, 7, dt)
     m.pitch = cut || still ? pitch : damp(m.pitch, pitch, 7, dt)
-    m.look = cut || still ? headAt(read) : damp(m.look, headAt(read), 24, dt)
+    m.look = cut || still ? headAt(read) : damp(m.look, headAt(read), 16, dt)
     // One nod for the visitor who gets as far as Contact.
     const hello = name === 'contact' && !still && m.since > 0.7 && m.since < 1 ? 0.4 : 0
     m.hello = damp(m.hello, hello, 18, dt)
+    // Turned first, then nodding: down is down from where he faces.
+    head.rotation.order = 'YXZ'
     head.rotation.set(
       MathUtils.lerp(m.pitch, m.look, m.attend) + m.hello,
       m.yaw * 0.72 + m.attend * 0.62,
@@ -398,11 +429,12 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const down = reading ? MathUtils.smoothstep(read, STAMP - 0.1, STAMP) : 0
       const lift = up - down
       armL.rotation.set(
-        -0.14 - m.attend * (0.5 + lift * 0.75 + down * 0.5),
+        -0.14 - m.attend * (0.5 + lift * 0.9 + down * 0.66),
         0,
-        0.07 + m.attend * 0.3,
+        0.07 + m.attend * (0.3 + lift * 0.5),
       )
-      foreL.rotation.set(-0.5 - m.attend * (0.5 + lift * -0.35 - down * 0.85), 0, 0)
+      foreL.rotation.set(-0.5 - m.attend * (0.5 - down * 0.9), 0, 0)
+      parts.stamp.visible = up > 0
       armR.rotation.set(-0.12 - m.attend * 0.12, 0, -0.07)
       foreR.rotation.set(-0.3 - m.attend * 0.45, 0, 0)
     }

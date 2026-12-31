@@ -201,6 +201,8 @@ test('nothing sticks out sideways, from 320 to 1920, and with 200% text', async 
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   for (const [width, height] of [
     [320, 568],
+    [480, 320],
+    [568, 320],
     [360, 740],
     [430, 932],
     [768, 1024],
