@@ -1,0 +1,137 @@
+$ node verify/desk.mjs
+mutate desk-preconditions
+files src/lib/desk.ts
+planted 64 edits, every one this command can make here.
+killed    10. The check failed on a planted defect.
+survived  54. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     10 of 64 caught of the defects that ran, 15.6%.
+
+survivors. Each is a defect the check did not notice.
+  src/lib/desk.ts:7  word: "Plan" becomes "Build"
+  src/lib/desk.ts:7  word: "Plan" becomes "Test"
+  src/lib/desk.ts:7  word: "Plan" becomes "form"
+  src/lib/desk.ts:7  word: "Plan" becomes "search"
+  src/lib/desk.ts:7  word: "Plan" becomes "status"
+  src/lib/desk.ts:7  word: "Build" becomes "Plan"
+  src/lib/desk.ts:7  word: "Build" becomes "Test"
+  src/lib/desk.ts:7  word: "Build" becomes "form"
+  src/lib/desk.ts:7  word: "Build" becomes "search"
+  src/lib/desk.ts:7  word: "Build" becomes "status"
+  src/lib/desk.ts:7  word: "Test" becomes "Plan"
+  src/lib/desk.ts:7  word: "Test" becomes "Build"
+  src/lib/desk.ts:7  word: "Test" becomes "form"
+  src/lib/desk.ts:7  word: "Test" becomes "search"
+  src/lib/desk.ts:7  word: "Test" becomes "status"
+  src/lib/desk.ts:23  word: "form" becomes "Plan"
+  src/lib/desk.ts:23  word: "form" becomes "Build"
+  src/lib/desk.ts:23  word: "form" becomes "Test"
+  src/lib/desk.ts:23  word: "form" becomes "search"
+  src/lib/desk.ts:23  word: "form" becomes "status"
+  src/lib/desk.ts:25  word: "Build" becomes "Plan"
+  src/lib/desk.ts:25  word: "Build" becomes "Test"
+  src/lib/desk.ts:25  word: "Build" becomes "form"
+  src/lib/desk.ts:25  word: "Build" becomes "search"
+  src/lib/desk.ts:25  word: "Build" becomes "status"
+  src/lib/desk.ts:26  number: 1 becomes 0
+  src/lib/desk.ts:27  number: 12 becomes 13
+  src/lib/desk.ts:28  number: 0 becomes 1
+  src/lib/desk.ts:31  word: "search" becomes "Plan"
+  src/lib/desk.ts:31  word: "search" becomes "Build"
+  src/lib/desk.ts:31  word: "search" becomes "Test"
+  src/lib/desk.ts:31  word: "search" becomes "form"
+  src/lib/desk.ts:31  word: "search" becomes "status"
+  src/lib/desk.ts:33  word: "Build" becomes "Plan"
+  src/lib/desk.ts:33  word: "Build" becomes "Test"
+  src/lib/desk.ts:33  word: "Build" becomes "form"
+  src/lib/desk.ts:33  word: "Build" becomes "search"
+  src/lib/desk.ts:33  word: "Build" becomes "status"
+  src/lib/desk.ts:34  number: 1 becomes 0
+  src/lib/desk.ts:35  number: 18 becomes 19
+  src/lib/desk.ts:36  number: 2 becomes 3
+  src/lib/desk.ts:39  word: "status" becomes "Plan"
+  src/lib/desk.ts:39  word: "status" becomes "Build"
+  src/lib/desk.ts:39  word: "status" becomes "Test"
+  src/lib/desk.ts:39  word: "status" becomes "form"
+  src/lib/desk.ts:39  word: "status" becomes "search"
+  src/lib/desk.ts:41  word: "Test" becomes "Plan"
+  src/lib/desk.ts:41  word: "Test" becomes "Build"
+  src/lib/desk.ts:41  word: "Test" becomes "form"
+  src/lib/desk.ts:41  word: "Test" becomes "search"
+  src/lib/desk.ts:41  word: "Test" becomes "status"
+  src/lib/desk.ts:42  number: 1 becomes 0
+  src/lib/desk.ts:43  number: 9 becomes 10
+  src/lib/desk.ts:44  number: 0 becomes 1
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/lib/desk.ts:7  word: "Plan" becomes "Build"
+  survived  src/lib/desk.ts:7  word: "Plan" becomes "Test"
+  survived  src/lib/desk.ts:7  word: "Plan" becomes "form"
+  survived  src/lib/desk.ts:7  word: "Plan" becomes "search"
+  survived  src/lib/desk.ts:7  word: "Plan" becomes "status"
+  survived  src/lib/desk.ts:7  word: "Build" becomes "Plan"
+  survived  src/lib/desk.ts:7  word: "Build" becomes "Test"
+  survived  src/lib/desk.ts:7  word: "Build" becomes "form"
+  survived  src/lib/desk.ts:7  word: "Build" becomes "search"
+  survived  src/lib/desk.ts:7  word: "Build" becomes "status"
+  survived  src/lib/desk.ts:7  word: "Test" becomes "Plan"
+  survived  src/lib/desk.ts:7  word: "Test" becomes "Build"
+  survived  src/lib/desk.ts:7  word: "Test" becomes "form"
+  survived  src/lib/desk.ts:7  word: "Test" becomes "search"
+  survived  src/lib/desk.ts:7  word: "Test" becomes "status"
+  survived  src/lib/desk.ts:23  word: "form" becomes "Plan"
+  survived  src/lib/desk.ts:23  word: "form" becomes "Build"
+  survived  src/lib/desk.ts:23  word: "form" becomes "Test"
+  survived  src/lib/desk.ts:23  word: "form" becomes "search"
+  survived  src/lib/desk.ts:23  word: "form" becomes "status"
+  survived  src/lib/desk.ts:25  word: "Build" becomes "Plan"
+  survived  src/lib/desk.ts:25  word: "Build" becomes "Test"
+  survived  src/lib/desk.ts:25  word: "Build" becomes "form"
+  survived  src/lib/desk.ts:25  word: "Build" becomes "search"
+  survived  src/lib/desk.ts:25  word: "Build" becomes "status"
+  survived  src/lib/desk.ts:26  number: 1 becomes 0
+  survived  src/lib/desk.ts:27  number: 12 becomes 13
+  survived  src/lib/desk.ts:28  number: 0 becomes 1
+  survived  src/lib/desk.ts:31  word: "search" becomes "Plan"
+  survived  src/lib/desk.ts:31  word: "search" becomes "Build"
+  survived  src/lib/desk.ts:31  word: "search" becomes "Test"
+  survived  src/lib/desk.ts:31  word: "search" becomes "form"
+  survived  src/lib/desk.ts:31  word: "search" becomes "status"
+  survived  src/lib/desk.ts:33  word: "Build" becomes "Plan"
+  survived  src/lib/desk.ts:33  word: "Build" becomes "Test"
+  survived  src/lib/desk.ts:33  word: "Build" becomes "form"
+  survived  src/lib/desk.ts:33  word: "Build" becomes "search"
+  survived  src/lib/desk.ts:33  word: "Build" becomes "status"
+  survived  src/lib/desk.ts:34  number: 1 becomes 0
+  survived  src/lib/desk.ts:35  number: 18 becomes 19
+  survived  src/lib/desk.ts:36  number: 2 becomes 3
+  survived  src/lib/desk.ts:39  word: "status" becomes "Plan"
+  survived  src/lib/desk.ts:39  word: "status" becomes "Build"
+  survived  src/lib/desk.ts:39  word: "status" becomes "Test"
+  survived  src/lib/desk.ts:39  word: "status" becomes "form"
+  survived  src/lib/desk.ts:39  word: "status" becomes "search"
+  survived  src/lib/desk.ts:41  word: "Test" becomes "Plan"
+  survived  src/lib/desk.ts:41  word: "Test" becomes "Build"
+  survived  src/lib/desk.ts:41  word: "Test" becomes "form"
+  survived  src/lib/desk.ts:41  word: "Test" becomes "search"
+  survived  src/lib/desk.ts:41  word: "Test" becomes "status"
+  survived  src/lib/desk.ts:42  number: 1 becomes 0
+  survived  src/lib/desk.ts:43  number: 9 becomes 10
+  survived  src/lib/desk.ts:44  number: 0 becomes 1
+  killed    src/lib/desk.ts:50  number: 0 becomes 1. exit 1
+  killed    src/lib/desk.ts:50  compare: === becomes !==. exit 1
+  killed    src/lib/desk.ts:50  number: 0 becomes 1. exit 1
+  killed    src/lib/desk.ts:54  condition: !canApprove(desk) becomes true. exit 1
+  killed    src/lib/desk.ts:54  condition: !canApprove(desk) becomes false. exit 1
+  killed    src/lib/desk.ts:62  condition: !sheet becomes true. exit 1
+  killed    src/lib/desk.ts:62  condition: !sheet becomes false. exit 1
+  killed    src/lib/desk.ts:63  arithmetic: + becomes -. exit 1
+  killed    src/lib/desk.ts:63  number: 1 becomes 0. exit 1
+  killed    src/lib/desk.ts:63  number: 0 becomes 1. exit 1

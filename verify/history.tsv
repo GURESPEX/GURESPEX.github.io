@@ -1,0 +1,73 @@
+ts	id	event	commit	hash	note	result
+2026-12-31T12:44:43Z	desk-state	add	bde2c2e	8c2b3ab3db5f3885	A desk holds the same sheets at all times, each one either waiting once or approved once	unchecked
+2026-12-31T12:44:46Z	desk-liveness	add	bde2c2e	8c2b3ab3db5f3885	From every state the desk can be cleared, when the visitor keeps deciding about the first sheet	unchecked
+2026-12-31T12:44:47Z	desk-state	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.6 s	holds
+2026-12-31T12:44:48Z	desk-liveness	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.5 s	holds
+2026-12-31T12:45:13Z	desk-state	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-state.txt	killed 10 of 64
+2026-12-31T12:45:13Z	desk-liveness	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-liveness.txt	killed 10 of 64
+2026-12-31T12:46:20Z	desk-transitions	add	bde2c2e	8c2b3ab3db5f3885	approve moves exactly the first sheet to the approved ones, sendBack moves it to the end one revision higher with its tests fixed	unchecked
+2026-12-31T12:46:21Z	desk-preconditions	add	bde2c2e	8c2b3ab3db5f3885	approve runs only when the first sheet has no failing tests, and a refused step gives the same desk back	unchecked
+2026-12-31T12:46:23Z	desk-postconditions	add	bde2c2e	8c2b3ab3db5f3885	approve leaves the other sheets alone, and sendBack leaves the approved sheets alone	unchecked
+2026-12-31T12:46:24Z	desk-invariants	add	bde2c2e	8c2b3ab3db5f3885	No approved sheet has failing tests	unchecked
+2026-12-31T12:46:25Z	scroll-place	add	bde2c2e	38046b805d80fb20	The place on the tube never goes back while the page scrolls down, starts at 0 and ends at the last stop	unchecked
+2026-12-31T12:46:26Z	desk-state	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.4 s	holds
+2026-12-31T12:46:26Z	desk-liveness	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.4 s	holds
+2026-12-31T12:46:26Z	desk-transitions	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.5 s	holds
+2026-12-31T12:46:27Z	desk-preconditions	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.6 s	holds
+2026-12-31T12:46:27Z	desk-postconditions	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.6 s	holds
+2026-12-31T12:46:28Z	desk-invariants	run	bde2c2e	8c2b3ab3db5f3885	exit 0, 0.7 s	holds
+2026-12-31T12:46:29Z	scroll-place	run	bde2c2e	38046b805d80fb20	exit 1, 13.1 s	broken
+2026-12-31T12:46:43Z	waived-src-content-ts	waive	bde2c2e		Facts from the résumé, checked by reading	waived
+2026-12-31T12:46:44Z	waived-src-lib-cards-ts	waive	bde2c2e		One flat list made from the content	waived
+2026-12-31T12:46:46Z	waived-src-lib-store-ts	waive	bde2c2e		Glue between the checked rules, the page and the scene, covered by the browser tests	waived
+2026-12-31T12:46:47Z	waived-src-routetree-gen-ts	waive	bde2c2e		Generated or framework set-up, covered by the build and browser tests	waived
+2026-12-31T12:46:48Z	waived-src-router-tsx	waive	bde2c2e		Generated or framework set-up, covered by the build and browser tests	waived
+2026-12-31T12:46:49Z	waived-src-routes-404-tsx	waive	bde2c2e		Generated or framework set-up, covered by the build and browser tests	waived
+2026-12-31T12:46:51Z	waived-src-routes-root-tsx	waive	bde2c2e		Generated or framework set-up, covered by the build and browser tests	waived
+2026-12-31T12:46:52Z	waived-src-routes-index-tsx	waive	bde2c2e		Generated or framework set-up, covered by the build and browser tests	waived
+2026-12-31T12:46:53Z	waived-src-scene-materials-ts	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:46:54Z	waived-src-scene-sheet-ts	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:46:55Z	waived-src-scene-track-ts	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:46:57Z	waived-src-scene-usegrab-ts	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:46:57Z	waived-src-scene-at-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:46:58Z	waived-src-scene-capsule-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:00Z	waived-src-scene-delivery-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:02Z	waived-src-scene-deskscene-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:04Z	waived-src-scene-drawer-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:04Z	waived-src-scene-rig-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:06Z	waived-src-scene-room-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:07Z	waived-src-scene-stage-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:09Z	waived-src-scene-stageloader-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:10Z	waived-src-scene-table-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:11Z	waived-src-scene-models-tsx	waive	bde2c2e		Drawing and movement, checked by pictures and the by-hand browser tests	waived
+2026-12-31T12:47:13Z	waived-src-sections-contact-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:47:14Z	waived-src-sections-desksection-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:47:16Z	waived-src-sections-notfound-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:47:17Z	waived-src-sections-page-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:47:19Z	waived-src-sections-projects-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:47:20Z	waived-src-sections-skills-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:47:21Z	waived-src-sections-topbar-tsx	waive	bde2c2e		Page copy and layout, covered by the browser tests	waived
+2026-12-31T12:49:16Z	desk-transitions	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-transitions.txt	killed 10 of 64
+2026-12-31T12:49:16Z	desk-state	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-state.txt	killed 10 of 64
+2026-12-31T12:49:16Z	desk-invariants	mutate	bde2c2e	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-invariants.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-postconditions	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-postconditions.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-preconditions	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-preconditions.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-state	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-state.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-transitions	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-transitions.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-liveness	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-liveness.txt	killed 10 of 64
+2026-12-31T12:55:31Z	desk-invariants	mutate	1685dd5	8c2b3ab3db5f3885	killed 10, survived 54, invalid 0. 64 planted. Report in verify/mutation/desk-invariants.txt	killed 10 of 64
+2026-12-31T13:02:47Z	scroll-place	mutate	90e0655	38046b805d80fb20	killed 55 (2 by a timeout), survived 16, invalid 0. 71 planted. Report in verify/mutation/scroll-place.txt	killed 55 of 71
+2026-12-31T13:06:59Z	desk-state	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:06:59Z	desk-liveness	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:06:59Z	desk-transitions	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:06:59Z	desk-preconditions	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T13:06:59Z	desk-postconditions	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:07:00Z	desk-invariants	run	90e0655	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T13:07:00Z	scroll-place	run	90e0655	38046b805d80fb20	exit 0, 1.9 s	holds
+2026-12-31T15:18:04Z	desk-state	run	a317073	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T15:18:04Z	desk-liveness	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T15:18:04Z	desk-transitions	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T15:18:04Z	desk-preconditions	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T15:18:04Z	desk-postconditions	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T15:18:05Z	desk-invariants	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
+2026-12-31T15:18:05Z	scroll-place	run	a317073	38046b805d80fb20	exit 0, 2 s	holds
