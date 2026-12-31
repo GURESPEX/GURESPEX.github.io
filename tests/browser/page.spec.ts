@@ -43,6 +43,7 @@ test('without WebGL the page works and keeps the still picture', async ({ page }
   await page.waitForTimeout(2500)
   await expect(page.locator('.still')).toBeVisible()
   await expect(page.locator('.scene canvas')).toHaveCount(0)
+  await expect(page.locator('.button-job')).toBeHidden()
   expect(errors).toEqual([])
 })
 
@@ -70,7 +71,9 @@ test('a job given to the agents ships only after a review', async ({ page }) => 
   await page.getByRole('button', { name: 'Give the agents a job' }).click()
   await expect(status.locator('.agent dd')).not.toHaveText('0')
   await expect(status.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
-  await expect(page.getByTestId('shipped')).not.toHaveText('0', { timeout: 20_000 })
+  await expect(page.getByTestId('shipped')).toHaveText('0')
+  await expect(page.getByTestId('shipped')).toHaveText('1', { timeout: 20_000 })
+  await expect(status.locator('.human dd')).toHaveText('0')
 })
 
 test('a click on the floor drops a job there', async ({ page }) => {
@@ -141,6 +144,10 @@ test.describe('with reduced motion', () => {
     await page.waitForTimeout(1500)
     expect(first.equals(await picture())).toBe(true)
     await page.getByText('Give the agents a job').dispatchEvent('click')
+    await expect(page.locator('.human dd')).toHaveText('1')
+    // The review keeps its full time, so it can be seen.
+    await page.waitForTimeout(1500)
+    await expect(page.getByTestId('shipped')).toHaveText('0')
     await expect(page.getByTestId('shipped')).toHaveText('1', { timeout: 15_000 })
   })
 })
@@ -170,6 +177,7 @@ test('every control can be reached with the keyboard, and the first one skips to
   page,
 }) => {
   await page.goto('/')
+  await sceneReady(page)
   await page.keyboard.press('Tab')
   await expect(page.locator('.skip')).toBeFocused()
   await expect(page.locator('.skip')).toBeInViewport()
@@ -247,7 +255,10 @@ test('links, the PDF, the share picture and the 404 page are all there', async (
   expect((await request.get(new URL(share!).pathname)).headers()['content-type']).toBe('image/png')
   await expect(page).toHaveTitle(`${person.name}, ${person.role}`)
 
+  const errors: Array<string> = []
+  page.on('pageerror', (error) => errors.push(error.message))
   const lost = await page.goto('/no-such-page')
   expect(lost!.status()).toBe(404)
   await expect(page.getByRole('link', { name: 'Open the CV' })).toBeVisible()
+  expect(errors).toEqual([])
 })

@@ -190,8 +190,8 @@ def main():
     bevel(96, 144, 32, 32, STEEL, (128, 131, 146), STEEL_LO)
     bevel(128, 144, 64, 16, ORANGE, (255, 140, 90), (180, 58, 14))
     text(132, 147, "REVIEW", INK, 2)
-    bevel(128, 160, 64, 16, COBALT, COBALT_HI, (22, 30, 120))
-    text(144, 163, "SHIP", (240, 240, 244), 2)
+    bevel(128, 160, 64, 16, ORANGE, (255, 140, 90), (180, 58, 14))
+    text(144, 163, "SHIP", INK, 2)
     for i in range(8):
         bevel(192, 64 + i * 8, 64, 8, (181, 181, 189), PLASTIC_HI, (132, 132, 148))
     rect(192, 128, 32, 32, (52, 54, 66))
@@ -199,6 +199,12 @@ def main():
         rect(192, y, 32, 2, (78, 81, 96))
     bevel(224, 128, 32, 32, (214, 214, 219), PLASTIC_HI, PLASTIC_LO)
     rect(224, 150, 32, 4, ORANGE)
+
+    # A glint on each lens, so the glasses still read when the head tips into its own shade.
+    for x in (16, 43):
+        rect(x + 2, 43, 4, 1, (156, 164, 197))
+        rect(x, 44, 4, 1, (156, 164, 197))
+        rect(x, 45, 2, 1, (107, 115, 148))
 
     # 15-bit color, five bits a channel, as the console stored it.
     def quantize(image):

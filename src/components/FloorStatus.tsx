@@ -6,11 +6,7 @@ export function FloorStatus() {
   const { agents, review, shipped, full, paused } = useFloor()
   return (
     <div className="floor" data-solid>
-      <button
-        type="button"
-        className="button button-job"
-        onClick={() => floor.drop(Math.random() * 5 - 2.5, 2.4 + Math.random() * 1.8)}
-      >
+      <button type="button" className="button button-job" onClick={() => floor.give()}>
         <Icon name="box" />
         Give the agents a job
       </button>

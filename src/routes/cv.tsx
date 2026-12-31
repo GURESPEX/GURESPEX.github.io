@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { education, focus, jobs, person, projects, site, skills } from '../data/cv'
+import { PDF } from '../sections/Hero'
 
 const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '')
 
@@ -10,6 +11,12 @@ export const Route = createFileRoute('/cv')({
   }),
   component: () => (
     <main className="paper">
+      <p className="paper-nav">
+        <a href="/">Back to the site</a>
+        <a href={PDF} download>
+          Download the PDF
+        </a>
+      </p>
       <header>
         <h1 translate="no">{person.name}</h1>
         <p className="paper-role">
@@ -29,7 +36,7 @@ export const Route = createFileRoute('/cv')({
       <ul>
         {focus.map((item) => (
           <li key={item.name}>
-            <b>{item.name}.</b> {item.proof}
+            <b>{item.printed ?? item.name}.</b> {item.proof}
           </li>
         ))}
       </ul>

@@ -31,7 +31,7 @@ const SPEED = 1.5
 export const onFloor = (x: number, z: number) =>
   x >= FLOOR.minX && x <= FLOOR.maxX && z >= FLOOR.minZ && z <= FLOOR.maxZ
 
-const isOpen = (job: Job) => job.stage !== 'shipped'
+export const isOpen = (job: Job) => job.stage !== 'shipped'
 
 export function createWorld(homes: Array<[number, number]>): World {
   return {

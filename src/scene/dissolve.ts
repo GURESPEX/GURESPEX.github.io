@@ -23,7 +23,7 @@ export function createDissolve(source: HTMLCanvasElement) {
   }
 
   return {
-    start(picture: HTMLCanvasElement) {
+    start(picture: HTMLCanvasElement, stepMs = STEP_MS) {
       window.clearInterval(timer)
       cover.width = picture.width
       cover.height = picture.height
@@ -40,7 +40,7 @@ export function createDissolve(source: HTMLCanvasElement) {
           window.clearInterval(timer)
           cover.remove()
         }
-      }, STEP_MS)
+      }, stepMs)
     },
     remove() {
       window.clearInterval(timer)

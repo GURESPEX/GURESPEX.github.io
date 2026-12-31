@@ -13,8 +13,8 @@ export function Method() {
       <div className="plate" data-solid>
         <h2>Agents carry. I sign off.</h2>
         <p className="intro">
-          The floor above runs the way I work. Drop a job and an agent brings it to the counter.
-          Nothing ships until I have read it.
+          This floor runs the way I work. An agent brings each job to the counter. Nothing ships
+          until I have read it.
         </p>
         <ol className="steps">
           {method.map((step) => (

@@ -18,8 +18,9 @@ import {
   Vector3,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { floor, useFloor } from '../world/store'
+import { HANDOVER } from '../world/jobs'
 import type { Stage as JobStage } from '../world/jobs'
+import { BELT_SECONDS, floor, REVIEW_SECONDS, useFloor } from '../world/store'
 import { createDissolve } from './dissolve'
 import { createMaterial, createShadow, resolution } from './material'
 import { POSES, SHOTS } from './shots'
@@ -28,10 +29,24 @@ import { readLayout, readScroll, view } from './view'
 
 const FRAME = 1 / 30
 const COUNTER = { x: 0, y: 0.925, z: 0.62 }
-/** Jobs are read beside the figure, not in front of it. */
-const READING_X = 0.46
+/** Where a job is read: beside the figure, within reach. */
+const READING = { x: 0.44, z: 0.52 }
 const GATE_X = 4.9
-const BELT_SECONDS = 3.4
+
+// The review, by the second. A job is lifted onto the counter, the camera cuts in, he reads,
+// nods twice, stamps it, and it leaves. Head angles are held poses, as on the console.
+const CUT_IN = 0.45
+const STAMP = 2.9
+const HEAD: Array<[from: number, pitch: number]> = [
+  [0, 0.5],
+  [1.4, -0.14],
+  [1.65, 0.56],
+  [1.95, -0.14],
+  [2.2, 0.56],
+  [2.55, 0.3],
+  [STAMP + 0.12, -0.08],
+]
+const headAt = (seconds: number) => HEAD.findLast(([from]) => from <= seconds)![1]
 
 const RACKS: Array<[number, number, number]> = [
   ...[-5.4, -4.6, -3.8, -3.0, -2.2, 1.2, 2.0, 2.8, 5.2, 6.0].map((x): [number, number, number] => [
@@ -121,7 +136,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const mast = put(take('mast'), x, 0, z)
       if (x < 1) aside.add(mast)
     }
-    put(take('counter'), COUNTER.x, 0, COUNTER.z)
+    const counter = put(take('counter'), COUNTER.x, 0, COUNTER.z)
     put(take('belt'), 2.6, 0, COUNTER.z)
     put(take('belt'), 6.6, 0, COUNTER.z)
     put(take('desk'), -4.4, 0, 1, Math.PI / 2)
@@ -160,6 +175,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     return {
       root,
       aside,
+      counter,
       shutter,
       figure,
       units,
@@ -178,6 +194,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     time: 0,
     idle: 0,
     after: 9,
+    since: 0,
+    look: 0.5,
+    hello: 0,
     attend: 0,
     yaw: 0,
     pitch: 0,
@@ -201,7 +220,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       if (now - last < FRAME * 1000 - 4) return
       last = now
       if (paused) return
-      if (!still || floor.world.jobs.some((job) => job.stage !== 'shipped')) invalidate()
+      if (!still || floor.busy) invalidate()
     }
     handle = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(handle)
@@ -263,31 +282,34 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     m.time += dt
     resolution.set(gl.domElement.width, gl.domElement.height)
 
-    // With motion off the agents still do the job, in one jump instead of a walk.
-    floor.tick(still ? 0.8 : dt)
+    // With motion off the agents still do the job, in jumps instead of a walk. The review keeps its time.
+    floor.tick(still && !floor.review ? 0.8 : dt)
     const { world } = floor
     const open = world.jobs.some((job) => job.stage !== 'shipped')
     // A visitor who only watches gets a job to watch. After their own first job, no others come.
     m.idle = open || view.shot !== 'method' ? 0 : m.idle + dt
     if (!still && !floor.visited && m.idle > 6) {
       m.idle = 0
-      floor.drop(MathUtils.randFloat(-2.6, 2.6), MathUtils.randFloat(2.2, 4.2), false)
+      floor.give(false)
     }
 
     // The camera moves in while a job is read, and stays to see it leave.
-    const review = floor.review
-    m.after = review > 0 ? 0 : m.after + dt
-    const name = view.shot === 'method' && !still && m.after < 1.1 ? 'review' : view.shot
+    const read = floor.review * REVIEW_SECONDS
+    m.after = read > CUT_IN ? 0 : m.after + dt
+    const close = read > CUT_IN || (m.shot === 'review' && !still && m.after < 1)
+    const name = view.shot === 'method' && close ? 'review' : view.shot
     const cut = m.shot !== name
+    m.since = cut ? 0 : m.since + dt
     if (cut) {
       if (m.shot && !still && !paused) {
         gl.render(scene, camera)
-        m.dissolve?.start(gl.domElement)
+        m.dissolve?.start(gl.domElement, name === 'review' || m.shot === 'review' ? 8 : undefined)
       }
       m.shot = name
     }
     const shot: Shot = SHOTS[name]
-    parts.aside.visible = name !== 'hero'
+    // Nothing dark behind his head in the close shot.
+    parts.aside.visible = name !== 'hero' && name !== 'review'
 
     // Camera: fixed, with a slow drift that follows the scroll.
     const lens = camera as PerspectiveCamera
@@ -302,7 +324,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       lift = 0.5 - band.middle
     }
     if (portrait && name === 'hero') fit(0.8, view.band)
-    if (name === 'review') fit(1.75, view.floor)
+    if (name === 'review') fit(1.12, view.floor)
+    // On tall screens the words stand where the counter is, and its ends would stick out.
+    parts.counter.visible = !(portrait && name === 'hero')
     if (name === 'method') lift = 0.5 - view.floor.middle
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
     lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
@@ -323,7 +347,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const pose = POSES[shot.pose]
     figure.position.set(...pose.at)
     figure.rotation.y = pose.turn
-    const reading = shot.pose === 'counter' && review > 0
+    const reading = shot.pose === 'counter' && read > 0
     m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
     const breath = still ? 0 : Math.sin(m.time * 1.7)
 
@@ -346,12 +370,13 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     const pitch = MathUtils.clamp(-aimY - rise * 0.8, -0.45, 0.2)
     m.yaw = cut || still ? yaw : damp(m.yaw, yaw, 7, dt)
     m.pitch = cut || still ? pitch : damp(m.pitch, pitch, 7, dt)
-    // Two nods: the head comes up from the job and goes down again, twice, and then it ships.
-    const nodding = MathUtils.clamp((review - 0.5) / 0.44, 0, 1)
-    const nod = -0.5 * (0.5 - 0.5 * Math.cos(nodding * Math.PI * 4))
+    m.look = cut || still ? headAt(read) : damp(m.look, headAt(read), 24, dt)
+    // One nod for the visitor who gets as far as Contact.
+    const hello = name === 'contact' && !still && m.since > 0.7 && m.since < 1 ? 0.4 : 0
+    m.hello = damp(m.hello, hello, 18, dt)
     head.rotation.set(
-      MathUtils.lerp(m.pitch, 0.5, m.attend) + nod * m.attend,
-      m.yaw * 0.72 + m.attend * 0.42,
+      MathUtils.lerp(m.pitch, m.look, m.attend) + m.hello,
+      m.yaw * 0.72 + m.attend * 0.62,
       0,
     )
     torso.rotation.set(m.attend * 0.06 + breath * 0.006, m.yaw * 0.28, 0)
@@ -365,14 +390,21 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     } else if (shot.pose === 'greet') {
       armL.rotation.set(0.04, 0, 0.06)
       foreL.rotation.set(-0.15, 0, 0)
-      armR.rotation.set(-0.5, 0, -0.55)
-      foreR.rotation.set(-2.1, 0, still ? 0.1 : 0.1 + Math.sin(m.time * 4) * 0.16)
+      armR.rotation.set(0.04, 0, -0.06)
+      foreR.rotation.set(-0.15, 0, 0)
     } else {
-      // Both hands on the counter while reading, one beside the crate.
-      armL.rotation.set(-0.14 - m.attend * 0.42, 0, 0.07 + m.attend * 0.22)
-      foreL.rotation.set(-0.5 - m.attend * 0.45, 0, 0)
-      armR.rotation.set(-0.12 - m.attend * 0.3, 0, -0.07)
-      foreR.rotation.set(-0.3 - m.attend * 0.6, 0, 0)
+      // One hand rests on the counter. The other goes up, and comes down on the crate.
+      const up = reading && !still ? MathUtils.smoothstep(read, STAMP - 0.4, STAMP - 0.12) : 0
+      const down = reading ? MathUtils.smoothstep(read, STAMP - 0.1, STAMP) : 0
+      const lift = up - down
+      armL.rotation.set(
+        -0.14 - m.attend * (0.5 + lift * 0.75 + down * 0.5),
+        0,
+        0.07 + m.attend * 0.3,
+      )
+      foreL.rotation.set(-0.5 - m.attend * (0.5 + lift * -0.35 - down * 0.85), 0, 0)
+      armR.rotation.set(-0.12 - m.attend * 0.12, 0, -0.07)
+      foreR.rotation.set(-0.3 - m.attend * 0.45, 0, 0)
     }
 
     // The agents.
@@ -417,26 +449,32 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       crate.visible = Boolean(job)
       if (!job) return
       let { x, z } = job
-      if (job.stage === 'review' || job.stage === 'shipped') {
-        x = READING_X
-        z = COUNTER.z
+      let y = place[job.stage]
+      if (job.stage === 'review') {
+        // From the agent's hands up onto the counter, in view of the wide camera.
+        const up = still ? 1 : MathUtils.clamp(read / 0.35, 0, 1)
+        x = MathUtils.lerp(HANDOVER.x, READING.x, up)
+        y = MathUtils.lerp(place.carried, COUNTER.y, up) + Math.sin(up * Math.PI) * 0.3
+        z = MathUtils.lerp(HANDOVER.z, READING.z, up)
       }
       if (job.stage === 'shipped') {
         const gone = (m.leaving.get(job.id) ?? 0) + (still ? BELT_SECONDS : dt)
         m.leaving.set(job.id, gone)
         const along = Math.max(0, gone - 0.35) / BELT_SECONDS
-        x = READING_X + along * (GATE_X - READING_X + 0.4)
+        x = READING.x + along * (GATE_X - READING.x + 0.4)
+        z = MathUtils.lerp(READING.z, COUNTER.z, Math.min(along * 5, 1))
         gate = along > 0.55 && along < 1 ? 1 : 0
         crate.visible = along < 1
       }
       const carrier = world.units.findIndex((unit) => unit.job === job.id)
       const lift =
         job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.position.y : 0
-      crate.position.set(x, place[job.stage] + lift, z)
+      crate.position.set(x, y + lift, z)
       crate.rotation.y =
         job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.rotation.y : 0
-      blue.visible = job.stage !== 'shipped'
-      done.visible = job.stage === 'shipped'
+      const stamped = job.stage === 'shipped' || (job.stage === 'review' && read >= STAMP)
+      blue.visible = !stamped
+      done.visible = stamped
       crate.children[2]!.visible = job.stage === 'waiting' || job.stage === 'claimed'
     })
     parts.shutter.scale.y = still ? 1 : damp(parts.shutter.scale.y, gate ? 0.35 : 1, 7, dt)

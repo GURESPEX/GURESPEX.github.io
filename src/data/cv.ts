@@ -42,7 +42,14 @@ export const method: Array<Step> = [
   { name: 'Ship', who: 'me', icon: 'truck', text: 'It goes out only after I approve it.' },
 ]
 
-type Focus = { name: string; icon: IconName; text: string; proof: string }
+type Focus = {
+  name: string
+  /** The name on paper, where the sentence below it is left out. */
+  printed?: string
+  icon: IconName
+  text: string
+  proof: string
+}
 
 export const focus: Array<Focus> = [
   {
@@ -54,6 +61,7 @@ export const focus: Array<Focus> = [
   },
   {
     name: 'Forward deployed engineering',
+    printed: 'Growing toward forward deployed engineering',
     icon: 'map-pin',
     text: 'The direction I am growing in: sit close to the people with the problem, and turn what they need into software that runs.',
     proof:

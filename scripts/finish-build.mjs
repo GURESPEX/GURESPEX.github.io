@@ -1,12 +1,18 @@
 // After `vp build`: puts the 404 page where GitHub Pages looks for it, and prints /cv to a PDF.
-import { copyFile, rm } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { serve } from './serve.mjs'
 
 const out = (path) => fileURLToPath(new URL(`../dist/client/${path}`, import.meta.url))
 
-await copyFile(out('404/index.html'), out('404.html'))
+// It is served for any address, which the router would not match to the page it was built as.
+// One text and one link need no script, so it ships without any.
+const lost = await readFile(out('404/index.html'), 'utf8')
+await writeFile(
+  out('404.html'),
+  lost.replace(/<script\b[^>]*>.*?<\/script>|<link rel="modulepreload"[^>]*>/gs, ''),
+)
 await rm(out('404'), { recursive: true })
 
 const server = await serve(0)

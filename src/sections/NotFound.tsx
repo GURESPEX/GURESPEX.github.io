@@ -8,8 +8,8 @@ export function NotFound() {
         <Still />
       </div>
       <div className="plate">
-        <h1>This page does not exist.</h1>
-        <p>The CV of {person.name} is one page, and it is at the front door.</p>
+        <h1>Page not found</h1>
+        <p>The CV of {person.name} is on the home page.</p>
         <a className="button button-main" href="/">
           Open the CV
         </a>

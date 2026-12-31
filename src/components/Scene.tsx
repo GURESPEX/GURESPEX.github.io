@@ -52,6 +52,11 @@ export function Scene() {
     return () => clearTimeout(id)
   }, [])
 
+  // The controls of the floor only show while there is a floor.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-live', ready)
+  }, [ready])
+
   return (
     <div className="scene" data-ready={ready || undefined} aria-hidden="true">
       <Still />

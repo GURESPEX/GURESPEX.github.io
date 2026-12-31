@@ -47,3 +47,13 @@ ts	id	event	commit	hash	note	result
 2026-12-31T19:46:23Z	review-takes-its-time	run	f142385	fe1710e9b1708461	exit 0, 6.7 s	holds
 2026-12-31T20:08:05Z	review-takes-its-time	run	b1fe3e9	7cfa21c09a8512dc	exit 0, 2.4 s	holds
 2026-12-31T20:08:07Z	review-takes-its-time	sync	b1fe3e9	7cfa21c09a8512dc	Review is 2.8 s now and drop() also notes whether a visitor asked. The rule is the same and the test covers both.	holds
+2026-12-31T21:02:28Z	shipped-at-the-door	add	ed7449b	ce0ca6049ee6458f	The page counts an approved job as in review until it has ridden the belt through the door, and as shipped after that	unchecked
+2026-12-31T21:02:28Z	shipped-at-the-door	run	ed7449b	ce0ca6049ee6458f	exit 0, 3.3 s	holds
+2026-12-31T21:02:32Z	review-takes-its-time	run	ed7449b	ce0ca6049ee6458f	exit 0, 3.4 s	holds
+2026-12-31T21:02:36Z	floor-review-gate	run	ed7449b	4791f27c97dc6cf0	exit 0, 3.2 s	holds
+2026-12-31T21:02:40Z	floor-jobs-finish	run	ed7449b	4791f27c97dc6cf0	exit 0, 3.8 s	holds
+2026-12-31T21:02:44Z	agents-carry	run	ed7449b	4791f27c97dc6cf0	exit 0, 1.9 s	holds
+2026-12-31T21:02:47Z	review-takes-its-time	sync	ed7449b	ce0ca6049ee6458f	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds
+2026-12-31T21:02:47Z	floor-review-gate	sync	ed7449b	4791f27c97dc6cf0	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds
+2026-12-31T21:02:48Z	floor-jobs-finish	sync	ed7449b	4791f27c97dc6cf0	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds
+2026-12-31T21:02:48Z	agents-carry	sync	ed7449b	4791f27c97dc6cf0	store.ts gained the belt timers, a free spot picker and busy; jobs.ts only exports isOpen. The promise and its check still read the same.	holds

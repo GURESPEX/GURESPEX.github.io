@@ -1,8 +1,19 @@
 import { useSyncExternalStore } from 'react'
-import { addJob, approve, count, createWorld, FLOOR, step } from './jobs'
+import { addJob, approve, count, createWorld, FLOOR, isOpen, step } from './jobs'
 
 /** Seconds the reviewer takes to read a job before it may ship. */
-export const REVIEW_SECONDS = 2.8
+export const REVIEW_SECONDS = 3.4
+/** Seconds an approved job rides the belt. It counts as shipped when it is through the door. */
+export const BELT_SECONDS = 2.6
+/** Places the button puts a job, apart from each other and in view on a phone. */
+const SPOTS: Array<[number, number]> = [
+  [-0.7, 2.3],
+  [0.5, 2.4],
+  [2.6, 2.5],
+  [-2.3, 3.0],
+  [-0.4, 3.4],
+  [0.9, 3.6],
+]
 
 let world = createWorld([
   [-1.5, 2.4],
@@ -10,13 +21,22 @@ let world = createWorld([
   [-3.1, 3.6],
 ])
 let reviewing = 0
+/** Seconds left on the belt for each approved job. */
+let belt: Array<number> = []
 let paused = false
 let visited = false
 let snapshot = { ...count(world), full: false, paused }
+
+/** What the page says: a job on the belt is out of review only when it is out of the door. */
+function told() {
+  const { agents, review, shipped } = count(world)
+  return { agents, review: review + belt.length, shipped: shipped - belt.length }
+}
+
 const listeners = new Set<() => void>()
 
 function publish(full = false) {
-  const next = { ...count(world), full, paused }
+  const next = { ...told(), full, paused }
   if (
     next.agents === snapshot.agents &&
     next.review === snapshot.review &&
@@ -35,7 +55,11 @@ export const floor = {
   },
   /** 0 when the counter is empty, then up to 1 while a job is read. */
   get review() {
-    return snapshot.review ? Math.min(reviewing / REVIEW_SECONDS, 1) : 0
+    return count(world).review ? Math.min(reviewing / REVIEW_SECONDS, 1) : 0
+  },
+  /** True while anything is on its way, the belt included. */
+  get busy() {
+    return belt.length > 0 || world.jobs.some(isOpen)
   },
   /** True once the visitor has given a job. From then on every job on the floor is theirs. */
   get visited() {
@@ -53,6 +77,14 @@ export const floor = {
     publish(world === before)
     return world !== before
   },
+  /** Drops a job in a free place. */
+  give(byVisitor = true) {
+    const free = SPOTS.filter(([x, z]) =>
+      world.jobs.every((job) => !isOpen(job) || Math.hypot(job.x - x, job.z - z) > 0.8),
+    )
+    const [x, z] = (free.length ? free : SPOTS)[Math.floor(Math.random() * (free.length || 6))]!
+    return this.drop(x, z, byVisitor)
+  },
   pause(value: boolean) {
     paused = value
     publish()
@@ -60,10 +92,12 @@ export const floor = {
   tick(seconds: number) {
     if (paused) return
     world = step(world, seconds)
+    belt = belt.map((left) => left - seconds).filter((left) => left > 0)
     if (count(world).review) {
       reviewing += seconds
       if (reviewing >= REVIEW_SECONDS) {
         world = approve(world)
+        belt.push(BELT_SECONDS)
         reviewing = 0
       }
     }

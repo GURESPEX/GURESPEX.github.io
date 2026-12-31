@@ -1,0 +1,40 @@
+Seeded defect in src/world/store.ts: the page counts a job as shipped on approval, while it is still on the belt
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.2 C:/Personal Drive/My Files/Programming/AI/GURESPEX.github.io
+
+ ❯ tests/unit/store.test.ts (4 tests | 1 failed) 50ms
+   × tells the page a job is shipped only when it is through the door 28ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+FAIL  tests/unit/store.test.ts > tells the page a job is shipped only when it is through the door
+AssertionError: expected { agents: +0, review: +0, …(3) } to match object { review: 1, shipped: 9 }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "review": 1,
+-   "shipped": 9,
++   "review": 0,
++   "shipped": 10,
+  }
+
+ ❯ tests/unit/store.test.ts:66:18
+     64|   while (floor.world.shipped === before && ticks++ < 3000) floor.tick(…
+     65|   // Approved, and riding the belt.
+     66|   expect(told()).toMatchObject({ review: 1, shipped: before })
+       |                  ^
+     67|   wait(BELT_SECONDS - 0.2)
+     68|   expect(told()).toMatchObject({ review: 1, shipped: before })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  04:02:26
+   Duration  542ms (import 41%, transform 38%, tests 18%, worker 3%)
+
