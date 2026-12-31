@@ -9,7 +9,9 @@ export function Projects() {
     <section id="projects" className="stop" data-stop="projects" aria-labelledby="projects-title">
       <div className="text">
         <h2 id="projects-title">Six things I made</h2>
-        <p>Pick one, or turn the table.</p>
+        <p>
+          Pick one<span className="by-hand">, or turn the table</span>.
+        </p>
         <div className="projects" data-solid>
           {projects.map((item, i) => (
             <details key={item.id} open={i === project}>

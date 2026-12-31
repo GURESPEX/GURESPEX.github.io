@@ -9,7 +9,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 3,
   retries: process.env.CI ? 1 : 0,
   // The CI machine draws the scene without a graphics card.
-  timeout: process.env.CI ? 120_000 : 45_000,
+  timeout: process.env.CI ? 180_000 : 45_000,
   expect: { timeout: process.env.CI ? 30_000 : 10_000 },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {

@@ -11,7 +11,9 @@ export function Skills() {
       <div className="text">
         <h2 id="skills-title">What I work with</h2>
         <label className="flick" data-solid>
-          <span>Flick through the drawer</span>
+          <span>
+            Flick through<span className="by-hand"> the drawer</span>
+          </span>
           <input
             type="range"
             min={0}

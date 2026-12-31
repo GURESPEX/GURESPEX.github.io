@@ -79,7 +79,13 @@ h2 {
 }
 
 h1 {
-  font-size: clamp(2.4rem, 5.1vw, 5.25rem);
+  font-size: clamp(2rem, 1.4rem + 4.1vw, 2.4rem);
+}
+
+@media (min-width: 860px) {
+  h1 {
+    font-size: clamp(2.4rem, 5.1vw, 5.25rem);
+  }
 }
 
 h1 span {
@@ -152,6 +158,16 @@ main {
 .grabbing * {
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Without the scene the words stand alone: no hints about objects and no room kept for them. */
+.page[data-plain] .by-hand {
+  display: none;
+}
+
+.page[data-plain] .stop {
+  min-height: 0;
+  justify-content: flex-start;
 }
 
 /* Bar */
@@ -553,12 +569,39 @@ main {
     padding: 50svh 0 0;
   }
 
+  .page[data-plain] .stop {
+    padding: 0;
+  }
+
+  .page[data-plain] .hero {
+    padding-top: var(--bar);
+  }
+
   .text,
   .hero .text {
     width: 100%;
     padding: 24px var(--edge) 40px;
     background: var(--fog);
     box-shadow: none;
+  }
+}
+
+/* A short phone gives the words a little more, so the first button is on the first screen. */
+@media (max-width: 859px) and (max-height: 700px) and (orientation: portrait) {
+  .stop,
+  .stop.trail {
+    padding-top: 43vh;
+    padding-top: 43svh;
+  }
+}
+
+@media (scripting: none) {
+  .by-hand {
+    display: none;
+  }
+
+  .stop.stop {
+    padding-top: calc(var(--bar) + 24px);
   }
 }
 

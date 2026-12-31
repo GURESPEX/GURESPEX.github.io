@@ -292,10 +292,10 @@ export function Room() {
         />
       ))}
       <mesh material={glassInside} renderOrder={2}>
-        <tubeGeometry args={[path, 900, TUBE, 32]} />
+        <tubeGeometry args={[path, 450, TUBE, 24]} />
       </mesh>
       <mesh material={glass} renderOrder={4}>
-        <tubeGeometry args={[path, 900, TUBE, 32]} />
+        <tubeGeometry args={[path, 450, TUBE, 24]} />
       </mesh>
       <Collars />
       {[1, 2, 3, 4].map((stop) => (

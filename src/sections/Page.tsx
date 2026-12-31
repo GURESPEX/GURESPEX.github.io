@@ -11,6 +11,7 @@ import { TopBar } from "./TopBar";
 export function Page() {
   const dark = useStore((s) => s.dark);
   const ready = useStore((s) => s.sceneReady);
+  const plain = useStore((s) => s.plain);
   useEffect(followScroll, []);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export function Page() {
   }, [dark]);
 
   return (
-    <div className="page" data-scene={ready || undefined}>
+    <div className="page" data-scene={ready || undefined} data-plain={plain || undefined}>
       <a className="skip" href="#experience">
         Skip to experience
       </a>

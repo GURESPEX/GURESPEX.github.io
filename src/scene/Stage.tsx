@@ -12,7 +12,7 @@ import { FOV, Rig, travel } from "./Rig";
 import { Room } from "./Room";
 
 /** One key light with shadows that follows the camera down, and soft panels for the reflections. */
-function Lights() {
+function Lights({ shadows }: { shadows: boolean }) {
   const key = useRef<THREE.DirectionalLight>(null!);
   const fill = useRef<THREE.HemisphereLight>(null!);
   const scene = useThree((s) => s.scene);
@@ -43,7 +43,7 @@ function Lights() {
       <directionalLight
         ref={key}
         target={target}
-        castShadow
+        castShadow={shadows}
         shadow-mapSize={[2048, 2048]}
         shadow-radius={7}
         shadow-blurSamples={14}
@@ -104,15 +104,23 @@ function Ready() {
   return null;
 }
 
-export default function Stage({ onLost }: { onLost: () => void }) {
-  const [dpr, setDpr] = useState(() => Math.min(devicePixelRatio, 2));
+export default function Stage({ light, onLost }: { light: boolean; onLost: () => void }) {
+  const [{ dpr, shadows }, setQuality] = useState(() => ({
+    dpr: light ? 0.3 : Math.min(devicePixelRatio, 2),
+    shadows: !light,
+  }));
+  // A slow device first loses sharpness, then the shadows.
+  const easeOff = () =>
+    setQuality((q) =>
+      q.dpr > 1 ? { ...q, dpr: Math.max(1, q.dpr * 0.75) } : { ...q, shadows: false },
+    );
   return (
     <Canvas
       shadows="variance"
       dpr={dpr}
       camera={{ fov: FOV, near: 0.5, far: 60 }}
       gl={{
-        antialias: true,
+        antialias: !light,
         powerPreference: "high-performance",
         toneMapping: THREE.NeutralToneMapping,
       }}
@@ -120,9 +128,9 @@ export default function Stage({ onLost }: { onLost: () => void }) {
       eventPrefix="client"
       onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", onLost)}
     >
-      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d * 0.75))} flipflops={3} />
+      <PerformanceMonitor onDecline={easeOff} flipflops={3} />
       <Rig />
-      <Lights />
+      <Lights shadows={shadows} />
       <Room />
       <Capsule />
       <DeskScene />

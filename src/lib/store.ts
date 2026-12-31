@@ -21,7 +21,11 @@ type State = {
   card: number;
   /** True once the first 3D frame is on screen. */
   sceneReady: boolean;
-  set: (part: Partial<Pick<State, "stop" | "dark" | "project" | "card" | "sceneReady">>) => void;
+  /** This browser gets no scene, only the words. */
+  plain: boolean;
+  set: (
+    part: Partial<Pick<State, "stop" | "dark" | "project" | "card" | "sceneReady" | "plain">>,
+  ) => void;
   approve: () => void;
   sendBack: () => void;
   resetDesk: () => void;
@@ -43,6 +47,7 @@ export const useStore = create<State>()((set, get) => {
     project: 0,
     card: 0,
     sceneReady: false,
+    plain: false,
     set,
     approve: () => act("approved", approve),
     sendBack: () => act("returned", sendBack),

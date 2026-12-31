@@ -39,7 +39,7 @@ The browser tests use the Chrome on your machine. There are no settings and no k
 
 React 19, TanStack Start (prerendered to plain files), TypeScript, Vite+ and React Three Fiber. Everything in the scene is geometry made in code. There are no downloaded models or images.
 
-The words are HTML and come first. The 3D code loads after them, and the page keeps working when the browser has no WebGL or no JavaScript. With reduced motion the camera jumps between the stops and nothing moves by itself.
+The words are HTML and come first. The 3D code loads after them, and the page keeps working when the browser has no WebGL or no JavaScript. A computer without a graphics card gets the words alone. Add `?light` to the address to see the scene there anyway, without shadows and less sharp. The tests on GitHub use that. With reduced motion the camera jumps between the stops and nothing moves by itself.
 
 ## Release it
 

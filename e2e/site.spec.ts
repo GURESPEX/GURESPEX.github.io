@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { jobs, nav, person, projects, skills, stops, type Stop } from "../src/content";
 
+// The CI machine has no graphics card, so there the scene has to be asked for.
+const withScene = process.env.CI ? "/?light" : "/";
 const scene = (page: Page) => page.locator(".page[data-scene]");
 
 /** Collects the errors the page reports about itself. */
@@ -27,18 +29,24 @@ type Area = { x: [number, number]; y: [number, number] };
 /** Finds an object of the scene by the cursor it gives the mouse. Shares of the window. */
 async function findByCursor(page: Page, cursor: string, area: Area) {
   const { width, height } = page.viewportSize()!;
+  const spots: [x: number, y: number][] = [];
+  for (let y = area.y[0] * height; y < area.y[1] * height; y += 28)
+    for (let x = area.x[0] * width; x < area.x[1] * width; x += 28) spots.push([x, y]);
+  // From the middle outwards: the object is most likely there.
+  const middle = [((area.x[0] + area.x[1]) / 2) * width, ((area.y[0] + area.y[1]) / 2) * height];
+  const away = ([x, y]: [number, number]) => Math.hypot(x - middle[0], y - middle[1]);
+  spots.sort((a, b) => away(a) - away(b));
   await expect(async () => {
-    for (let y = area.y[0] * height; y < area.y[1] * height; y += 28)
-      for (let x = area.x[0] * width; x < area.x[1] * width; x += 28) {
-        await page.mouse.move(x, y);
-        const shown = await page.evaluate(
-          () =>
-            new Promise<string>((done) =>
-              requestAnimationFrame(() => done(document.documentElement.style.cursor)),
-            ),
-        );
-        if (shown === cursor) return;
-      }
+    for (const [x, y] of spots) {
+      await page.mouse.move(x, y);
+      const shown = await page.evaluate(
+        () =>
+          new Promise<string>((done) =>
+            requestAnimationFrame(() => done(document.documentElement.style.cursor)),
+          ),
+      );
+      if (shown === cursor) return;
+    }
     throw new Error(`nothing here shows the cursor ${cursor}`);
   }).toPass();
 }
@@ -75,19 +83,26 @@ test.describe("the words", () => {
     await context.close();
   });
 
-  test("stay when the browser cannot draw 3D", async ({ page }) => {
-    const errors = listen(page);
-    await page.addInitScript(() => {
-      HTMLCanvasElement.prototype.getContext = () => null;
+  for (const [name, card] of [
+    ["the browser cannot draw 3D", null],
+    ["the computer has no graphics card", "ANGLE (Google, Vulkan (SwiftShader Device))"],
+  ] as const) {
+    test(`stay when ${name}`, async ({ page }) => {
+      const errors = listen(page);
+      await page.addInitScript((card) => {
+        if (card) WebGL2RenderingContext.prototype.getParameter = () => card;
+        else HTMLCanvasElement.prototype.getContext = () => null;
+      }, card);
+      await page.goto("/");
+      await page.waitForTimeout(1500);
+      await expect(page.locator("canvas")).toHaveCount(0);
+      await expect(page.getByText("turn the table")).toBeHidden();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.getByRole("button", { name: "Approve" }).click();
+      await expect(page.getByRole("status")).toHaveText("Approved: Validate the sign-in form.");
+      expect(errors).toEqual([]);
     });
-    await page.goto("/");
-    await page.waitForTimeout(1500);
-    await expect(page.locator("canvas")).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "Approve" }).click();
-    await expect(page.getByRole("status")).toHaveText("Approved: Validate the sign-in form.");
-    expect(errors).toEqual([]);
-  });
+  }
 
   test("hold no phone number", () => {
     const text = readFileSync("dist/client/index.html", "utf8");
@@ -118,7 +133,7 @@ test("the approval desk never approves a sheet with failing tests", async ({ pag
 test.describe("the scene", () => {
   test("follows the scroll down and back up", async ({ page, isMobile }) => {
     const errors = listen(page);
-    await page.goto("/");
+    await page.goto(withScene);
     await expect(scene(page)).toBeVisible();
     const current = page.locator('.rail a[aria-current="location"]');
     for (const { stop, label } of nav) {
@@ -137,7 +152,7 @@ test.describe("the scene", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await page.goto(withScene);
     await expect(scene(page)).toBeVisible();
     const seen = new Set<string>();
     for (const stop of stops) {
@@ -158,7 +173,7 @@ test.describe("the scene", () => {
 test.describe("by hand", () => {
   test.skip(({ isMobile }) => isMobile, "needs a mouse");
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto(withScene);
     await expect(scene(page)).toBeVisible();
   });
 
