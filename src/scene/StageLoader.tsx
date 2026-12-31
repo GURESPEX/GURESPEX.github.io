@@ -56,10 +56,13 @@ function goPlain() {
 }
 
 const TRIES = 3;
+/** Seconds a visible page waits for the first picture. */
+const PATIENCE = 15;
 
 /** Loads the 3D code once the text is on screen. */
 export function StageLoader() {
   const plain = useStore((s) => s.plain);
+  const ready = useStore((s) => s.sceneReady);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
     if (!canDraw()) return goPlain();
@@ -70,6 +73,15 @@ export function StageLoader() {
       if (id) cancelIdleCallback(id);
     };
   }, []);
+
+  useEffect(() => {
+    if (!turn || ready || plain || wantsLight()) return;
+    let seconds = 0;
+    const id = setInterval(() => {
+      if (!document.hidden && ++seconds === PATIENCE) goPlain();
+    }, 1000);
+    return () => clearInterval(id);
+  }, [turn, ready, plain]);
 
   // Phones take the graphics memory from a page in the background, so draw again on return.
   const lost = useCallback(() => {

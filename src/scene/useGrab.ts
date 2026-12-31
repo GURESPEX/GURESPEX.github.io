@@ -3,8 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 /** True when the pointer is on page content that lies over the scene. */
 export const overPage = (e: ThreeEvent<PointerEvent | MouseEvent>) =>
-  (e.nativeEvent.target as Element).closest("a, button, summary, input, header, [data-solid]") !==
-  null;
+  (e.nativeEvent.target as Element).closest("header, .text") !== null;
 
 type Handlers = {
   start?: (e: ThreeEvent<PointerEvent>) => void;

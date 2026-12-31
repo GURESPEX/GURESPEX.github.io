@@ -143,6 +143,8 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
     marked: false,
     aside: ASIDE.right,
     held: false,
+    /** Seconds the hand has been on the stamp. */
+    hold: 0,
     press: 0,
     refusedAt: -9999,
   });
@@ -183,6 +185,7 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
     {
       start: () => {
         run.current.held = true;
+        run.current.hold = 0;
       },
       end: (_moved, cancelled) => {
         const r = run.current;
@@ -208,6 +211,7 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
     const dt = Math.min(delta, 0.2) * (useStore.getState().hurry ? 5 : 1);
     const r = run.current;
     r.t += dt;
+    r.hold += dt;
 
     // The press: the arm swings over the box, then the stamp goes down. It stays while it is held.
     const blocked = r.phase === "idle" && !!r.shown?.failing;
@@ -232,7 +236,11 @@ export function DeskScene({ shadows }: { shadows: boolean }) {
       refusing && !calm ? Math.sin(sinceRefused / 14) * 0.03 * (1 - sinceRefused / 700) : 0;
     arm.current.rotation.y = r.aside * (1 - swung) + shake;
     stamp.current.position.y = TOP + 0.03 + LIFT * (1 - span(r.press, 0.5, 1));
-    if (r.held && r.phase === "idle" && (calm || r.press > (blocked ? REFUSE - 0.03 : 0.985))) {
+    if (
+      r.held &&
+      r.phase === "idle" &&
+      (calm ? r.hold > 0.5 : r.press > (blocked ? REFUSE - 0.03 : 0.985))
+    ) {
       if (blocked) r.held = false;
       useStore.getState().approve();
     }

@@ -97,6 +97,10 @@ h1 {
     font-size: 0.9375rem;
     white-space: nowrap;
   }
+
+  .mail.mail a {
+    font-size: 1rem;
+  }
 }
 
 h1 span {
@@ -174,10 +178,35 @@ main {
   -webkit-user-select: none;
 }
 
-/* Without the scene the words stand alone: no hints about objects and no room kept for them. */
-.page[data-plain] .by-hand {
+/* No hints about objects before they are there. */
+.page:not([data-scene]) .by-hand {
   display: none;
 }
+
+/* A capsule goes to and fro where the scene will be, until it is there. */
+.page:not([data-scene], [data-plain]) .hero::before {
+  content: "";
+  position: absolute;
+  top: 50svh;
+  left: 75%;
+  width: 52px;
+  height: 14px;
+  margin-left: -26px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--accent) 32%, var(--panel) 32% 68%, var(--accent) 68%);
+  animation: wait 1s 0.5s var(--ease) infinite alternate both;
+}
+
+@keyframes wait {
+  from {
+    transform: translateX(-48px);
+  }
+  to {
+    transform: translateX(48px);
+  }
+}
+
+/* Without the scene the words stand alone and no room is kept for objects. */
 
 .page[data-plain] .stop {
   min-height: 0;
@@ -602,6 +631,11 @@ main {
     padding: 50svh 0 0;
   }
 
+  .page .hero.hero::before {
+    top: 25svh;
+    left: 50%;
+  }
+
   .page[data-plain] .stop {
     padding: 0;
   }
@@ -652,7 +686,7 @@ main {
 }
 
 @media (scripting: none) {
-  .by-hand {
+  .page .hero::before {
     display: none;
   }
 
@@ -670,5 +704,6 @@ main {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    animation: none !important;
   }
 }

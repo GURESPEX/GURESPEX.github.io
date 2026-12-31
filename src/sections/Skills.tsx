@@ -10,7 +10,7 @@ export function Skills() {
     <section id="skills" className="stop trail" data-stop="skills" aria-labelledby="skills-title">
       <div className="text">
         <h2 id="skills-title">What I work with</h2>
-        <label className="flick" data-solid>
+        <label className="flick">
           <span>
             Flick through<span className="by-hand">: drag the cards, or use this slider</span>
           </span>
