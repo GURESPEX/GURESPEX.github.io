@@ -114,8 +114,7 @@ a {
   border-radius: 4px;
 }
 
-.hidden,
-.skip:not(:focus) {
+.hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -131,6 +130,10 @@ a {
   left: 12px;
   padding: 12px 16px;
   background: var(--panel);
+}
+
+.skip:not(:focus) {
+  translate: 0 -80px;
 }
 
 /* The scene lies behind the page and never catches the scroll. */
@@ -491,7 +494,7 @@ main {
 
 .mail a {
   display: inline-block;
-  padding: 8px 0;
+  padding: 10px 0;
   font-size: clamp(1.1rem, 2vw, 1.625rem);
   font-weight: 560;
   overflow-wrap: anywhere;
