@@ -5,6 +5,8 @@ import { addJob, approve, count, createWorld, FLOOR, isOpen, step } from './jobs
 export const REVIEW_SECONDS = 3.4
 /** Seconds an approved job rides the belt. It counts as shipped when it is through the door. */
 export const BELT_SECONDS = 2.6
+/** After a job goes on the belt, the next one waits this long, until the door is shut again. */
+export const NEXT_AFTER = 3.6
 /** Places the button puts a job, apart from each other and in view on a phone. */
 const SPOTS: Array<[number, number]> = [
   [-0.7, 2.3],
@@ -23,6 +25,8 @@ let world = createWorld([
 let reviewing = 0
 /** Seconds left on the belt for each approved job. */
 let belt: Array<number> = []
+/** Seconds until the counter takes the next job. */
+let wait = 0
 let paused = false
 let visited = false
 let snapshot = { ...count(world), full: false, paused }
@@ -93,13 +97,15 @@ export const floor = {
   },
   tick(seconds: number) {
     if (paused) return
-    world = step(world, seconds)
+    wait = Math.max(0, wait - seconds)
+    world = step(world, seconds, wait === 0)
     belt = belt.map((left) => left - seconds).filter((left) => left > 0)
     if (count(world).review) {
       reviewing += seconds
       if (reviewing >= REVIEW_SECONDS) {
         world = approve(world)
         belt.push(BELT_SECONDS)
+        wait = NEXT_AFTER
         reviewing = 0
       }
     }

@@ -250,3 +250,6 @@ export const education = {
     'Spoken Language Processing',
   ],
 }
+
+/** An address as it is written on paper. */
+export const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '')

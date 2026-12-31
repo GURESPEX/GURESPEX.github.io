@@ -1,8 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { education, focus, jobs, person, projects, site, skills } from '../data/cv'
+import { bare, education, focus, jobs, person, projects, site, skills } from '../data/cv'
 import { PDF } from '../sections/Hero'
-
-const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '')
 
 // The printed CV. scripts/finish-build.mjs turns this page into the PDF.
 export const Route = createFileRoute('/cv')({

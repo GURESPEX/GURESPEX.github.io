@@ -1,7 +1,7 @@
 import { expect, it } from 'vite-plus/test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { BELT_SECONDS, floor, REVIEW_SECONDS, useFloor } from '../../src/world/store'
+import { BELT_SECONDS, floor, NEXT_AFTER, REVIEW_SECONDS, useFloor } from '../../src/world/store'
 
 const wait = (seconds: number) => {
   for (let i = 0; i < Math.round(seconds * 30); i++) floor.tick(1 / 30)
@@ -70,4 +70,22 @@ it('tells the page a job is shipped only when it is through the door', () => {
   wait(0.4)
   expect(told()).toMatchObject({ review: 0, shipped: before + 1 })
   expect(floor.busy).toBe(false)
+})
+
+it('puts the next job on the counter only after the door is shut again', () => {
+  wait(120)
+  const before = floor.world.shipped
+  for (const x of [-1, 0, 1]) floor.drop(x, 3)
+  let since = Infinity
+  let last = before
+  for (let i = 0; i < 60 * 30 && floor.world.shipped < before + 3; i++) {
+    floor.tick(1 / 30)
+    since += 1 / 30
+    if (floor.world.shipped > last) {
+      last = floor.world.shipped
+      since = 0
+    }
+    if (floor.review > 0 && last > before) expect(since).toBeGreaterThan(NEXT_AFTER - 0.1)
+  }
+  expect(floor.world.shipped).toBe(before + 3)
 })

@@ -41,6 +41,8 @@ const STAMP = 2.9
 // After it: a moment on the orange crate, then the door until the shutter is down again.
 const HOLD = 0.85
 const DOOR_UNTIL = 3.5
+/** A new job is shown on the floor this long before the camera goes back to the counter. */
+const SHOW = 1.2
 const HEAD: Array<[from: number, pitch: number]> = [
   [0, 0.5],
   [1.4, -0.14],
@@ -221,6 +223,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     time: 0,
     idle: 0,
     after: 9,
+    show: 0,
+    nextId: 1,
     since: 0,
     look: 0.5,
     hello: 0,
@@ -277,7 +281,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const ray = new Raycaster()
       ray.setFromCamera(pointer, camera)
       const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3())
-      if (hit) floor.drop(hit.x, hit.z)
+      // In a close shot the floor under the pointer is not the floor the job lands on.
+      if (memory.current.shot !== 'method') floor.give()
+      else if (hit) floor.drop(hit.x, hit.z)
       if (still || paused) invalidate()
     }
     const onResize = () => {
@@ -323,12 +329,19 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       floor.give(false)
     }
 
+    m.show = Math.max(0, m.show - dt)
+    if (world.nextId !== m.nextId) {
+      m.nextId = world.nextId
+      m.show = SHOW
+    }
+
     // The camera moves in while a job is read, and stays to see it leave.
     const read = floor.review * REVIEW_SECONDS
     m.after = read > CUT_IN ? 0 : m.after + dt
-    const close = read > CUT_IN || (m.shot === 'review' && m.after < HOLD)
+    const close = read > CUT_IN || m.after < HOLD
     const out = m.after < DOOR_UNTIL
-    const name = view.shot !== 'method' ? view.shot : close ? 'review' : out ? 'door' : 'method'
+    const inside = close ? 'review' : out ? 'door' : 'method'
+    const name = view.shot !== 'method' ? view.shot : m.show > 0 ? 'method' : inside
     const cut = m.shot !== name
     m.since = cut ? 0 : m.since + dt
     if (cut) {

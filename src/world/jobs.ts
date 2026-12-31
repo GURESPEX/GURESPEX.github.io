@@ -63,8 +63,8 @@ function walk(unit: Unit, x: number, z: number, distance: number): [Unit, boolea
   ]
 }
 
-/** Moves the agents on by `seconds`. It never ships anything. */
-export function step(world: World, seconds: number): World {
+/** Moves the agents on by `seconds`. It never ships anything. With `clear` false the counter takes no job. */
+export function step(world: World, seconds: number, clear = true): World {
   if (!(seconds > 0)) return world
   const jobs = new Map(world.jobs.map((job) => [job.id, job]))
   const units = world.units.map((unit) => ({ ...unit }))
@@ -98,7 +98,7 @@ export function step(world: World, seconds: number): World {
 
     const [next, there] = walk(unit, HANDOVER.x, HANDOVER.z, seconds * SPEED)
     // One job on the counter at a time. The next unit waits its turn.
-    const counterFree = ![...jobs.values()].some((other) => other.stage === 'review')
+    const counterFree = clear && ![...jobs.values()].some((other) => other.stage === 'review')
     if (there && counterFree) {
       jobs.set(job.id, { ...job, stage: 'review', x: next.x, z: next.z })
       return { ...next, job: null }

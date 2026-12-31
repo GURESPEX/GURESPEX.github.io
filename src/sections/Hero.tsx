@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon'
-import { education, person } from '../data/cv'
+import { bare, education, person } from '../data/cv'
 
 export const PDF = '/Natthanan-Thongchomphu-CV.pdf'
 
@@ -13,6 +13,9 @@ export function Hero() {
         </h1>
         <p className="role">{person.role}</p>
         <p className="job">{person.job}</p>
+        <p className="on-paper">
+          {person.email} | {bare(person.linkedin)} | {bare(person.github)}
+        </p>
         <p className="lead">{person.summary}</p>
         <div className="actions">
           <a className="button button-main" href={`mailto:${person.email}`}>
