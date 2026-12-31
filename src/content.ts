@@ -18,6 +18,8 @@ export type Job = {
   company: string;
   role: string;
   points: string[];
+  /** A shorter role for the paper in the capsule. */
+  label?: string;
 };
 
 export const jobs: Job[] = [
@@ -35,6 +37,7 @@ export const jobs: Job[] = [
     when: "June to October 2024",
     mark: "2024",
     company: "College of Computing, Khon Kaen University",
+    label: "Teaching Assistant",
     role: "Teaching Assistant, Database Architecture Analysis and Design",
     points: [
       "Evaluated students' database designs and gave feedback on correctness and best practice.",
@@ -46,6 +49,7 @@ export const jobs: Job[] = [
     when: "November 2024 to March 2025",
     mark: "2025",
     company: "Techcons Biz",
+    label: "Full Stack Developer, co-op",
     role: "Full Stack Developer, co-operative education",
     points: [
       "Contributed to Wolf Approve R3, an online document approval system.",

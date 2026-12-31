@@ -12,7 +12,7 @@ export function Skills() {
         <h2 id="skills-title">What I work with</h2>
         <label className="flick" data-solid>
           <span>
-            Flick through<span className="by-hand"> the drawer</span>
+            Flick through<span className="by-hand">: drag the cards, or use this slider</span>
           </span>
           <input
             type="range"

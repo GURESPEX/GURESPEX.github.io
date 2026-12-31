@@ -1,9 +1,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import * as THREE from "three";
 import { stops, type Stop } from "../content";
 import { between } from "../lib/journey";
-import { journey, lightRoom, wantsLessMotion } from "../lib/store";
+import { journey, lightRoom, useLessMotion } from "../lib/store";
 import { focus } from "./track";
 
 type View = {
@@ -23,7 +23,7 @@ type View = {
 
 const views: Record<Stop, View> = {
   intake: { turn: -14, rise: 4, dist: 7.2, fit: 3, side: 1, up: 0.35, tall: 3, mid: 0.3 },
-  "job-0": { turn: 16, rise: 6, dist: 11, fit: 4.6, side: 1, up: 0, tall: 3.4 },
+  "job-0": { turn: 16, rise: 6, dist: 11, fit: 4.6, side: 1, up: 0, tall: 3.9, mid: -0.65 },
   "job-1": { turn: -18, rise: -5, dist: 11, fit: 4.8, side: -1, up: 0, tall: 3.4 },
   "job-2": { turn: 20, rise: 5, dist: 10, fit: 4, side: 1, up: 0, tall: 3.4 },
   "job-3": { turn: -16, rise: 8, dist: 10.5, fit: 4.6, side: -1, up: 0, tall: 3.4 },
@@ -57,7 +57,7 @@ const keys = {
 
 /** Moves the camera with the scroll and leans it a little toward the pointer. */
 export function Rig() {
-  const calm = useMemo(wantsLessMotion, []);
+  const calm = useLessMotion();
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const lean = useRef({ x: 0, y: 0 });
 
@@ -68,6 +68,10 @@ export function Rig() {
       : THREE.MathUtils.damp(travel.place, journey.place, 7, dt);
     const p = travel.place;
     lightRoom(p);
+    // Says where the camera stands, or nothing while it moves. The browser tests wait for it.
+    const rest = Math.abs(p - journey.place) < 0.002 ? stops[Math.round(p)] : "";
+    const { dataset } = document.documentElement;
+    if (dataset.rest !== rest) dataset.rest = rest;
     const wide = isWide(size.width, size.height);
 
     lean.current.x = calm ? 0 : THREE.MathUtils.damp(lean.current.x, pointer.x, 3, dt);

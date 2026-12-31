@@ -1,8 +1,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { person } from "../content";
-import { useStore, wantsLessMotion } from "../lib/store";
+import { person, stops } from "../content";
+import { useStore, useLessMotion } from "../lib/store";
 import { At, isNear } from "./At";
 import { cobalt, darkSteel, font, ink, steel } from "./materials";
 import { PaperSheet, drawMark } from "./sheet";
@@ -34,7 +34,7 @@ function drawLetter(sheet: PaperSheet, approved: number) {
 
 /** The end of the line: the capsule on its tray, a letter, and a lever that sends it back up. */
 export function Delivery() {
-  const calm = useMemo(wantsLessMotion, []);
+  const calm = useLessMotion();
   const letter = useMemo(() => new PaperSheet(), []);
   const lever = useRef<THREE.Group>(null!);
   const pull = useRef({ held: false, angle: 0, goal: 0 });
@@ -50,11 +50,11 @@ export function Delivery() {
     move: (_dx, _dy, totalX, totalY) => {
       pull.current.goal = THREE.MathUtils.clamp(Math.max(totalX, totalY) * 0.012, 0, 1);
     },
-    end: (moved) => {
+    end: (moved, cancelled) => {
       const p = pull.current;
       p.held = false;
       // A full pull or a plain click sends the capsule home.
-      if (p.goal > 0.7 || moved < 6) {
+      if (!cancelled && (p.goal > 0.7 || moved < 6)) {
         p.angle = 1;
         up();
       }
@@ -62,10 +62,21 @@ export function Delivery() {
     },
   });
 
+  // A finger on the lever pulls it down. Without this the browser scrolls the page instead.
+  const here = useStore((s) => stops[s.stop] === "contact");
+  useEffect(() => {
+    if (!here) return;
+    const keep = (e: TouchEvent) => {
+      if (pull.current.held && e.cancelable) e.preventDefault();
+    };
+    addEventListener("touchstart", keep, { passive: false });
+    return () => removeEventListener("touchstart", keep);
+  }, [here]);
+
   useFrame((_, delta) => {
     if (!isNear("contact")) return;
     const p = pull.current;
-    p.angle = THREE.MathUtils.damp(p.angle, p.goal, p.held ? 20 : 4, Math.min(delta, 0.05));
+    p.angle = THREE.MathUtils.damp(p.angle, p.goal, p.held ? 20 : 4, Math.min(delta, 0.2));
     lever.current.rotation.z = 0.35 - p.angle * 1.15;
   });
 

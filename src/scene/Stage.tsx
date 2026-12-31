@@ -94,12 +94,33 @@ function Lights({ shadows }: { shadows: boolean }) {
   );
 }
 
-/** Tells the page that the first picture is there. */
-function Ready() {
+/** Tells the page that the first picture is there, or that the browser took it away. */
+function Ready({ onLost }: { onLost: () => void }) {
   const frames = useRef(0);
   const { gl, scene, camera } = useThree();
   // Compile every shader now, so no stop stutters when the camera first gets there.
-  useEffect(() => void gl.compileAsync(scene, camera), [gl, scene, camera]);
+  useEffect(() => {
+    void gl.compileAsync(scene, camera);
+    // The same for the drawn pictures, one in each frame.
+    const maps = new Set<THREE.Texture>();
+    scene.traverse((o) => {
+      const { map } = ((o as THREE.Mesh).material ?? {}) as { map?: THREE.Texture | null };
+      if (map) maps.add(map);
+    });
+    const left = [...maps];
+    const next = () => {
+      const map = left.pop();
+      if (!map) return;
+      gl.initTexture(map);
+      id = requestAnimationFrame(next);
+    };
+    let id = requestAnimationFrame(next);
+    return () => cancelAnimationFrame(id);
+  }, [gl, scene, camera]);
+  useEffect(() => {
+    gl.domElement.addEventListener("webglcontextlost", onLost);
+    return () => gl.domElement.removeEventListener("webglcontextlost", onLost);
+  }, [gl, onLost]);
   useFrame(() => {
     if (++frames.current === 3) useStore.getState().set({ sceneReady: true });
   });
@@ -129,18 +150,17 @@ export default function Stage({ light, onLost }: { light: boolean; onLost: () =>
       }}
       eventSource={document.body}
       eventPrefix="client"
-      onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", onLost)}
     >
       <PerformanceMonitor onDecline={easeOff} flipflops={3} />
       <Rig />
       <Lights shadows={shadows} />
       <Room />
       <Capsule />
-      <DeskScene />
+      <DeskScene shadows={shadows} />
       <Table />
       <Drawer />
       <Delivery />
-      <Ready />
+      <Ready onLost={onLost} />
     </Canvas>
   );
 }

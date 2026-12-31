@@ -1,8 +1,8 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import * as THREE from "three";
 import { projects } from "../content";
-import { useStore, wantsLessMotion } from "../lib/store";
+import { useStore, useLessMotion } from "../lib/store";
 import { At, isNear } from "./At";
 import { cobalt, darkSteel, steel, turned } from "./materials";
 import { models } from "./models";
@@ -31,14 +31,14 @@ function Item({ index }: { index: number }) {
   const Model = models[id];
   const group = useRef<THREE.Group>(null!);
   const live = useRef(index === 0 ? 1 : 0);
-  const calm = useMemo(wantsLessMotion, []);
+  const calm = useLessMotion();
   useFrame((_, delta) => {
     if (!isNear("projects")) return;
     const front = useStore.getState().project === index;
     // With reduced motion the model takes its open pose once and then stays still.
     live.current = calm
       ? Number(front)
-      : THREE.MathUtils.damp(live.current, Number(front), 5, Math.min(delta, 0.05));
+      : THREE.MathUtils.damp(live.current, Number(front), 5, Math.min(delta, 0.2));
     group.current.scale.setScalar(THREE.MathUtils.lerp(0.72, 1.32, live.current));
   });
   const angle = index * STEP;
@@ -61,7 +61,7 @@ function Item({ index }: { index: number }) {
 
 /** A turntable with one object for each project. Drag to turn it, click to pick. */
 export function Table() {
-  const calm = useMemo(wantsLessMotion, []);
+  const calm = useLessMotion();
   const table = useRef<THREE.Group>(null!);
   const turn = useRef({ now: 0, goal: 0, held: false });
 
@@ -73,9 +73,9 @@ export function Table() {
     move: (dx) => {
       turn.current.goal += dx * 0.0075;
     },
-    end: (moved) => {
+    end: (moved, cancelled) => {
       turn.current.held = false;
-      if (moved < 7) return;
+      if (moved < 7 || cancelled) return;
       const n = projects.length;
       const index = ((Math.round(-turn.current.goal / STEP) % n) + n) % n;
       useStore.getState().set({ project: index });
@@ -93,7 +93,7 @@ export function Table() {
     }
     t.now = calm
       ? t.goal
-      : THREE.MathUtils.damp(t.now, t.goal, t.held ? 18 : 5, Math.min(delta, 0.05));
+      : THREE.MathUtils.damp(t.now, t.goal, t.held ? 18 : 5, Math.min(delta, 0.2));
     table.current.rotation.y = t.now;
   });
 

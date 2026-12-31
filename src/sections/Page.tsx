@@ -36,8 +36,10 @@ export function Page() {
               {person.thaiName}
             </p>
             <p className="lead">
-              Full stack developer, now AI-native. I build web systems with React, TypeScript and
-              .NET. AI agents do much of the typing, and I check what they hand me before it ships.
+              Full stack developer, now AI-native. At{" "}
+              <a href={`#job-${jobs.length - 1}`}>{jobs.at(-1)!.company}</a> I build web systems
+              with React, TypeScript and .NET. AI agents do much of the typing, and I check what
+              they hand me before it ships.
             </p>
             <p className="actions">
               <a className="button" href="#contact">
@@ -54,13 +56,14 @@ export function Page() {
           {jobs.map((job, i) => (
             <section
               key={job.when}
+              id={`job-${i}`}
               className={`stop ${i % 2 ? "trail" : ""}`}
               data-stop={`job-${i}`}
-              aria-labelledby={`job-${i}`}
+              aria-labelledby={`job-${i}-title`}
             >
               <div className="text">
                 <p className="when">{job.when}</p>
-                <h2 id={`job-${i}`}>{job.company}</h2>
+                <h2 id={`job-${i}-title`}>{job.company}</h2>
                 <p className="role">{job.role}</p>
                 <ul className="points">
                   {job.points.map((point) => (

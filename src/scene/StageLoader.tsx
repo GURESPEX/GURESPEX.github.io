@@ -1,4 +1,5 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
+import { stops } from "../content";
 import { useStore } from "../lib/store";
 
 const Stage = lazy(async () => {
@@ -30,34 +31,62 @@ function canDraw(): boolean {
 const wantsLight = () => new URLSearchParams(location.search).has("light");
 
 /** The page works without the scene, so a crash in 3D only takes the scene away. */
-class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
+class Guard extends Component<{ onBroken: () => void; children: ReactNode }, { broken: boolean }> {
   override state = { broken: false };
   static getDerivedStateFromError() {
     return { broken: true };
+  }
+  override componentDidCatch() {
+    this.props.onBroken();
   }
   override render() {
     return this.state.broken ? null : this.props.children;
   }
 }
 
+/** Takes the scene away. What the visitor is reading stays on screen. */
+function goPlain() {
+  const { stop, set } = useStore.getState();
+  const words = document.querySelector(`[data-stop="${stops[stop]}"] .text`)!;
+  const top = Math.min(words.getBoundingClientRect().top, 88);
+  set({ plain: true });
+  requestAnimationFrame(() =>
+    scrollBy({ top: words.getBoundingClientRect().top - top, behavior: "instant" }),
+  );
+}
+
+const TRIES = 3;
+
 /** Loads the 3D code once the text is on screen. */
 export function StageLoader() {
-  const [state, setState] = useState<"wait" | "on" | "off">("wait");
-  useEffect(() => useStore.getState().set({ plain: state === "off" }), [state]);
+  const plain = useStore((s) => s.plain);
+  const [turn, setTurn] = useState(0);
   useEffect(() => {
-    if (!canDraw()) return setState("off");
-    const start = () => setState("on");
+    if (!canDraw()) return goPlain();
+    const start = () => setTurn(1);
     const id = "requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 800 }) : 0;
     if (!id) start();
     return () => {
       if (id) cancelIdleCallback(id);
     };
   }, []);
-  const lost = useCallback(() => setState("off"), []);
+
+  // Phones take the graphics memory from a page in the background, so draw again on return.
+  const lost = useCallback(() => {
+    if (turn === TRIES) return goPlain();
+    const again = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", again);
+      setTurn(turn + 1);
+    };
+    document.addEventListener("visibilitychange", again);
+    again();
+  }, [turn]);
+
   return (
     <div className="stage" aria-hidden="true">
-      {state === "on" && (
-        <Guard>
+      {turn > 0 && !plain && (
+        <Guard key={turn} onBroken={goPlain}>
           <Suspense>
             <Stage light={wantsLight()} onLost={lost} />
           </Suspense>

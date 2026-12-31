@@ -2,8 +2,8 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { between } from "../lib/journey";
-import { jobs, person, type Job } from "../content";
-import { wantsLessMotion } from "../lib/store";
+import { jobs, person, stops, type Job } from "../content";
+import { useLessMotion } from "../lib/store";
 import {
   cobalt,
   drawn,
@@ -88,14 +88,21 @@ function Cap({ flip = false }: { flip?: boolean }) {
 const SIDES = 3;
 const LABEL = { width: 1536, height: 576 };
 
-/** The paper inside: who it is from, or the job of the station it stands in. */
-function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job) {
+/**
+ * The paper inside: who it is from, or the job of the station it stands in. Where the capsule lies
+ * on its side the words run along it, so they still read from left to right.
+ */
+function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job, lies = false) {
   g.fillStyle = paperColor;
   g.fillRect(0, 0, w, h);
-  const wide = 350;
+  const wide = lies ? 430 : 350;
+  const x = -wide / 2;
+  const bottom = lies ? 190 : h / 2 - 90;
   for (let side = 0; side < SIDES; side++) {
-    const x = (w / SIDES) * (side + 0.5) - wide / 2;
-    let y = 118;
+    g.save();
+    g.translate((w / SIDES) * (side + 0.5), h / 2);
+    if (lies) g.rotate(-Math.PI / 2);
+    let y = lies ? -110 : 118 - h / 2;
     const write = (text: string, size: number, weight: number, stretched?: boolean) => {
       g.font = font(size, weight, stretched);
       let line = "";
@@ -111,12 +118,13 @@ function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job) {
       y += size * 0.22;
     };
     g.fillStyle = ink;
-    write(job?.company ?? person.name, 46, 650, true);
-    write(job?.role.split(",")[0] ?? person.role, 36, 500);
+    write(job?.company ?? person.name, lies ? 76 : 46, 650, true);
+    write(job ? (job.label ?? job.role) : person.role, lies ? 46 : 36, 500);
     g.fillStyle = "#434c54";
-    if (job) write(job.when, 32, 500);
+    if (job) write(job.when, lies ? 40 : 32, 500);
     g.fillStyle = "#c2c9ce";
-    for (; y < h - 90; y += 42) g.fillRect(x, y, y > h - 140 ? 200 : wide, 9);
+    for (; y < bottom; y += 42) g.fillRect(x, y, y > bottom - 50 ? 200 : wide, 9);
+    g.restore();
   }
 }
 
@@ -133,7 +141,7 @@ export function CapsuleBody({ travels = false }: { travels?: boolean }) {
     at.current = stop;
     const map = roll.map as THREE.CanvasTexture<HTMLCanvasElement>;
     const { width, height } = map.image;
-    address(map.image.getContext("2d")!, width, height, jobs[stop - 1]);
+    address(map.image.getContext("2d")!, width, height, jobs[stop - 1], stops[stop] === "job-0");
     map.needsUpdate = true;
   });
   return (
@@ -157,7 +165,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** Drag sideways to spin it, drag along the tube to pull the page with it. */
 export function Capsule() {
-  const calm = useMemo(wantsLessMotion, []);
+  const calm = useLessMotion();
   const holder = useRef<THREE.Group>(null!);
   const body = useRef<THREE.Group>(null!);
   const spin = useRef({ angle: 1.2, speed: 0, held: false });
@@ -181,7 +189,7 @@ export function Capsule() {
   const view = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ clock, camera }, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.2);
     const u = between(rests, travel.place);
     track.getPointAt(u, holder.current.position);
     holder.current.quaternion.setFromUnitVectors(UP, track.getTangentAt(u, tangent));

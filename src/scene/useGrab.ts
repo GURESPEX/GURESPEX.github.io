@@ -10,7 +10,7 @@ type Handlers = {
   start?: (e: ThreeEvent<PointerEvent>) => void;
   /** Pixels since the last call, and since the start. */
   move?: (dx: number, dy: number, totalX: number, totalY: number) => void;
-  end?: (moved: number) => void;
+  end?: (moved: number, cancelled: boolean) => void;
 };
 
 /** Press, drag and release on an object. A finger that scrolls the page cancels the grab. */
@@ -52,7 +52,8 @@ export function useGrab(handlers: Handlers, cursor = "grab") {
         const end = (ev: PointerEvent) => {
           if (ev.pointerId !== id) return;
           stop.current?.();
-          latest.current.end?.(Math.hypot(last.x - from.x, last.y - from.y));
+          const moved = Math.hypot(last.x - from.x, last.y - from.y);
+          latest.current.end?.(moved, ev.type === "pointercancel");
         };
         stop.current = () => {
           stop.current = null;

@@ -49,7 +49,16 @@ export function DeskSection() {
             <h3>The desk is clear</h3>
           )}
           <p className={`ticket-said ${refused && !tooSoon ? "bad" : ""}`} role="status">
-            {tooSoon ? "Hold the stamp down until it marks the paper." : said}
+            {tooSoon ? (
+              "Hold the stamp down until it marks the paper."
+            ) : event.n ? (
+              said
+            ) : (
+              <>
+                A demonstration. Press Approve
+                <span className="by-hand"> or hold the stamp down</span>.
+              </>
+            )}
           </p>
           <p className="actions">
             {sheet ? (

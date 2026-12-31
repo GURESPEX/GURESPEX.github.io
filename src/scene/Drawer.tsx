@@ -3,7 +3,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { skills } from "../content";
 import { cards } from "../lib/cards";
-import { useStore, wantsLessMotion } from "../lib/store";
+import { useStore, useLessMotion } from "../lib/store";
 import { At, isNear } from "./At";
 import { cobalt, darkSteel, drawn, enamel, font, ink, paper, paperColor, steel } from "./materials";
 import { WALL_Z } from "./track";
@@ -22,12 +22,14 @@ const CELL_H = 236;
 const cardBox = new THREE.BoxGeometry(W, H, 0.014).translate(0, H / 2, 0);
 const tabBox = new THREE.BoxGeometry(0.36, 0.13, 0.014).translate(0, H + 0.06, 0);
 
-/** Drag sideways to flick through the cards, or click one to bring it up. */
+/** Drag left or toward you to flick through the cards, or click one to bring it up. */
 export function Drawer() {
-  const calm = useMemo(wantsLessMotion, []);
+  const calm = useLessMotion();
   const holder = useRef<THREE.Group>(null!);
   const tilt = useRef(cards.map(() => 0));
   const from = useRef(0);
+  /** How far the hand pulls past the first or the last card. */
+  const past = useRef(0);
 
   // All faces share one picture, each card shows its own part of it.
   const { face, faces } = useMemo(() => {
@@ -64,27 +66,33 @@ export function Drawer() {
     };
   }, []);
 
-  const grab = useGrab(
-    {
-      start: () => {
-        from.current = useStore.getState().card;
-      },
-      move: (_dx, _dy, totalX) => {
-        const card = THREE.MathUtils.clamp(
-          Math.round(from.current - totalX / 16),
-          0,
-          cards.length - 1,
-        );
-        if (card !== useStore.getState().card) useStore.getState().set({ card });
-      },
+  const pick = (card: number) => {
+    if (card !== useStore.getState().card) useStore.getState().set({ card });
+  };
+  const grab = useGrab({
+    start: () => {
+      from.current = useStore.getState().card;
     },
-    "ew-resize",
-  );
+    move: (_dx, _dy, totalX, totalY) => {
+      const goal = from.current + (totalY - totalX) / 16;
+      const card = THREE.MathUtils.clamp(Math.round(goal), 0, cards.length - 1);
+      past.current = THREE.MathUtils.clamp(goal - card, -6, 6);
+      pick(card);
+    },
+    end: (_moved, cancelled) => {
+      past.current = 0;
+      // The finger was only scrolling the page.
+      if (cancelled) pick(from.current);
+    },
+  });
 
   useFrame((_, delta) => {
     if (!isNear("skills")) return;
     const now = useStore.getState().card;
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.2);
+    // At either end the cards give a little and spring back.
+    const give = calm || Math.abs(past.current) < 1 ? 0 : past.current * 0.035;
+    holder.current.position.z = THREE.MathUtils.damp(holder.current.position.z, give, 12, dt);
     holder.current.children.forEach((card, i) => {
       // Cards before the picked one lie forward, the ones behind it lean back.
       const goal = i < now ? 1.18 - Math.min(now - i, 8) * 0.012 : i === now ? -0.1 : -0.26;

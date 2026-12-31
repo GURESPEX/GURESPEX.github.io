@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { stops } from "../content";
 import type { Sheet } from "../lib/desk";
-import { useStore, wantsLessMotion } from "../lib/store";
+import { useStore, useLessMotion } from "../lib/store";
 import { At, isNear } from "./At";
 import {
   cobalt,
@@ -118,8 +118,8 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const span = (t: number, from: number, to: number) =>
   ease(THREE.MathUtils.clamp((t - from) / (to - from), 0, 1));
 
-export function DeskScene() {
-  const calm = useMemo(wantsLessMotion, []);
+export function DeskScene({ shadows }: { shadows: boolean }) {
+  const calm = useLessMotion();
   const paper = useMemo(() => new PaperSheet(), []);
   const sheetMesh = useRef<THREE.Mesh>(null!);
   const arm = useRef<THREE.Group>(null!);
@@ -177,16 +177,16 @@ export function DeskScene() {
       if (isNear("desk")) useStore.getState().set({ acting: sheet });
     });
   }, [paper]);
-  useEffect(() => () => useStore.getState().set({ acting: null }), []);
+  useEffect(() => () => useStore.getState().set({ acting: null, hurry: false }), []);
 
   const grab = useGrab(
     {
       start: () => {
         run.current.held = true;
       },
-      end: () => {
+      end: (_moved, cancelled) => {
         const r = run.current;
-        if (r.held && r.phase === "idle") useStore.getState().set({ tooSoon: true });
+        if (!cancelled && r.held && r.phase === "idle") useStore.getState().set({ tooSoon: true });
         r.held = false;
       },
     },
@@ -202,10 +202,10 @@ export function DeskScene() {
     spot.current.intensity = 110 * near;
     spot.current.shadow.autoUpdate = near > 0;
     const free = () => {
-      if (useStore.getState().acting) useStore.getState().set({ acting: null });
+      if (useStore.getState().acting) useStore.getState().set({ acting: null, hurry: false });
     };
     if (!isNear("desk")) return free();
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.2) * (useStore.getState().hurry ? 5 : 1);
     const r = run.current;
     r.t += dt;
 
@@ -299,7 +299,7 @@ export function DeskScene() {
         distance={7}
         penumbra={0.8}
         color="#fff1dc"
-        castShadow
+        castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
         shadow-camera-near={0.5}

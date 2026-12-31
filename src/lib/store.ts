@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { approve, newDesk, sendBack, type Desk, type Sheet } from "./desk";
 import { stops } from "../content";
@@ -25,13 +26,23 @@ type State = {
   plain: boolean;
   /** The sheet the scene is still busy with. The ticket waits for it. */
   acting: Sheet | null;
+  /** Asked for the next sheet while the last one was still on its way. The scene speeds up. */
+  hurry: boolean;
   /** The visitor let go of the stamp too early. */
   tooSoon: boolean;
   set: (
     part: Partial<
       Pick<
         State,
-        "stop" | "dark" | "project" | "card" | "sceneReady" | "plain" | "acting" | "tooSoon"
+        | "stop"
+        | "dark"
+        | "project"
+        | "card"
+        | "sceneReady"
+        | "plain"
+        | "acting"
+        | "hurry"
+        | "tooSoon"
       >
     >,
   ) => void;
@@ -44,7 +55,8 @@ export const useStore = create<State>()((set, get) => {
   const act = (kind: "approved" | "returned", step: (desk: Desk) => Desk) => {
     const { desk, event, acting } = get();
     const sheet = desk.queue[0];
-    if (!sheet || acting) return;
+    if (acting) return set({ hurry: true });
+    if (!sheet) return;
     const next = step(desk);
     set({
       tooSoon: false,
@@ -62,6 +74,7 @@ export const useStore = create<State>()((set, get) => {
     sceneReady: false,
     plain: false,
     acting: null,
+    hurry: false,
     tooSoon: false,
     set,
     approve: () => act("approved", approve),
@@ -73,7 +86,14 @@ export const useStore = create<State>()((set, get) => {
 /** The scroll position as a place on the tube. Read every frame, so it lives outside React. */
 export const journey = { place: 0 };
 
-export const wantsLessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)");
+const onLessMotion = (changed: () => void) => {
+  const query = lessMotion();
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+/** Follows the setting of the system, also while the page is open. */
+export const useLessMotion = () => useSyncExternalStore(onLessMotion, () => lessMotion().matches);
 
 const DESK = stops.indexOf("desk");
 

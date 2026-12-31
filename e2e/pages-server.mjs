@@ -17,8 +17,12 @@ const types = {
 };
 
 createServer((req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
-  let file = join(root, path);
+  let file = root;
+  try {
+    file = join(root, normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)));
+  } catch {
+    file = join(root, "malformed address");
+  }
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
   const found = file.startsWith(root) && existsSync(file);
   if (!found) file = join(root, "404.html");

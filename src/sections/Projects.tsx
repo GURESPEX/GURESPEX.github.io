@@ -25,12 +25,14 @@ export function Projects() {
               </summary>
               <p>{item.what}</p>
               <p>{item.how}</p>
-              {item.link && (
+              {item.link ? (
                 <p>
                   <a href={item.link}>
                     Code on GitHub<span className="hidden">: {item.name}</span>
                   </a>
                 </p>
+              ) : (
+                <p className="note">The code is not public.</p>
               )}
             </details>
           ))}
