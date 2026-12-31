@@ -296,13 +296,16 @@ def unit():
         leg.build("unitLeg" + name, (side * 0.12, 0, 0.26), body)
 
 
-def sign(shape, half, y, low, high, rect):
+def sign(shape, edge, half, y, low, high, rect):
     """A plate cut between its letters: every corner snaps to a whole pixel, and a cut through a letter tears it."""
     left, top, width, height = rect
     for k in range(6):
         a, b = (half * (k / 3 - 1), half * ((k + 1) / 3 - 1))
         strip = (left + width * k / 6, top, width / 6, height)
         shape.quad((a, y, low), (b, y, low), (b, y, high), (a, y, high), strip)
+    # Plain plate beside the first and the last letter, so neither stands on the edge.
+    for a, b in ((-edge, -half), (half, edge)):
+        shape.quad((a, y, low), (b, y, low), (b, y, high), (a, y, high), (left + 2, top + 1.5, 1, 1))
 
 
 def props():
@@ -330,7 +333,7 @@ def props():
     s = Shape()
     s.box((0, 0, 0.44), (1.10, 0.52, 0.88), PANEL, front=PANEL)
     s.box((0, 0, 0.90), (1.18, 0.60, 0.05), DESK)
-    sign(s, 0.52, -0.285, 0.46, 0.78, SIGN_REVIEW)
+    sign(s, 0.54, 0.47, -0.285, 0.46, 0.78, SIGN_REVIEW)
     s.build("counter")
 
     s = Shape()
@@ -343,7 +346,7 @@ def props():
     for x in (-0.95, 0.95):
         s.box((x, 0, 1.15), (0.26, 0.40, 2.30), PANEL)
     s.box((0, 0, 2.48), (2.30, 0.46, 0.42), PANEL)
-    sign(s, 0.80, -0.255, 2.29, 2.67, SIGN_SHIP)
+    sign(s, 0.82, 0.80, -0.255, 2.29, 2.67, SIGN_SHIP)
     s.build("gate")
 
     s = Shape()

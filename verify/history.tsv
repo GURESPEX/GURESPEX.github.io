@@ -81,3 +81,7 @@ ts	id	event	commit	hash	note	result
 2026-12-31T22:47:43Z	shipped-at-the-door	sync	9e0dbcc	5c1c5c1cc3371e2f	The first agent now waits closer to the counter. Nothing else changed.	holds
 2026-12-31T22:47:44Z	agents-carry	run	9e0dbcc	2003d2a52d4baa44	exit 0, 1.5 s	holds
 2026-12-31T22:47:45Z	agents-carry	sync	9e0dbcc	2003d2a52d4baa44	The first agent now waits closer to the counter. Nothing else changed.	holds
+2026-12-31T23:32:11Z	review-takes-its-time	run	eb2af28	c6ea91f7a876b79e	exit 0, 2.2 s	holds
+2026-12-31T23:32:14Z	review-takes-its-time	sync	eb2af28	c6ea91f7a876b79e	Only the places the button drops a job changed. The review time and the counter rules did not.	holds
+2026-12-31T23:35:47Z	shipped-at-the-door	run	eb2af28	c6ea91f7a876b79e	exit 0, 1.5 s	holds
+2026-12-31T23:35:49Z	shipped-at-the-door	sync	eb2af28	c6ea91f7a876b79e	Only the places the button drops a job changed. The belt time and the counts did not.	holds

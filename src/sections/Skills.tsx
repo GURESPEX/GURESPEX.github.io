@@ -18,7 +18,7 @@ export function Skills() {
           ))}
         </dl>
       </div>
-      <div className="plate" data-solid>
+      <div className="plate" data-solid data-shot="agents">
         <h2>Focus</h2>
         <dl className="focus">
           {focus.map((item) => (
@@ -35,7 +35,7 @@ export function Skills() {
           ))}
         </dl>
       </div>
-      <div className="plate" data-solid id="education">
+      <div className="plate" data-solid id="education" data-shot="skills">
         <h2>Education</h2>
         <p className="dates">
           {education.from} to {education.to}

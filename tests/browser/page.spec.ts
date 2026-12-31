@@ -251,8 +251,10 @@ test('a job given during a review is shown on the floor', async ({ page }) => {
 
 test('the front page prints as a few pages of text', async ({ page }) => {
   await page.goto('/')
+  // The caption is on the page only while a job is on its way.
+  await expect(page.locator('.caption')).toBeVisible({ timeout: 20_000 })
   await page.emulateMedia({ media: 'print' })
-  for (const screen of ['.scene', '.bar', '.floor', '.actions >> nth=0'])
+  for (const screen of ['.scene', '.bar', '.floor', '.caption', '.actions >> nth=0'])
     await expect(page.locator(screen)).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
@@ -352,6 +354,47 @@ test('nothing sticks out sideways, from 320 to 1920, and with 200% text @every-e
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height })
       expect(await overflow(), `${width} wide, ${text} text`).toBeLessThanOrEqual(0)
+    }
+  }
+})
+
+test('no label runs into its text, and the name keeps its two lines, with 200% text either', async ({
+  page,
+}) => {
+  await page.goto('/')
+  for (const text of ['100%', '150%', '200%']) {
+    await page.addStyleTag({ content: `html { font-size: ${text} }` })
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [667, 375],
+      [844, 390],
+      [932, 430],
+      [768, 1024],
+      [1024, 768],
+      [1280, 800],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      const wrong = await page.evaluate(() => {
+        const box = (node: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return range.getBoundingClientRect()
+        }
+        const labels = [...document.querySelectorAll('.skills dt, .focus dt')].filter((label) => {
+          const [a, b] = [box(label), box(label.nextElementSibling!)]
+          return a.right > b.left && a.bottom > b.top + 1
+        })
+        const lines = [...document.querySelectorAll('h1 span')].filter(
+          (line) =>
+            line.getBoundingClientRect().height >
+            parseFloat(getComputedStyle(line).lineHeight) * 1.5,
+        )
+        return [...labels, ...lines].map((node) => node.textContent)
+      })
+      expect(wrong, `${width} wide, ${text} text`).toEqual([])
     }
   }
 })
