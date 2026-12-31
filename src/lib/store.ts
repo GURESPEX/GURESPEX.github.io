@@ -128,14 +128,26 @@ export function followScroll(): () => void {
     });
     read();
   };
+  let width = innerWidth;
+  // Turning a phone changes every height. The reader stays with the section on screen.
+  const resize = () => {
+    const { stop } = useStore.getState();
+    measure();
+    if (width !== innerWidth && stop !== useStore.getState().stop) {
+      const section = document.querySelector(`[data-stop="${stops[stop]}"]`)!;
+      scrollBy({ top: section.getBoundingClientRect().top, behavior: "instant" });
+      read();
+    }
+    width = innerWidth;
+  };
   const sizes = new ResizeObserver(measure);
   sizes.observe(document.body);
   addEventListener("scroll", read, { passive: true });
-  addEventListener("resize", measure);
+  addEventListener("resize", resize);
   measure();
   return () => {
     sizes.disconnect();
     removeEventListener("scroll", read);
-    removeEventListener("resize", measure);
+    removeEventListener("resize", resize);
   };
 }

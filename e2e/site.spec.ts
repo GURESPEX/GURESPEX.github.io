@@ -276,7 +276,7 @@ test.describe("by hand", () => {
 
   test("the lever sends the capsule home", async ({ page }) => {
     await arrive(page, "contact");
-    await findByCursor(page, "grab", { x: [0.93, 0.99], y: [0.55, 0.9] });
+    await findByCursor(page, "grab", { x: [0.9, 0.94], y: [0.65, 0.75] });
     const height = page.viewportSize()!.height;
     await page.mouse.down();
     await page.mouse.move(1300, height - 2, { steps: 8 });
@@ -309,14 +309,18 @@ test.describe("by finger", () => {
   }
   const place = (page: Page) => page.evaluate(() => scrollY);
 
-  test("a swipe over the stamp scrolls the page and decides nothing", async ({ page }) => {
-    await arrive(page, "desk");
-    const stamp = await findByCursor(page, "pointer", { x: [0.5, 0.95], y: [0.2, 0.45] });
-    const before = await place(page);
-    await swipe(page, stamp, -200);
-    await expect.poll(() => place(page)).toBeGreaterThan(before + 80);
-    await expect(page.getByRole("status")).toContainText("A demonstration");
-  });
+  for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`a swipe over the stamp scrolls the page and decides nothing (${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await arrive(page, "desk");
+      const stamp = await findByCursor(page, "pointer", { x: [0.5, 0.95], y: [0.2, 0.45] });
+      const before = await place(page);
+      await swipe(page, stamp, -200);
+      await expect.poll(() => place(page)).toBeGreaterThan(before + 80);
+      await expect(page.getByRole("status")).toContainText("A demonstration");
+    });
 
   test("pulling the lever down sends the capsule home", async ({ page }) => {
     await arrive(page, "contact");
@@ -327,6 +331,22 @@ test.describe("by finger", () => {
 });
 
 test.describe("the page", () => {
+  test("stays with the section when the phone turns", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a laptop does not turn");
+    await page.goto(withScene);
+    await expect(scene(page)).toBeVisible();
+    for (const stop of ["job-2", "projects", "skills"] as const) {
+      await arrive(page, stop);
+      for (const size of [
+        { width: 844, height: 390 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(size);
+        await expect(page.locator("html")).toHaveAttribute("data-rest", stop);
+      }
+    }
+  });
+
   test("fits the screen and works by keyboard", async ({ page }) => {
     await page.goto("/");
     const tooWide = () =>

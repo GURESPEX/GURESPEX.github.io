@@ -71,3 +71,10 @@ ts	id	event	commit	hash	note	result
 2026-12-31T15:18:04Z	desk-postconditions	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
 2026-12-31T15:18:05Z	desk-invariants	run	a317073	8c2b3ab3db5f3885	exit 0, 0.1 s	holds
 2026-12-31T15:18:05Z	scroll-place	run	a317073	38046b805d80fb20	exit 0, 2 s	holds
+2026-12-31T16:18:07Z	desk-state	run	2332115	8c2b3ab3db5f3885	exit 0, 0.5 s	holds
+2026-12-31T16:18:07Z	desk-liveness	run	2332115	8c2b3ab3db5f3885	exit 0, 0.4 s	holds
+2026-12-31T16:18:08Z	desk-transitions	run	2332115	8c2b3ab3db5f3885	exit 0, 0.4 s	holds
+2026-12-31T16:18:08Z	desk-preconditions	run	2332115	8c2b3ab3db5f3885	exit 0, 0.3 s	holds
+2026-12-31T16:18:09Z	desk-postconditions	run	2332115	8c2b3ab3db5f3885	exit 0, 0.3 s	holds
+2026-12-31T16:18:09Z	desk-invariants	run	2332115	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
+2026-12-31T16:18:09Z	scroll-place	run	2332115	38046b805d80fb20	exit 0, 3.7 s	holds

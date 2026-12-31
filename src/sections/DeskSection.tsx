@@ -31,7 +31,7 @@ export function DeskSection() {
           <span className="by-hand"> by holding the stamp down</span>, or send it back.
         </p>
 
-        <div className="ticket" data-solid>
+        <div className="ticket">
           {sheet ? (
             <>
               <h3>{sheet.title}</h3>

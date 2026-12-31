@@ -12,7 +12,7 @@ export function Projects() {
         <p>
           Pick one<span className="by-hand">, or turn the table</span>.
         </p>
-        <div className="projects" data-solid>
+        <div className="projects">
           {projects.map((item, i) => (
             <details key={item.id} open={i === project}>
               <summary
