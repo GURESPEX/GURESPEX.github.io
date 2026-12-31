@@ -24,22 +24,22 @@ export const method: Array<Step> = [
     name: 'Brief',
     who: 'me',
     icon: 'clipboard-note',
-    text: 'I turn a business requirement or a Figma file into a clear task.',
+    text: 'A requirement or a Figma file becomes a clear task.',
   },
   { name: 'Draft', who: 'agent', icon: 'robot', text: 'Claude Code writes the first version.' },
   {
     name: 'Test',
     who: 'both',
     icon: 'test-tube',
-    text: 'Tests are written first and run on the front end and the back end.',
+    text: 'Written first, for the front end and the back end.',
   },
   {
     name: 'Review',
     who: 'me',
     icon: 'eye',
-    text: 'I read the change against SOLID and send it back if it falls short.',
+    text: 'I check it against SOLID, or send it back.',
   },
-  { name: 'Ship', who: 'me', icon: 'truck', text: 'It goes out only after I approve it.' },
+  { name: 'Ship', who: 'me', icon: 'truck', text: 'Only after I approve it.' },
 ]
 
 type Focus = {
@@ -250,3 +250,6 @@ export const education = {
     'Spoken Language Processing',
   ],
 }
+
+/** An address as it is written on paper. */
+export const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '')

@@ -12,6 +12,8 @@ export const view = {
   band: { middle: 0.25, height: 0.37 },
   /** The open floor between the plates, in the same shares. It moves with the scroll. */
   floor: { middle: 0.4, height: 0.6 },
+  /** The open gap above the plate of the current section, in the same shares. */
+  gap: { middle: 0.4, height: 0.36 },
 }
 
 /** Measures the band the figure has to fit in, wherever the words end up. */
@@ -43,11 +45,24 @@ function readFloor() {
 /** Points `view` at the section that has crossed the middle of the screen. */
 export function readScroll() {
   readFloor()
+  const tall = window.innerWidth / window.innerHeight < 0.9
   for (const section of document.querySelectorAll<HTMLElement>('[data-shot]')) {
     const box = section.getBoundingClientRect()
-    // The figure steps out for Contact, so it waits until the plate above has gone.
-    const line = window.innerHeight * (section.id === 'contact' ? 0.25 : 0.55)
+    // On tall screens the plates cover the scene, so each gap has its own picture from the start.
+    const gap = tall && section.matches('.side')
+    // On wide ones the figure steps out for Contact, so it waits until the plate above has gone.
+    const line = window.innerHeight * (gap ? 1 : section.id === 'contact' ? 0.25 : 0.55)
     if (box.top > line) break
+    if (gap) {
+      const plate = section.querySelector('.plate')!.getBoundingClientRect().top
+      // The page ends at Contact, so there he keeps to what is open below the header.
+      const bar = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0
+      const top = section.id === 'contact' ? Math.max(box.top, bar) : box.top
+      view.gap = {
+        middle: (top + plate) / 2 / window.innerHeight,
+        height: Math.max(plate - top, 60) / window.innerHeight,
+      }
+    }
     view.shot = section.dataset.shot as ShotName
     view.progress = Math.min(Math.max((line - box.top) / box.height, 0), 1)
   }

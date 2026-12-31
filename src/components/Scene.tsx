@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 const Stage = lazy(() => import('../scene/Stage'))
@@ -39,6 +39,7 @@ export function Still() {
 export function Scene() {
   const [wanted, setWanted] = useState(false)
   const [ready, setReady] = useState(false)
+  const losses = useRef(0)
 
   // Words first: the scene waits until the page has been painted and is quiet.
   useEffect(() => {
@@ -68,6 +69,8 @@ export function Scene() {
               onLost={() => {
                 setReady(false)
                 setWanted(false)
+                // Phones take the graphics card back at times. A few new tries, then the picture stays.
+                if (losses.current++ < 3) setTimeout(() => setWanted(hasWebGL()), 1500)
               }}
             />
           </Suspense>

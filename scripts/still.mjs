@@ -45,7 +45,7 @@ try {
   await Promise.all([
     still('world/still-wide.png', 1440, 900, 3),
     still('world/still-tall.png', 390, 844, 2),
-    still('world/still-short.png', 360, 640, 2),
+    still('world/still-short.png', 360, 640, 1),
     (async () => {
       const page = await open(1200, 630)
       await page.addStyleTag({

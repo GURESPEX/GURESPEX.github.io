@@ -7,6 +7,7 @@ import {
   MathUtils,
   Mesh,
   NearestFilter,
+  NearestMipmapNearestFilter,
   Object3D,
   PerspectiveCamera,
   Plane,
@@ -32,7 +33,9 @@ const FRAME = 1 / 30
 const COUNTER = { x: 0, y: 0.925, z: 0.62 }
 /** Where a job is read: beside the figure, within reach. */
 const READING = { x: 0.44, z: 0.52 }
-const GATE_X = 4.9
+const GATE = { x: 4.9, scale: 1 }
+/** On the first screen the door is closer and smaller, as on a film set: one picture holds the whole line. */
+const GATE_NEAR = { x: 2.5, scale: 0.8 }
 
 // The review, by the second. A job is lifted onto the counter, the camera cuts in, he reads,
 // nods twice, stamps it, and it leaves. Head angles are held poses, as on the console.
@@ -41,6 +44,12 @@ const STAMP = 2.9
 // After it: a moment on the orange crate, then the door until the shutter is down again.
 const HOLD = 0.85
 const DOOR_UNTIL = 3.5
+/** A new job is shown on the floor this long before the camera goes back to the counter. */
+const SHOW = 1.2
+/** Seconds without a job before one comes by itself. */
+const REST = 5
+/** Where the job on the first screen lies: beside the belt, so the agent carries it along the counter. */
+const INTRO: [number, number] = [1.25, 1.7]
 const HEAD: Array<[from: number, pitch: number]> = [
   [0, 0.5],
   [1.4, -0.14],
@@ -79,8 +88,8 @@ function usePixelTexture(url: string, repeat = false): Texture {
   const texture = useLoader(TextureLoader, url)
   return useMemo(() => {
     texture.magFilter = NearestFilter
-    texture.minFilter = NearestFilter
-    texture.generateMipmaps = false
+    // Smaller copies for what is far away: with one size only, the signs lose strokes.
+    texture.minFilter = NearestMipmapNearestFilter
     texture.flipY = false
     if (repeat) texture.wrapS = texture.wrapT = RepeatWrapping
     texture.needsUpdate = true
@@ -142,13 +151,15 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const mast = put(take('mast'), x, 0, z)
       if (x < 1) aside.add(mast)
     }
-    const counter = put(take('counter'), COUNTER.x, 0, COUNTER.z)
+    put(take('counter'), COUNTER.x, 0, COUNTER.z)
     put(take('belt'), 2.6, 0, COUNTER.z)
     put(take('belt'), 6.6, 0, COUNTER.z)
     put(take('desk'), -4.4, 0, 1, Math.PI / 2)
-    const gateTurn = -Math.PI / 2 + 0.42
-    put(take('gate'), GATE_X, 0, COUNTER.z, gateTurn)
-    const shutter = put(take('shutter'), GATE_X, 2.3, COUNTER.z, gateTurn)
+    const door = new Group()
+    const shutter = take('shutter')
+    shutter.position.y = 2.3
+    door.add(take('gate'), shutter)
+    put(door, GATE.x, 0, COUNTER.z, -Math.PI / 2 + 0.42)
 
     const figure = take('figure')
     figure.add(disc(0.42))
@@ -169,12 +180,11 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     })
 
     // Enough crates for a full floor and the one on its way out.
-    /** A block in one color of the texture page, at pixel `u`, `v`. */
+    /** A block in one color of the texture page, at `u`, `v` on its 256 by 256 plan. */
     const block = (size: [number, number, number], y: number, u: number, v: number) => {
       const mesh = new Mesh(new BoxGeometry(...size), material)
       const uv = mesh.geometry.getAttribute('uv')
-      const { width, height } = page.image as { width: number; height: number }
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, u / width, v / height)
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u / 256, v / 256)
       mesh.position.y = y
       return mesh
     }
@@ -201,7 +211,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     return {
       root,
       aside,
-      counter,
+      door,
       shutter,
       figure,
       units,
@@ -221,6 +231,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     time: 0,
     idle: 0,
     after: 9,
+    show: 0,
+    nextId: 1,
     since: 0,
     look: 0.5,
     hello: 0,
@@ -230,6 +242,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     ready: false,
     beat: false,
     leaving: new Map<number, number>(),
+    ages: new Map<number, number>(),
     dissolve: null as ReturnType<typeof createDissolve> | null,
   })
 
@@ -277,7 +290,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const ray = new Raycaster()
       ray.setFromCamera(pointer, camera)
       const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3())
-      if (hit) floor.drop(hit.x, hit.z)
+      // In a close shot the floor under the pointer is not the floor the job lands on.
+      if (memory.current.shot !== 'method') floor.give()
+      else if (hit) floor.drop(hit.x, hit.z)
       if (still || paused) invalidate()
     }
     const onResize = () => {
@@ -315,20 +330,30 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
 
     floor.tick(dt)
     const { world } = floor
-    const open = world.jobs.some((job) => job.stage !== 'shipped')
-    // A visitor who only watches gets a job to watch. After their own first job, no others come.
-    m.idle = open || view.shot !== 'method' ? 0 : m.idle + dt
-    if (!still && !floor.visited && m.idle > 6) {
+    // The first screen shows the work again and again, and a visitor who only watches the floor
+    // gets a job to watch. After their own first job, no others come.
+    const stage = view.shot === 'hero' || view.shot === 'method'
+    m.idle = floor.busy || !stage ? 0 : m.idle + dt
+    const first = world.nextId === 1 && view.shot === 'hero'
+    if (!still && !floor.visited && m.idle > (first ? 0.8 : REST)) {
       m.idle = 0
-      floor.give(false)
+      if (view.shot === 'hero') floor.drop(...INTRO, false)
+      else floor.give(false)
+    }
+
+    m.show = Math.max(0, m.show - dt)
+    if (world.nextId !== m.nextId) {
+      m.nextId = world.nextId
+      m.show = SHOW
     }
 
     // The camera moves in while a job is read, and stays to see it leave.
     const read = floor.review * REVIEW_SECONDS
     m.after = read > CUT_IN ? 0 : m.after + dt
-    const close = read > CUT_IN || (m.shot === 'review' && m.after < HOLD)
+    const close = read > CUT_IN || m.after < HOLD
     const out = m.after < DOOR_UNTIL
-    const name = view.shot !== 'method' ? view.shot : close ? 'review' : out ? 'door' : 'method'
+    const inside = close ? 'review' : out ? 'door' : 'method'
+    const name = view.shot !== 'method' ? view.shot : m.show > 0 ? 'method' : inside
     const cut = m.shot !== name
     m.since = cut ? 0 : m.since + dt
     if (cut) {
@@ -342,6 +367,10 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // Nothing dark behind his head in the close shot.
     parts.aside.visible = name !== 'hero' && name !== 'review'
 
+    const gateAt = name === 'hero' ? GATE_NEAR : GATE
+    parts.door.position.x = gateAt.x
+    parts.door.scale.setScalar(gateAt.scale)
+
     // Camera: fixed, with a slow drift that follows the scroll.
     const lens = camera as PerspectiveCamera
     const portrait = size.width / size.height < 0.9
@@ -354,11 +383,20 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       fov = MathUtils.radToDeg(2 * Math.atan(metres / band.height / 2 / distance))
       lift = 0.5 - band.middle
     }
-    if (portrait && name === 'hero') fit(0.8, view.band)
-    if (name === 'review') fit(1.26, view.floor)
+    if (portrait && frame.metres) {
+      const band = name === 'hero' ? view.band : view.gap
+      const across = ((frame.across ?? 0) * band.height * size.height) / size.width
+      fit(Math.max(frame.metres, across), band)
+    }
+    // The first screen keeps its width on squarer screens, so the door stays in it.
+    const squarer = (1.6 * size.height) / size.width
+    if (!portrait && name === 'hero' && squarer > 1)
+      fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * squarer))
+    // A low, wide band has room to spare: he steps aside for the words in its corner.
+    const low = portrait && name === 'hero' && lens.aspect > view.band.height * 2
+    const aside = low ? 0.1 : frame.shift[0]
+    if (name === 'review') fit(1.62, view.floor)
     if (name === 'door') fit(3, view.floor)
-    // On tall screens the words stand where the counter is, and its ends would stick out.
-    parts.counter.visible = !(portrait && name === 'hero')
     if (name === 'method') lift = 0.5 - view.floor.middle
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
     lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
@@ -368,7 +406,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     lens.setViewOffset(
       size.width,
       size.height,
-      -frame.shift[0] * size.width,
+      -aside * size.width,
       lift * size.height,
       size.width,
       size.height,
@@ -385,6 +423,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
     const breath = still ? 0 : Math.sin(m.time * 1.7)
 
+    // Measured from the plain pose, so where he looks never depends on the picture before.
+    torso.rotation.set(0, 0, 0)
     head.updateWorldMatrix(true, false)
     const spot = new Vector3().setFromMatrixPosition(head.matrixWorld)
     const facing = Math.atan2(lens.position.x - spot.x, lens.position.z - spot.z) - pose.turn
@@ -453,6 +493,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       part.x = unit.x
       part.z = unit.z
       const { object, left, right } = part
+      // The others wait close to that camera.
+      object.visible = name !== 'hero' || index === 1
       if (moved > 0.0005 && moved < 1) {
         const turn = Math.atan2(dx, dz)
         const gap =
@@ -487,6 +529,10 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       if (!job) return
       let { x, z } = job
       let y = place[job.stage]
+      const age = (m.ages.get(job.id) ?? 0) + dt
+      m.ages.set(job.id, age)
+      // A new job drops onto the floor.
+      if (!still && job.stage === 'claimed') y = Math.max(0, 1.2 - age * age * 14)
       if (job.stage === 'review') {
         // From the agent's hands up onto the counter, in view of the wide camera.
         const up = still ? 1 : MathUtils.clamp(read / 0.35, 0, 1)
@@ -497,8 +543,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       if (job.stage === 'shipped') {
         const gone = (m.leaving.get(job.id) ?? 0) + dt
         m.leaving.set(job.id, gone)
-        const along = Math.max(0, gone - 0.35) / BELT_SECONDS
-        x = READING.x + along * (GATE_X - READING.x + 0.4)
+        // He lets go first, and it is through the door as the count goes up.
+        const along = Math.max(0, gone - 0.35) / (BELT_SECONDS - 0.35)
+        x = READING.x + along * (gateAt.x - READING.x + 0.4)
         z = MathUtils.lerp(READING.z, COUNTER.z, Math.min(along * 5, 1))
         gate = along > 0.55 && along < 1 ? 1 : 0
         crate.visible = along < 1
@@ -527,9 +574,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
   return <primitive object={parts.root} />
 }
 
-/** Big enough that about 300 rows fill the window, and never a fraction of a CSS pixel. */
+/** About 360 rows fill the window. The smallest phones get single pixels, or the signs cannot be read. */
 function pixelSize() {
-  return Math.max(2, Math.round(window.innerHeight / 300))
+  return Math.max(window.innerWidth < 380 ? 1 : 2, Math.round(window.innerHeight / 360))
 }
 
 export default function Stage({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {

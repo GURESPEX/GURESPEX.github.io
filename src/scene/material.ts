@@ -59,7 +59,7 @@ const fragmentShader = /* glsl */ `
 
   void main() {
     vec2 uv = mix(vUvTrue, vUv.xy / vUv.z, uAffine) * uRepeat;
-    vec3 color = texture2D(uMap, uv).rgb * mix(1.0, vLight, uLit);
+    vec3 color = texture2D(uMap, uv, -0.6).rgb * mix(1.0, vLight, uLit);
     color = mix(color, uFogColor, vFog);
     // Five bits a channel, with the rest traded for a pattern.
     color = floor(color * 31.0 + bayer(gl_FragCoord.xy)) / 31.0;
@@ -81,7 +81,7 @@ export function createMaterial(
       uAffine: { value: affine },
       uLit: { value: lit ? 1 : 0 },
       uRepeat: { value: new Vector2(repeat, repeat) },
-      uFog: { value: new Vector2(5.5, 15) },
+      uFog: { value: new Vector2(8, 17) },
       uFogColor: { value: FOG },
     },
   })

@@ -1,8 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { education, focus, jobs, person, projects, site, skills } from '../data/cv'
+import { bare, education, focus, jobs, person, projects, site, skills } from '../data/cv'
 import { PDF } from '../sections/Hero'
-
-const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '')
 
 // The printed CV. scripts/finish-build.mjs turns this page into the PDF.
 export const Route = createFileRoute('/cv')({
@@ -31,15 +29,6 @@ export const Route = createFileRoute('/cv')({
         </p>
       </header>
       <p>{person.summary}</p>
-
-      <h2>Focus</h2>
-      <ul>
-        {focus.map((item) => (
-          <li key={item.name}>
-            <b>{item.printed ?? item.name}.</b> {item.proof}
-          </li>
-        ))}
-      </ul>
 
       <h2>Experience</h2>
       {jobs.map((job) => (
@@ -75,6 +64,15 @@ export const Route = createFileRoute('/cv')({
           <b>{group.name}:</b> {group.items.join(', ')}
         </p>
       ))}
+
+      <h2>Focus</h2>
+      <ul>
+        {focus.map((item) => (
+          <li key={item.name}>
+            <b>{item.printed ?? item.name}.</b> {item.proof}
+          </li>
+        ))}
+      </ul>
 
       <h2>Education</h2>
       <h3>

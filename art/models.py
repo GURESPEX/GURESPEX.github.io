@@ -34,8 +34,9 @@ CRT = (112, 96, 32, 32)
 KEYS = (144, 96, 48, 16)
 DESK = (65, 145, 30, 30)
 METAL = (96, 144, 32, 32)
-SIGN_REVIEW = (128, 144, 64, 16)
-SIGN_SHIP = (128, 160, 64, 16)
+# Both signs are six letters wide, SHIP with a blank on each side.
+SIGN_REVIEW = (132.75, 144, 54, 16)
+SIGN_SHIP = (132.75, 160, 54, 16)
 SHUTTER = (192, 64, 64, 64)
 BELT = (192, 128, 32, 32)
 PANEL = (224, 128, 32, 32)
@@ -295,6 +296,15 @@ def unit():
         leg.build("unitLeg" + name, (side * 0.12, 0, 0.26), body)
 
 
+def sign(shape, half, y, low, high, rect):
+    """A plate cut between its letters: every corner snaps to a whole pixel, and a cut through a letter tears it."""
+    left, top, width, height = rect
+    for k in range(6):
+        a, b = (half * (k / 3 - 1), half * ((k + 1) / 3 - 1))
+        strip = (left + width * k / 6, top, width / 6, height)
+        shape.quad((a, y, low), (b, y, low), (b, y, high), (a, y, high), strip)
+
+
 def props():
     for name, rect in (("job", JOB), ("jobOk", JOB_OK)):
         s = Shape()
@@ -320,7 +330,7 @@ def props():
     s = Shape()
     s.box((0, 0, 0.44), (1.10, 0.52, 0.88), PANEL, front=PANEL)
     s.box((0, 0, 0.90), (1.18, 0.60, 0.05), DESK)
-    s.quad((-0.44, -0.266, 0.52), (0.44, -0.266, 0.52), (0.44, -0.266, 0.74), (-0.44, -0.266, 0.74), SIGN_REVIEW)
+    sign(s, 0.52, -0.285, 0.46, 0.78, SIGN_REVIEW)
     s.build("counter")
 
     s = Shape()
@@ -333,7 +343,7 @@ def props():
     for x in (-0.95, 0.95):
         s.box((x, 0, 1.15), (0.26, 0.40, 2.30), PANEL)
     s.box((0, 0, 2.48), (2.30, 0.46, 0.42), PANEL)
-    s.quad((-0.80, -0.235, 2.32), (0.80, -0.235, 2.32), (0.80, -0.235, 2.66), (-0.80, -0.235, 2.66), SIGN_SHIP)
+    sign(s, 0.80, -0.255, 2.29, 2.67, SIGN_SHIP)
     s.build("gate")
 
     s = Shape()

@@ -1,6 +1,6 @@
 import { FloorStatus } from '../components/FloorStatus'
 import { Icon } from '../components/Icon'
-import { focus, method } from '../data/cv'
+import { method } from '../data/cv'
 
 const owner = { me: 'Me', agent: 'Agent', both: 'Agent and me' }
 
@@ -13,33 +13,18 @@ export function Method() {
       <div className="plate" data-solid>
         <h2>Agents carry. I sign off.</h2>
         <p className="intro">
-          This floor runs the way I work. An agent brings each job to the counter. Nothing ships
-          until I have read it.
+          An agent brings each job to my counter. Nothing ships until I have read it.
         </p>
         <ol className="steps">
           {method.map((step) => (
             <li key={step.name} data-who={step.who}>
-              <Icon name={step.icon} size={48} />
+              <Icon name={step.icon} />
               <h3>{step.name}</h3>
               <p className="who">{owner[step.who]}</p>
               <p>{step.text}</p>
             </li>
           ))}
         </ol>
-        <dl className="focus">
-          {focus.map((item) => (
-            <div key={item.name}>
-              <dt>
-                <Icon name={item.icon} />
-                {item.name}
-              </dt>
-              <dd>
-                <p>{item.text}</p>
-                <p className="proof">{item.proof}</p>
-              </dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   )

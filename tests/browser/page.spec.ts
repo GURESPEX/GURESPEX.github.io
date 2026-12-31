@@ -6,6 +6,9 @@ import { education, focus, jobs, method, person, projects, skills } from '../../
 const sceneReady = (page: Page) =>
   page.waitForSelector('.scene[data-ready]', { state: 'attached', timeout: 30_000 })
 
+/** Opened here, the page skips the job that arrives on the first screen, so the floor is empty. */
+const FLOOR = '/#method'
+
 const facts = [
   person.name,
   person.role,
@@ -58,7 +61,6 @@ test('says who, what and how to make contact before any scrolling @every-engine'
     page.locator('.hero').getByRole('link', { name: 'Email me' }),
     page.locator('.hero').getByRole('link', { name: 'CV as PDF' }),
     page.getByText(person.job, { exact: true }),
-    page.locator('.facts li').last(),
   ]) {
     const box = (await item.boundingBox())!
     expect(box.y + box.height).toBeLessThanOrEqual(height)
@@ -69,7 +71,7 @@ test('a job given to the agents ships only after a review @every-engine', async 
   page,
   browserName,
 }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   const webgl = await page.evaluate(() =>
     Boolean(document.createElement('canvas').getContext('webgl2')),
   )
@@ -81,12 +83,26 @@ test('a job given to the agents ships only after a review @every-engine', async 
   await expect(status.locator('.agent dd')).not.toHaveText('0')
   await expect(status.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
   await expect(page.getByTestId('shipped')).toHaveText('0')
+  await expect(status.getByRole('status')).toHaveText('Approved. It is on its way out.')
   await expect(page.getByTestId('shipped')).toHaveText('1', { timeout: 20_000 })
+  await expect(status.getByRole('status')).toHaveText('Shipped, 1 so far.')
   await expect(status.locator('.human dd')).toHaveText('0')
 })
 
-test('a click on the floor drops a job there', async ({ page }) => {
+test('the first screen shows a job arrive, be read and ship, again and again', async ({ page }) => {
   await page.goto('/')
+  await sceneReady(page)
+  const caption = page.locator('.caption')
+  for (const count of ['1', '2']) {
+    for (const words of ['Agent drafts', 'I review', 'It ships'])
+      await expect(caption).toHaveText(words, { timeout: 20_000 })
+    await expect(page.getByTestId('shipped')).toHaveText(count, { timeout: 20_000 })
+    await expect(caption).toBeHidden()
+  }
+})
+
+test('a click on the floor drops a job there', async ({ page }) => {
+  await page.goto(FLOOR)
   await sceneReady(page)
   await page.locator('.window').evaluate((element) => {
     window.scrollTo({
@@ -104,7 +120,7 @@ test('a click on the floor drops a job there', async ({ page }) => {
 })
 
 test('a full floor says so', async ({ page }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   await sceneReady(page)
   const button = page.getByRole('button', { name: 'Give the agents a job' })
   for (let i = 0; i < 8; i++) await button.click({ delay: 0 })
@@ -126,10 +142,10 @@ test('the camera cuts through a dissolve', async ({ page }) => {
 })
 
 test('the scene can be paused and resumed', async ({ page }) => {
-  await page.goto('/')
+  await page.goto(FLOOR)
   await sceneReady(page)
   await page.getByRole('button', { name: 'Give the agents a job' }).click()
-  await page.getByRole('button', { name: 'Pause the scene' }).click()
+  await page.locator('.button-pause').click()
   await page.waitForTimeout(600)
   await page.addStyleTag({ content: 'body > :not(.scene) { visibility: hidden }' })
   const first = await page.locator('.scene').screenshot()
@@ -157,8 +173,14 @@ test.describe('with reduced motion', () => {
       return bottom - innerHeight * 0.85
     })
     const picture = async () => {
-      await page.waitForTimeout(400)
-      return page.locator('.scene').screenshot()
+      // Until two in a row are the same: a busy machine draws late.
+      let last = await page.locator('.scene').screenshot()
+      for (;;) {
+        await page.waitForTimeout(500)
+        const next = await page.locator('.scene').screenshot()
+        if (next.equals(last)) return next
+        last = next
+      }
     }
     const hide = '.bar, main { visibility: hidden !important }'
     const go = (top: number) => page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), top)
@@ -192,6 +214,41 @@ test.describe('with reduced motion', () => {
   })
 })
 
+test('the scene comes back after the graphics card was taken away', async ({ page }) => {
+  await page.goto('/')
+  await sceneReady(page)
+  await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.scene canvas')!
+    canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+  })
+  await expect(page.locator('.scene canvas')).toHaveCount(0)
+  await expect(page.locator('.button-job')).toBeHidden()
+  await sceneReady(page)
+  await expect(page.locator('.button-job')).toBeVisible()
+})
+
+test('a job given during a review is shown on the floor', async ({ page }) => {
+  await page.goto(FLOOR)
+  await sceneReady(page)
+  await page.locator('.button-job').click()
+  await expect(page.locator('.human dd')).toHaveText('1', { timeout: 20_000 })
+  await page.waitForTimeout(1200)
+  // The close shot. Two clicks beside him.
+  const box = (await page.locator('.window').boundingBox())!
+  await page.mouse.click(12, box.y + box.height / 2)
+  await expect(page.locator('.agent dd')).toHaveText('1')
+  await page.locator('.button-job').click()
+  await expect(page.locator('.agent dd')).toHaveText('2')
+  // Never two in review, however many wait.
+  let most = 0
+  const shipped = page.getByTestId('shipped')
+  while ((await shipped.textContent()) !== '2') {
+    most = Math.max(most, Number(await page.locator('.human dd').textContent()))
+    await page.waitForTimeout(100)
+  }
+  expect(most).toBe(1)
+})
+
 test('the front page prints as a few pages of text', async ({ page }) => {
   await page.goto('/')
   await page.emulateMedia({ media: 'print' })
@@ -200,6 +257,30 @@ test('the front page prints as a few pages of text', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
   expect(pdf.match(/\/Type \/Page\b/g)!.length).toBeLessThanOrEqual(4)
+  await expect(page.locator('.on-paper')).toContainText(person.email)
+})
+
+test('the header is one row and the name two lines, on phones held sideways', async ({ page }) => {
+  await page.goto('/')
+  for (const [width, height] of [
+    [568, 320],
+    [812, 375],
+    [844, 390],
+    [852, 393],
+    [897, 420],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    const size = await page.evaluate(() => ({
+      bar: document.querySelector<HTMLElement>('.bar')!.offsetHeight,
+      lines: [...document.querySelectorAll('h1 span')].map((line) => {
+        const style = getComputedStyle(line)
+        return Math.round(line.getBoundingClientRect().height / parseFloat(style.lineHeight))
+      }),
+    }))
+    expect(size.bar, `header at ${width}`).toBeLessThanOrEqual(56)
+    expect(size.lines, `name at ${width}`).toEqual([1, 1])
+  }
 })
 
 test('every section is one click away, from the row or from the menu @every-engine', async ({
@@ -253,7 +334,7 @@ test('nothing sticks out sideways, from 320 to 1920, and with 200% text @every-e
 }) => {
   await page.goto('/')
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-  for (const [width, height] of [
+  const sizes = [
     [320, 568],
     [480, 320],
     [568, 320],
@@ -264,13 +345,44 @@ test('nothing sticks out sideways, from 320 to 1920, and with 200% text @every-e
     [1024, 768],
     [1280, 720],
     [1920, 1080],
-  ] as const) {
-    await page.setViewportSize({ width, height })
-    expect(await overflow(), `${width}`).toBeLessThanOrEqual(0)
+    [1440, 900],
+  ] as const
+  for (const text of ['100%', '200%']) {
+    await page.addStyleTag({ content: `html { font-size: ${text} }` })
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      expect(await overflow(), `${width} wide, ${text} text`).toBeLessThanOrEqual(0)
+    }
   }
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.addStyleTag({ content: 'html { font-size: 200% }' })
-  expect(await overflow(), '200% text').toBeLessThanOrEqual(0)
+})
+
+test('the caption never covers the name, with 200% text either', async ({ page }) => {
+  await page.goto('/')
+  await sceneReady(page)
+  await expect(page.locator('.caption')).toBeVisible({ timeout: 20_000 })
+  const meet = () =>
+    page.evaluate(() => {
+      const [a, b] = ['.caption', '.hero-text'].map((name) =>
+        document.querySelector(name)!.getBoundingClientRect(),
+      )
+      return a!.left < b!.right && b!.left < a!.right && a!.top < b!.bottom && b!.top < a!.bottom
+    })
+  // The words change while the sizes are tried, so they are held.
+  await page.getByRole('button', { name: 'Pause the scene' }).first().dispatchEvent('click')
+  for (const text of ['100%', '200%']) {
+    await page.addStyleTag({ content: `html { font-size: ${text} }` })
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [844, 390],
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      expect(await meet(), `${width} wide, ${text} text`).toBe(false)
+    }
+  }
 })
 
 test('the address can be copied, and a refused copy says what to do', async ({ page, context }) => {

@@ -1,3 +1,4 @@
+import { Pause } from '../components/FloorStatus'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
 import { person } from '../data/cv'
@@ -34,6 +35,8 @@ export function Header() {
             {link.name}
           </a>
         ))}
+        {/* The figure moves from the first screen on, so the way to stop it is here too. */}
+        <Pause className="bar-pause" />
       </nav>
       <a className="button bar-mail" href={`mailto:${person.email}`}>
         <Icon name="mail" />

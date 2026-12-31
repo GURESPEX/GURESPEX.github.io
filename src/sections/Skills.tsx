@@ -1,5 +1,5 @@
 import { Icon } from '../components/Icon'
-import { education, skills } from '../data/cv'
+import { education, focus, skills } from '../data/cv'
 
 export function Skills() {
   return (
@@ -14,6 +14,23 @@ export function Skills() {
                 {group.name}
               </dt>
               <dd>{group.items.join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="plate" data-solid>
+        <h2>Focus</h2>
+        <dl className="focus">
+          {focus.map((item) => (
+            <div key={item.name}>
+              <dt>
+                <Icon name={item.icon} />
+                {item.name}
+              </dt>
+              <dd>
+                <p>{item.text}</p>
+                <p className="proof">{item.proof}</p>
+              </dd>
             </div>
           ))}
         </dl>
