@@ -132,16 +132,19 @@ function Station({ stop }: { stop: number }) {
           <mesh geometry={collarShape} material={darkSteel} scale={[1.08, 1.5, 1.08]} castShadow />
         </group>
       ))}
-      {[0.6, 2.2, 3.9, 5.5].map((a) => (
-        <mesh
-          key={a}
-          position={[Math.cos(a) * (TUBE + 0.09), 0, Math.sin(a) * (TUBE + 0.09)]}
-          material={steel}
-          castShadow
-        >
-          <cylinderGeometry args={[0.03, 0.03, 2, 12]} />
-        </mesh>
-      ))}
+      {/* The last station faces the camera from the other side. */}
+      <group rotation-y={stop === 4 ? 0.75 : 0}>
+        {[0.3, 2.84, 3.9, 5.5].map((a) => (
+          <mesh
+            key={a}
+            position={[Math.cos(a) * (TUBE + 0.09), 0, Math.sin(a) * (TUBE + 0.09)]}
+            material={steel}
+            castShadow
+          >
+            <cylinderGeometry args={[0.03, 0.03, 2, 12]} />
+          </mesh>
+        ))}
+      </group>
       <mesh ref={lamp} position={[0, 1.02, TUBE + 0.15]} material={lampOff}>
         <sphereGeometry args={[0.07, 24, 16]} />
       </mesh>
@@ -288,11 +291,11 @@ export function Room() {
         <Mark
           key={i}
           text={job.mark}
-          size={[0.95, 1.05, 0.64, 0.64][i]}
+          size={[0.95, 0.95, 0.6, 0.6][i]}
           // Clear of the tube as the camera sees it: inside the loop, then beside the pipe.
           at={[
-            [-0.95, 2.5, 0.68, -0.9][i],
-            focus[`job-${i}` as "job-0"][1] + [-0.28, 1.9, 0.9, 1][i],
+            [-0.95, 2.35, 0.74, -1.14][i],
+            focus[`job-${i}` as "job-0"][1] + [-0.28, 2.1, 0.9, 1][i],
           ]}
         />
       ))}

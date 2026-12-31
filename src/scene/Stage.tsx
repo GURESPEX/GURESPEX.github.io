@@ -2,7 +2,7 @@ import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useStore } from "../lib/store";
+import { shadeRoom, useStore } from "../lib/store";
 import { Capsule } from "./Capsule";
 import { DeskScene } from "./DeskScene";
 import { Delivery } from "./Delivery";
@@ -19,6 +19,8 @@ function Lights({ shadows }: { shadows: boolean }) {
   const target = useMemo(() => new THREE.Object3D(), []);
 
   const level = useRef(0);
+  const shown = useRef(-1);
+  useEffect(() => () => shadeRoom(), []);
   useFrame((_, delta) => {
     const { y } = travel;
     target.position.set(0, y, 0);
@@ -31,6 +33,7 @@ function Lights({ shadows }: { shadows: boolean }) {
       14,
       Math.min(delta, 0.2),
     ));
+    if (Math.abs(dark - shown.current) > 0.004) shadeRoom((shown.current = dark));
     key.current.intensity = THREE.MathUtils.lerp(2, 0.03, dark);
     fill.current.intensity = THREE.MathUtils.lerp(0.85, 0.035, dark);
     scene.environmentIntensity = THREE.MathUtils.lerp(0.62, 0.11, dark);

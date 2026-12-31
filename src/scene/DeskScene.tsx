@@ -48,25 +48,31 @@ const mouth = turned([
   [0.36, -0.05],
   [0.3, 0.05],
 ]);
-const handle = turned([
-  [0.06, 0.55],
-  [0.06, 0.95],
-  [0.12, 1.0],
-  [0.19, 1.08],
-  [0.215, 1.18],
-  [0.2, 1.29],
-  [0.13, 1.37],
-  [0, 1.4],
-]);
-const shade = turned([
-  [0.12, 0.42],
-  [0.16, 0.42],
-  [0.2, 0.36],
-  [0.55, 0.06],
-  [0.58, 0],
-  [0.56, 0],
-  [0.18, 0.32],
-]);
+/** A neck, and a ball from there to the top. */
+const handle = turned(
+  [
+    [0.06, 0.55],
+    [0.06, 0.98],
+    ...Array.from({ length: 24 }, (_, i) => {
+      const a = -1.29 + (i / 23) * (Math.PI / 2 + 1.29);
+      return [0.215 * Math.cos(a), 1.185 + 0.215 * Math.sin(a)];
+    }),
+  ],
+  64,
+);
+/** A bell: outside from the top to the rim, then back up inside. */
+const bell = (t: number, r: number) => [
+  r + 0.4 * Math.sin((t * Math.PI) / 2),
+  0.4 * Math.cos((t * Math.PI) / 2),
+];
+const shade = turned(
+  [
+    [0.1, 0.42],
+    ...Array.from({ length: 14 }, (_, i) => bell(i / 13, 0.18)),
+    ...Array.from({ length: 14 }, (_, i) => bell(1 - i / 13, 0.16)),
+  ],
+  64,
+);
 
 function Pipe({ x, z, label }: { x: number; z: number; label: string }) {
   const map = useMemo(
@@ -138,7 +144,7 @@ export function DeskScene() {
     aside: ASIDE.right,
     held: false,
     press: 0,
-    refusedAt: -9,
+    refusedAt: -9999,
   });
 
   useEffect(() => {
@@ -179,7 +185,9 @@ export function DeskScene() {
         run.current.held = true;
       },
       end: () => {
-        run.current.held = false;
+        const r = run.current;
+        if (r.held && r.phase === "idle") useStore.getState().set({ tooSoon: true });
+        r.held = false;
       },
     },
     "pointer",
@@ -209,12 +217,14 @@ export function DeskScene() {
       (r.phase === "stamp" && (!r.marked || r.held || r.t < 0.12)) ||
       (r.held && r.phase === "idle") ||
       refusing;
-    const goal = !wanted ? 0 : blocked || refusing ? REFUSE : 1;
+    // With reduced motion the press stays where it is and only the mark appears.
+    const goal = calm || !wanted ? 0 : blocked || refusing ? REFUSE : 1;
     r.press = THREE.MathUtils.damp(r.press, goal, goal > r.press ? 11 : 7, dt);
     // It leaves to the left after a mark, clear of the way out, and waits on the right.
     const leaving = r.marked || r.phase === "out";
-    r.aside =
-      r.press > 0.9 && leaving
+    r.aside = calm
+      ? ASIDE.right
+      : r.press > 0.9 && leaving
         ? ASIDE.left
         : THREE.MathUtils.damp(r.aside, leaving ? ASIDE.left : ASIDE.right, 6, dt);
     const swung = span(r.press, 0, 0.6);
@@ -222,7 +232,7 @@ export function DeskScene() {
       refusing && !calm ? Math.sin(sinceRefused / 14) * 0.03 * (1 - sinceRefused / 700) : 0;
     arm.current.rotation.y = r.aside * (1 - swung) + shake;
     stamp.current.position.y = TOP + 0.03 + LIFT * (1 - span(r.press, 0.5, 1));
-    if (r.held && r.phase === "idle" && r.press > (blocked ? REFUSE - 0.03 : 0.985)) {
+    if (r.held && r.phase === "idle" && (calm || r.press > (blocked ? REFUSE - 0.03 : 0.985))) {
       if (blocked) r.held = false;
       useStore.getState().approve();
     }
@@ -235,7 +245,7 @@ export function DeskScene() {
     /** 0 on the desk, 1 rolled up under the tube, 2 gone up the tube. */
     let way = 0;
     if (r.phase === "stamp") {
-      if (r.press > 0.97 && !r.marked) {
+      if ((calm || r.press > 0.97) && !r.marked) {
         r.marked = true;
         r.t = 0;
         drawWork(paper, r.shown, "approved");
@@ -295,7 +305,8 @@ export function DeskScene() {
         shadow-camera-near={0.5}
         shadow-camera-far={9}
       />
-      <At stop="desk">
+      {/* They hang from above, so they would show in the light room before the desk does. */}
+      <At stop="desk" within={0.5}>
         <group position={[-0.3, 2.35, 0.2]}>
           <mesh geometry={shade} material={darkSteel} />
           <mesh position-y={0.05} rotation-x={Math.PI / 2} material={lamps.bulb}>
@@ -305,7 +316,12 @@ export function DeskScene() {
             <cylinderGeometry args={[0.025, 0.025, 6, 8]} />
           </mesh>
         </group>
-
+        {AGENTS.map((agent) => (
+          <Pipe key={agent} x={agentX(agent)} z={-0.75} label={agent} />
+        ))}
+        <Pipe x={OUT.x} z={OUT.z} label="Out" />
+      </At>
+      <At stop="desk">
         {/* The desk, held by two brackets on the wall. */}
         <mesh position={[0, TOP - 0.1, 0.1]} material={darkSteel} castShadow receiveShadow>
           <boxGeometry args={[5, 0.2, 3]} />
@@ -323,11 +339,6 @@ export function DeskScene() {
             <boxGeometry args={[0.14, 0.7, 1.8]} />
           </mesh>
         ))}
-
-        {AGENTS.map((agent) => (
-          <Pipe key={agent} x={agentX(agent)} z={-0.75} label={agent} />
-        ))}
-        <Pipe x={OUT.x} z={OUT.z} label="Out" />
 
         <mesh
           ref={sheetMesh}

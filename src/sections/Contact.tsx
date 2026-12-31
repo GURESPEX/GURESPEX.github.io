@@ -17,7 +17,7 @@ export function Contact() {
             GitHub
           </a>
         </p>
-        <p className="note by-hand">Pull the lever to send the capsule back to the top.</p>
+        <p className="note by-hand">Pull or tap the lever to send the capsule back to the top.</p>
       </div>
     </section>
   );

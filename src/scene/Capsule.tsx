@@ -84,27 +84,46 @@ function Cap({ flip = false }: { flip?: boolean }) {
   );
 }
 
+/** The label repeats around the paper, so one of them can always face the reader. */
+const SIDES = 3;
+const LABEL = { width: 1536, height: 576 };
+
 /** The paper inside: who it is from, or the job of the station it stands in. */
 function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job) {
   g.fillStyle = paperColor;
   g.fillRect(0, 0, w, h);
-  for (const x of [40, 40 + w / 2]) {
+  const wide = 350;
+  for (let side = 0; side < SIDES; side++) {
+    const x = (w / SIDES) * (side + 0.5) - wide / 2;
+    let y = 118;
+    const write = (text: string, size: number, weight: number, stretched?: boolean) => {
+      g.font = font(size, weight, stretched);
+      let line = "";
+      for (const word of [...text.split(" "), ""]) {
+        const longer = line ? `${line} ${word}` : word;
+        if (word && g.measureText(longer).width <= wide) line = longer;
+        else {
+          g.fillText(line, x, y, wide);
+          y += size * 1.16;
+          line = word;
+        }
+      }
+      y += size * 0.22;
+    };
     g.fillStyle = ink;
-    g.font = font(35, 650, true);
-    g.fillText(job?.company ?? "N. Thongchomphu", x, 92, w / 2 - 60);
-    g.font = font(27, 500);
-    g.fillText(job?.role ?? person.role, x, 142, w / 2 - 60);
-    if (job) g.fillText(job.when, x, 188, w / 2 - 60);
+    write(job?.company ?? person.name, 46, 650, true);
+    write(job?.role.split(",")[0] ?? person.role, 36, 500);
+    g.fillStyle = "#434c54";
+    if (job) write(job.when, 32, 500);
     g.fillStyle = "#c2c9ce";
-    for (let i = job ? 1 : 0; i < 5; i++)
-      g.fillRect(x, 190 + i * 32, i === 4 ? 210 : 400 - (i % 2) * 40, 7);
+    for (; y < h - 90; y += 42) g.fillRect(x, y, y > h - 140 ? 200 : wide, 9);
   }
 }
 
 /** The capsule itself. `Capsule` moves it along the track. */
 export function CapsuleBody({ travels = false }: { travels?: boolean }) {
   const roll = useMemo(() => {
-    const map = drawn(1024, 384, address);
+    const map = drawn(LABEL.width, LABEL.height, address);
     return new THREE.MeshStandardMaterial({ map, roughness: 0.85 });
   }, []);
   const at = useRef(0);
@@ -159,7 +178,9 @@ export function Capsule() {
     },
   });
 
-  useFrame(({ clock }, delta) => {
+  const view = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(({ clock, camera }, delta) => {
     const dt = Math.min(delta, 0.05);
     const u = between(rests, travel.place);
     track.getPointAt(u, holder.current.position);
@@ -176,8 +197,17 @@ export function Capsule() {
     if (!s.held) {
       s.speed = THREE.MathUtils.damp(s.speed, 0, 1.6, dt);
       s.angle += s.speed * dt;
+      // Once it slows down, the nearest label turns to the reader.
+      if (Math.abs(s.speed) < 0.6) {
+        holder.current.updateMatrixWorld();
+        const eye = holder.current.worldToLocal(view.copy(camera.position));
+        const step = (Math.PI * 2) / SIDES;
+        const off = (Math.atan2(eye.x, eye.z) - s.angle) / step;
+        const goal = s.angle + (off - Math.round(off)) * step;
+        s.angle = THREE.MathUtils.damp(s.angle, goal, calm ? 99 : 3, dt);
+      }
     }
-    body.current.rotation.y = s.angle + Math.sin(t * 0.45) * 0.35 * float;
+    body.current.rotation.y = s.angle + Math.sin(t * 0.45) * 0.2 * float;
   });
 
   return (

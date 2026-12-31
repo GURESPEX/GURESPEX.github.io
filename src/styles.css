@@ -2,7 +2,9 @@
 @import "@fontsource/ibm-plex-sans-thai/thai-500.css";
 
 :root {
-  --fog: #dfe6ec;
+  /* 0 is the light room, 1 the dark one. The scene moves it together with its lamps. */
+  --dark: 0;
+  --fog: color-mix(in srgb-linear, #31373b calc(var(--dark) * 100%), #dfe6ec);
   --ink: #14181c;
   --soft: #434c54;
   --line: rgb(20 24 28 / 0.18);
@@ -18,7 +20,7 @@
 }
 
 :root[data-room="dark"] {
-  --fog: #31373b;
+  --dark: 1;
   --ink: #f1f3f4;
   --soft: #b6bfc6;
   --line: rgb(241 243 244 / 0.24);
@@ -47,9 +49,7 @@ body {
     400 1.0625rem/1.55 "Archivo Variable",
     system-ui,
     sans-serif;
-  transition:
-    background-color 0.08s linear,
-    color 0.08s linear;
+  transition: color 0.08s linear;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -187,7 +187,6 @@ main {
   gap: 24px;
   background: var(--fog);
   border-bottom: 1px solid var(--line);
-  transition: background-color 0.08s linear;
 }
 
 .bar-name {
@@ -260,9 +259,6 @@ main {
   gap: 16px;
   background: var(--ground);
   box-shadow: 0 0 28px 24px var(--ground);
-  transition:
-    background-color 0.08s linear,
-    box-shadow 0.08s linear;
 }
 
 .hero .text {
@@ -603,25 +599,29 @@ main {
     padding-top: 43vh;
     padding-top: 43svh;
   }
+}
 
-  /* The buttons and the stamp share the screen. */
+/* The buttons and the stamp share the screen, also when the answer takes two lines. */
+@media (max-width: 859px) and (max-height: 900px) and (orientation: portrait) {
   #desk .text {
     padding-top: 16px;
     gap: 12px;
   }
 
   #desk h2 {
+    order: -2;
     font-size: 1.6rem;
   }
 
   #desk .ticket {
     order: -1;
     margin: 0;
-    padding: 16px;
+    padding: 12px 16px;
+    gap: 4px;
   }
 
-  #desk h2 {
-    order: -2;
+  .ticket-said {
+    min-height: 3.1em;
   }
 }
 

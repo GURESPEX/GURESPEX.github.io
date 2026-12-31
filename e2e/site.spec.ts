@@ -181,8 +181,12 @@ test.describe("by hand", () => {
     await goTo(page, "desk");
     await page.waitForTimeout(3000);
     await findByCursor(page, "pointer", { x: [0.6, 0.95], y: [0.4, 0.8] });
+    const said = page.getByRole("status");
     await page.mouse.down();
-    await expect(page.getByRole("status")).toHaveText("Approved: Validate the sign-in form.");
+    await page.mouse.up();
+    await expect(said).toHaveText("Hold the stamp down until it marks the paper.");
+    await page.mouse.down();
+    await expect(said).toHaveText("Approved: Validate the sign-in form.");
     await page.mouse.up();
   });
 
@@ -220,7 +224,9 @@ test.describe("by hand", () => {
     await goTo(page, "contact");
     await page.waitForTimeout(3000);
     await findByCursor(page, "grab", { x: [0.93, 0.99], y: [0.55, 0.9] });
+    const height = page.viewportSize()!.height;
     await page.mouse.down();
+    await page.mouse.move(1300, height - 2, { steps: 8 });
     await page.mouse.up();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   });

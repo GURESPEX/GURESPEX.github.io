@@ -47,9 +47,8 @@ export function Delivery() {
     start: () => {
       pull.current.held = true;
     },
-    move: (dx, _dy, totalX) => {
-      pull.current.goal = THREE.MathUtils.clamp(totalX * 0.012, 0, 1);
-      if (dx < 0 && totalX < 0) pull.current.goal = 0;
+    move: (_dx, _dy, totalX, totalY) => {
+      pull.current.goal = THREE.MathUtils.clamp(Math.max(totalX, totalY) * 0.012, 0, 1);
     },
     end: (moved) => {
       const p = pull.current;

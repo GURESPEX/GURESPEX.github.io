@@ -25,9 +25,14 @@ type State = {
   plain: boolean;
   /** The sheet the scene is still busy with. The ticket waits for it. */
   acting: Sheet | null;
+  /** The visitor let go of the stamp too early. */
+  tooSoon: boolean;
   set: (
     part: Partial<
-      Pick<State, "stop" | "dark" | "project" | "card" | "sceneReady" | "plain" | "acting">
+      Pick<
+        State,
+        "stop" | "dark" | "project" | "card" | "sceneReady" | "plain" | "acting" | "tooSoon"
+      >
     >,
   ) => void;
   approve: () => void;
@@ -41,7 +46,11 @@ export const useStore = create<State>()((set, get) => {
     const sheet = desk.queue[0];
     if (!sheet || acting) return;
     const next = step(desk);
-    set({ desk: next, event: { n: event.n + 1, kind: next === desk ? "refused" : kind, sheet } });
+    set({
+      tooSoon: false,
+      desk: next,
+      event: { n: event.n + 1, kind: next === desk ? "refused" : kind, sheet },
+    });
   };
   return {
     stop: 0,
@@ -53,6 +62,7 @@ export const useStore = create<State>()((set, get) => {
     sceneReady: false,
     plain: false,
     acting: null,
+    tooSoon: false,
     set,
     approve: () => act("approved", approve),
     sendBack: () => act("returned", sendBack),
@@ -66,6 +76,16 @@ export const journey = { place: 0 };
 export const wantsLessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const DESK = stops.indexOf("desk");
+
+/** Shows the room as dark as its lamps are: 0 to 1. Without a number the page decides by itself. */
+export function shadeRoom(level?: number) {
+  const { style, dataset } = document.documentElement;
+  if (level === undefined) style.removeProperty("--dark");
+  else {
+    style.setProperty("--dark", level.toFixed(3));
+    dataset.room = level > 0.5 ? "dark" : "light";
+  }
+}
 
 export function lightRoom(place: number) {
   const dark = Math.abs(place - DESK) < 0.5;

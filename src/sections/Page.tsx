@@ -15,8 +15,9 @@ export function Page() {
   useEffect(followScroll, []);
 
   useEffect(() => {
-    document.documentElement.dataset.room = dark ? "dark" : "light";
-  }, [dark]);
+    // While the scene runs, its lamps set the room.
+    if (!ready) document.documentElement.dataset.room = dark ? "dark" : "light";
+  }, [dark, ready]);
 
   return (
     <div className="page" data-scene={ready || undefined} data-plain={plain || undefined}>
