@@ -12,7 +12,7 @@ You need Node 24 or newer and pnpm.
 
 ```sh
 pnpm install
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 pnpm dev
 ```
 
