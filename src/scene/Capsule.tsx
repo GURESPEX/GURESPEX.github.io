@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { between } from "../lib/journey";
-import { jobs, person, stops, type Job } from "../content";
+import { jobs, person, stops, type Job, type Stop } from "../content";
 import { useLessMotion } from "../lib/store";
 import {
   cobalt,
@@ -88,11 +88,14 @@ function Cap({ flip = false }: { flip?: boolean }) {
 const SIDES = 3;
 const LABEL = { width: 1536, height: 576 };
 
+/** Where the capsule lies on its side, and the turn that brings its words upright. */
+const LYING: Partial<Record<Stop, number>> = { "job-0": -Math.PI / 2, contact: Math.PI / 2 };
+
 /**
  * The paper inside: who it is from, or the job of the station it stands in. Where the capsule lies
  * on its side the words run along it, so they still read from left to right.
  */
-function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job, lies = false) {
+function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job, lies = 0) {
   g.fillStyle = paperColor;
   g.fillRect(0, 0, w, h);
   const wide = lies ? 430 : 350;
@@ -101,7 +104,7 @@ function address(g: CanvasRenderingContext2D, w: number, h: number, job?: Job, l
   for (let side = 0; side < SIDES; side++) {
     g.save();
     g.translate((w / SIDES) * (side + 0.5), h / 2);
-    if (lies) g.rotate(-Math.PI / 2);
+    g.rotate(lies);
     let y = lies ? -110 : 118 - h / 2;
     const write = (text: string, size: number, weight: number, stretched?: boolean) => {
       g.font = font(size, weight, stretched);
@@ -141,7 +144,7 @@ export function CapsuleBody({ travels = false }: { travels?: boolean }) {
     at.current = stop;
     const map = roll.map as THREE.CanvasTexture<HTMLCanvasElement>;
     const { width, height } = map.image;
-    address(map.image.getContext("2d")!, width, height, jobs[stop - 1], stops[stop] === "job-0");
+    address(map.image.getContext("2d")!, width, height, jobs[stop - 1], LYING[stops[stop]]);
     map.needsUpdate = true;
   });
   return (
