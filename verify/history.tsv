@@ -78,3 +78,17 @@ ts	id	event	commit	hash	note	result
 2026-12-31T16:18:09Z	desk-postconditions	run	2332115	8c2b3ab3db5f3885	exit 0, 0.3 s	holds
 2026-12-31T16:18:09Z	desk-invariants	run	2332115	8c2b3ab3db5f3885	exit 0, 0.2 s	holds
 2026-12-31T16:18:09Z	scroll-place	run	2332115	38046b805d80fb20	exit 0, 3.7 s	holds
+2026-12-31T16:59:23Z	desk-transitions	amend	ec00e61	ffacac84857da673	was {"property":"approve moves exactly the first sheet to the approved ones, sendBack moves it to the end one revision higher with its tests fixed","covers":"src/lib/desk.ts","command":"node verify/desk.mjs","level":"exhaustive"} evidence: A judge found the desk had nothing to check, so a sheet can now hide a flaw its tests miss: the first approval is refused and shows it	unchecked
+2026-12-31T16:59:24Z	desk-preconditions	amend	ec00e61	ffacac84857da673	was {"property":"approve runs only when the first sheet has no failing tests, and a refused step gives the same desk back","covers":"src/lib/desk.ts","command":"node verify/desk.mjs","level":"exhaustive"} evidence: A judge found the desk had nothing to check, so a sheet can now hide a flaw its tests miss: the first approval is refused and shows it	unchecked
+2026-12-31T16:59:25Z	desk-invariants	amend	ec00e61	ffacac84857da673	was {"property":"No approved sheet has failing tests","covers":"src/lib/desk.ts","command":"node verify/desk.mjs","level":"exhaustive"} evidence: A judge found the desk had nothing to check, so a sheet can now hide a flaw its tests miss: the first approval is refused and shows it	unchecked
+2026-12-31T16:59:26Z	desk-state	run	ec00e61	ffacac84857da673	exit 0, 0.5 s	holds
+2026-12-31T16:59:27Z	desk-liveness	run	ec00e61	ffacac84857da673	exit 0, 0.5 s	holds
+2026-12-31T16:59:27Z	desk-transitions	run	ec00e61	ffacac84857da673	exit 0, 0.5 s	holds
+2026-12-31T16:59:28Z	desk-preconditions	run	ec00e61	ffacac84857da673	exit 0, 0.5 s	holds
+2026-12-31T16:59:28Z	desk-postconditions	run	ec00e61	ffacac84857da673	exit 0, 0.5 s	holds
+2026-12-31T16:59:29Z	desk-invariants	run	ec00e61	ffacac84857da673	exit 0, 0.4 s	holds
+2026-12-31T16:59:29Z	scroll-place	run	ec00e61	38046b805d80fb20	exit 0, 4.8 s	holds
+2026-12-31T16:59:42Z	desk-state	sync	ec00e61	ffacac84857da673	Read approve and sendBack after the caught step was added. The promise is still true, and the check covers the new step	holds
+2026-12-31T16:59:42Z	desk-liveness	sync	ec00e61	ffacac84857da673	Read approve and sendBack after the caught step was added. The promise is still true, and the check covers the new step	holds
+2026-12-31T16:59:43Z	desk-postconditions	sync	ec00e61	ffacac84857da673	Read approve and sendBack after the caught step was added. The promise is still true, and the check covers the new step	holds
+2026-12-31T17:00:01Z	desk-invariants	mutate	ec00e61	ffacac84857da673	killed 14, survived 56, invalid 0. 70 planted. Report in verify/mutation/desk-invariants.txt	killed 14 of 70

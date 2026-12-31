@@ -7,7 +7,8 @@ import { placeAt, spanOf, type Span } from "./journey";
 /** What just happened on the desk. The scene plays it, the page says it. */
 export type DeskEvent = {
   n: number;
-  kind: "approved" | "returned" | "refused" | "reset";
+  /** "caught" is a stamp on a sheet that is wrong although its tests pass. */
+  kind: "approved" | "caught" | "returned" | "refused" | "reset";
   sheet?: Sheet;
 };
 
@@ -58,11 +59,8 @@ export const useStore = create<State>()((set, get) => {
     if (acting) return set({ hurry: true });
     if (!sheet) return;
     const next = step(desk);
-    set({
-      tooSoon: false,
-      desk: next,
-      event: { n: event.n + 1, kind: next === desk ? "refused" : kind, sheet },
-    });
+    const done = next === desk ? "refused" : next.queue[0]?.caught ? "caught" : kind;
+    set({ tooSoon: false, desk: next, event: { n: event.n + 1, kind: done, sheet } });
   };
   return {
     stop: 0,
@@ -107,47 +105,52 @@ export function shadeRoom(level?: number) {
   }
 }
 
-export function lightRoom(place: number) {
-  const dark = Math.abs(place - DESK) < 0.5;
+/** `ahead` is how far the page is in front of the camera. A jump past the desk leaves the light on. */
+export function lightRoom(place: number, ahead = 0) {
+  const dark = Math.abs(place - DESK) < 0.5 && Math.abs(ahead) < 0.8;
   if (dark !== useStore.getState().dark) useStore.getState().set({ dark });
 }
 
 /** Follows the page and keeps `journey.place` true. Returns the clean-up. */
 export function followScroll(): () => void {
   let spans: Span[] = [];
+  let pause = 0;
+  let width = innerWidth;
   const read = () => {
+    // After a turn the old measures are wrong, whichever event comes first.
+    if (width !== innerWidth) return measure();
     journey.place = placeAt(spans, scrollY + innerHeight / 2);
     const stop = Math.round(journey.place);
     if (stop !== useStore.getState().stop) useStore.getState().set({ stop });
-    if (!useStore.getState().sceneReady) lightRoom(journey.place);
+    if (useStore.getState().sceneReady) return;
+    // Without the lamps the room waits for a pause, so a jump past the desk does not flash.
+    clearTimeout(pause);
+    pause = window.setTimeout(() => lightRoom(journey.place), 80);
   };
+  // Turning a phone changes every height. The reader stays with the section on screen.
   const measure = () => {
+    const { stop } = useStore.getState();
+    const turned = width !== innerWidth;
+    width = innerWidth;
     spans = stops.map((id) => {
       const box = document.querySelector(`[data-stop="${id}"]`)!.getBoundingClientRect();
       return spanOf(box.top + scrollY, box.bottom + scrollY, innerHeight);
     });
-    read();
-  };
-  let width = innerWidth;
-  // Turning a phone changes every height. The reader stays with the section on screen.
-  const resize = () => {
-    const { stop } = useStore.getState();
-    measure();
-    if (width !== innerWidth && stop !== useStore.getState().stop) {
+    if (turned && Math.round(placeAt(spans, scrollY + innerHeight / 2)) !== stop) {
       const section = document.querySelector(`[data-stop="${stops[stop]}"]`)!;
       scrollBy({ top: section.getBoundingClientRect().top, behavior: "instant" });
-      read();
     }
-    width = innerWidth;
+    read();
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(document.body);
   addEventListener("scroll", read, { passive: true });
-  addEventListener("resize", resize);
+  addEventListener("resize", measure);
   measure();
   return () => {
     sizes.disconnect();
+    clearTimeout(pause);
     removeEventListener("scroll", read);
-    removeEventListener("resize", resize);
+    removeEventListener("resize", measure);
   };
 }

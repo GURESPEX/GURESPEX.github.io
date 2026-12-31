@@ -9,6 +9,12 @@ export type Sheet = {
   rev: number;
   tests: number;
   failing: number;
+  /** The change itself. */
+  lines: string[];
+  /** What the agent changes when the sheet goes back. `missed` is wrong although every test passes. */
+  fix?: { line: number; to: string; missed?: string };
+  /** The stamp came down on it, and what the tests missed came out. */
+  caught?: boolean;
 };
 
 export type Desk = {
@@ -26,33 +32,59 @@ export const newDesk = (): Desk => ({
       rev: 1,
       tests: 12,
       failing: 0,
+      lines: [
+        "function canSignIn(email, password) {",
+        "  if (!isEmail(email)) return false;",
+        "  return password !== null;",
+        "}",
+      ],
+      fix: { line: 2, to: '  return password !== "";', missed: "an empty password gets in" },
     },
     {
       id: "search",
-      title: "Speed up the search query",
+      title: "Search by several words",
       agent: "Build",
       rev: 1,
       tests: 18,
       failing: 2,
+      lines: [
+        'const words = text.split(" ");',
+        "return rows.filter((row) =>",
+        "  words.some((word) => row.has(word)),",
+        ");",
+      ],
+      fix: { line: 2, to: "  words.every((word) => row.has(word))," },
     },
     {
       id: "status",
-      title: "Show live status in the list",
+      title: "Test the live status",
       agent: "Test",
       rev: 1,
       tests: 9,
       failing: 0,
+      lines: [
+        'test("shows the live status", () => {',
+        '  hub.send("status", 7, "done");',
+        '  expect(row(7)).toHaveText("done");',
+        "});",
+      ],
     },
   ],
   approved: [],
 });
 
-export const canApprove = (desk: Desk): boolean => desk.queue[0]?.failing === 0;
+/** True when the stamp may come down on the first sheet. */
+export const canApprove = ({ queue: [sheet] }: Desk): boolean =>
+  sheet?.failing === 0 && !sheet.caught;
 
-/** Returns the same desk when the first sheet has failing tests or nothing waits. */
+/**
+ * Returns the same desk when the first sheet has failing tests, was caught before, or nothing
+ * waits. A sheet with something the tests missed stays on the desk, caught.
+ */
 export function approve(desk: Desk): Desk {
   if (!canApprove(desk)) return desk;
   const [sheet, ...rest] = desk.queue;
+  if (sheet.fix) return { ...desk, queue: [{ ...sheet, caught: true }, ...rest] };
   return { queue: rest, approved: [...desk.approved, sheet] };
 }
 
@@ -60,5 +92,7 @@ export function approve(desk: Desk): Desk {
 export function sendBack(desk: Desk): Desk {
   const [sheet, ...rest] = desk.queue;
   if (!sheet) return desk;
-  return { ...desk, queue: [...rest, { ...sheet, rev: sheet.rev + 1, failing: 0 }] };
+  const { fix, caught: _, ...same } = sheet;
+  const lines = sheet.lines.map((line, i) => (i === fix?.line ? fix.to : line));
+  return { ...desk, queue: [...rest, { ...same, lines, rev: sheet.rev + 1, failing: 0 }] };
 }

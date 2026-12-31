@@ -19,6 +19,8 @@ type View = {
   /** How high the object is, for the upper half of an upright screen, and its middle there. */
   tall: number;
   mid?: number;
+  /** The same as `fit`, for an upright window. */
+  slim?: number;
 };
 
 const views: Record<Stop, View> = {
@@ -27,7 +29,17 @@ const views: Record<Stop, View> = {
   "job-1": { turn: -18, rise: -5, dist: 11, fit: 4.8, side: -1, up: 0, tall: 3.4 },
   "job-2": { turn: 20, rise: 5, dist: 10, fit: 4, side: 1, up: 0, tall: 3.4 },
   "job-3": { turn: -16, rise: 8, dist: 10.5, fit: 4.6, side: -1, up: 0, tall: 3.4 },
-  desk: { turn: -8, rise: 32, dist: 10.5, fit: 4.7, side: 1, up: 0.45, tall: 3.2, mid: -0.75 },
+  desk: {
+    turn: -8,
+    rise: 32,
+    dist: 10.5,
+    fit: 4.7,
+    slim: 5.1,
+    side: 1,
+    up: 0.45,
+    tall: 3.9,
+    mid: -0.6,
+  },
   projects: { turn: 0, rise: 19, dist: 11.5, fit: 5.2, side: 1, up: 0, tall: 3.4 },
   skills: { turn: -24, rise: 24, dist: 9.5, fit: 4.2, side: -1, up: 0.2, tall: 3.4 },
   contact: { turn: 8, rise: 23, dist: 11, fit: 5.2, side: 1, up: -0.1, tall: 3.4 },
@@ -49,6 +61,7 @@ const keys = {
   fit: list("fit"),
   tall: list("tall"),
   mid: list("mid"),
+  slim: stops.map((s) => views[s].slim ?? views[s].fit),
   side: list("side"),
   x: stops.map((s) => focus[s][0]),
   y: stops.map((s, i) => focus[s][1] + list("up")[i]),
@@ -67,7 +80,7 @@ export function Rig() {
       ? Math.round(journey.place)
       : THREE.MathUtils.damp(travel.place, journey.place, 7, dt);
     const p = travel.place;
-    lightRoom(p);
+    lightRoom(p, journey.place - p);
     // Says where the camera stands, or nothing while it moves. The browser tests wait for it.
     const rest = Math.abs(p - journey.place) < 0.002 ? stops[Math.round(p)] : "";
     const { dataset } = document.documentElement;
@@ -79,7 +92,8 @@ export function Rig() {
 
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const share = wide ? 0.52 : 0.94;
-    const needed = between(keys.fit, p) / (2 * half * (size.width / size.height) * share);
+    const needed =
+      between(wide ? keys.fit : keys.slim, p) / (2 * half * (size.width / size.height) * share);
     const room = wide ? 0.88 : 0.5 - BAR / size.height;
     const dist = Math.max(
       wide ? between(keys.dist, p) : 0,

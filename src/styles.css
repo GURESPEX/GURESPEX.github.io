@@ -36,6 +36,14 @@
   box-sizing: border-box;
 }
 
+/* A very wide window: larger words, and both halves closer to the middle. */
+@media (min-width: 1800px) {
+  :root {
+    --edge: max(80px, (100vw - 1720px) / 2);
+    font-size: 112.5%;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -100,6 +108,16 @@ h1 {
 
   .mail.mail a {
     font-size: 1rem;
+  }
+}
+
+@media (max-width: 319px) {
+  h1 {
+    font-size: 1.7rem;
+  }
+
+  .bar-name {
+    font-size: 0.8125rem;
   }
 }
 
@@ -432,6 +450,30 @@ main {
   color: var(--good);
 }
 
+.ticket-code {
+  margin: 4px 0;
+  display: grid;
+  font:
+    500 0.875rem/1.5 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 359px) {
+  .ticket-code {
+    font-size: 0.75rem;
+  }
+}
+
+.missed {
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bad) 26%, transparent);
+}
+
 .ticket-said {
   min-height: 1.55em;
 }
@@ -469,6 +511,7 @@ main {
 
 .projects summary {
   min-height: 48px;
+  scroll-margin-top: calc(var(--bar) + 8px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -542,7 +585,17 @@ main {
   color: var(--soft);
 }
 
+.skills dd {
+  color: var(--soft);
+}
+
+.used {
+  color: var(--ink);
+  font-weight: 560;
+}
+
 .picked {
+  font-weight: 560;
   color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -647,17 +700,104 @@ main {
   .text,
   .hero .text {
     width: 100%;
-    padding: 24px var(--edge) 40px;
+    padding: 20px var(--edge) 40px;
     background: var(--fog);
     box-shadow: none;
+  }
+
+  /* Close to the capsule it talks about. */
+  .hero .note {
+    order: -1;
+  }
+}
+
+/* Little room: the names stand in two columns and the picked project opens below them, so the names,
+   the words and the table are on screen together. */
+@supports selector(::details-content) {
+  @media (max-width: 859px) and (orientation: portrait), (max-height: 480px) {
+    .projects {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 20px;
+      border: 0;
+    }
+
+    .projects details {
+      display: contents;
+    }
+
+    .projects details::details-content {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+
+    .projects summary {
+      border-top: 1px solid var(--line);
+      font-size: 1rem;
+      line-height: 1.25;
+      gap: 8px;
+    }
+
+    .projects details p:first-of-type {
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+  }
+}
+
+/* A phone on its side: the decision comes first and the ground stays close to the words. */
+@media (max-height: 480px) {
+  .stop {
+    padding-block: calc(var(--bar) + 8px) 12px;
+    align-items: flex-start;
+  }
+
+  .text {
+    gap: 10px;
+    box-shadow: 0 0 12px 12px var(--ground);
+  }
+
+  #desk .text {
+    gap: 8px;
+  }
+
+  #desk .ticket {
+    order: -1;
+    margin: 0;
+    padding: 10px 16px;
+    gap: 2px;
+  }
+
+  #desk h2 {
+    order: -2;
+    font-size: 1.375rem;
   }
 }
 
 /* A short phone gives the words a little more, so the first button is on the first screen. */
 @media (max-width: 859px) and (max-height: 700px) and (orientation: portrait) {
   .stop.hero {
-    padding-top: 41vh;
-    padding-top: 41svh;
+    padding-top: 37vh;
+    padding-top: 37svh;
+  }
+
+  .hero .text {
+    padding-top: 12px;
+    gap: 10px;
+  }
+
+  .hero .lead {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .stop#desk {
+    padding-top: 44vh;
+    padding-top: 44svh;
+  }
+
+  .stop#desk h2 {
+    font-size: 1.25rem;
   }
 }
 

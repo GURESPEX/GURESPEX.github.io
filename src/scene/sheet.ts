@@ -83,13 +83,18 @@ export function drawWork(paper: PaperSheet, sheet: Sheet, seal?: "approved" | "r
     }
     g.fillText(line, 60, y);
 
-    // The changed lines, then one tick for each test.
-    y += 60;
-    [420, 560, 380, 610, 500].forEach((long, i) => {
-      g.fillStyle = i === 1 || i === 3 ? "#b9c5f5" : "#ccd3d8";
-      g.fillRect(60, y + i * 34, long, 14);
+    // The change, then one tick for each test.
+    y += 72;
+    g.font = "500 27px ui-monospace, Consolas, Menlo, monospace";
+    sheet.lines.forEach((code, i) => {
+      if (sheet.caught && i === sheet.fix?.line) {
+        g.fillStyle = "#f3b9ae";
+        g.fillRect(44, y + i * 42 - 31, w - 88, 42);
+      }
+      g.fillStyle = ink;
+      g.fillText(code, 60, y + i * 42);
     });
-    y += 220;
+    y += sheet.lines.length * 42 + 44;
     g.font = font(32, 600);
     g.fillStyle = sheet.failing ? "#a3200f" : "#14572f";
     g.fillText(
@@ -114,9 +119,14 @@ export function drawWork(paper: PaperSheet, sheet: Sheet, seal?: "approved" | "r
       g.lineWidth = 9;
       g.strokeRect(36, y - 50, 410, 170);
     }
-    if (seal === "approved") {
+    if (seal === "approved" || sheet.caught) {
       g.translate(w - 250, 885);
       drawMark(g, 200, -0.09);
+      if (sheet.caught) {
+        g.fillStyle = "#c22a14";
+        g.rotate(-0.4);
+        g.fillRect(-230, -8, 460, 16);
+      }
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
   });

@@ -1,4 +1,6 @@
-import { skills } from "../content";
+import { skills, usedIn } from "../content";
 
-/** One card per skill, in drawer order. */
-export const cards = skills.flatMap(({ group, items }) => items.map((name) => ({ name, group })));
+/** One card for each skill that the work on this page used, in drawer order. */
+export const cards = skills.flatMap(({ group, items }) =>
+  items.flatMap((name) => (usedIn[name] ? [{ name, group, use: usedIn[name] }] : [])),
+);

@@ -11,7 +11,7 @@ import { overPage, useGrab } from "./useGrab";
 
 const W = 1.9;
 const H = 1.12;
-const GAP = 0.074;
+const GAP = 0.2;
 const FRONT = 1.45;
 const FLOOR = -0.95;
 const COLS = 5;
@@ -48,7 +48,10 @@ export function Drawer() {
         g.font = font(card.name.length > 13 ? 38 : 50, 680, true);
         g.fillText(card.name, 22, 122, CELL_W - 44);
         g.fillStyle = "#d3d9dd";
-        for (let y = 156; y < CELL_H - 10; y += 24) g.fillRect(24, y, CELL_W - 48, 2);
+        g.fillRect(24, 150, CELL_W - 48, 2);
+        g.fillStyle = "#434c54";
+        g.font = font(23, 500);
+        g.fillText(card.use, 24, 190, CELL_W - 48);
         g.restore();
       });
     });
@@ -74,7 +77,7 @@ export function Drawer() {
       from.current = useStore.getState().card;
     },
     move: (_dx, _dy, totalX, totalY) => {
-      const goal = from.current + (totalY - totalX) / 16;
+      const goal = from.current + (totalY - totalX) / 36;
       const card = THREE.MathUtils.clamp(Math.round(goal), 0, cards.length - 1);
       past.current = THREE.MathUtils.clamp(goal - card, -6, 6);
       pick(card);
@@ -105,12 +108,10 @@ export function Drawer() {
 
   const long = cards.length * GAP + 0.5;
   const back = FRONT + 0.3 - long;
-  let first = 0;
-  const tabs = skills.flatMap(({ items }, g) => {
-    const start = first;
-    first += items.length;
-    return [{ start, x: -W / 2 + 0.2 + g * 0.375 }];
-  });
+  const tabs = skills.map(({ group }, g) => ({
+    start: cards.findIndex((card) => card.group === group),
+    x: -W / 2 + 0.2 + g * 0.375,
+  }));
 
   return (
     <At stop="skills">
