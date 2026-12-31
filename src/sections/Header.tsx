@@ -17,10 +17,6 @@ export function Header() {
       <a className="bar-name" href="#top" aria-label={person.name} translate="no">
         {first} <span>{last}</span>
       </a>
-      <a className="button bar-mail" href={`mailto:${person.email}`}>
-        <Icon name="mail" />
-        Email me
-      </a>
       {/* A row of links on wide screens, and a menu that opens without a script on phones. */}
       <button type="button" className="bar-menu" popoverTarget="sections">
         <Icon name="menu" />
@@ -39,6 +35,10 @@ export function Header() {
           </a>
         ))}
       </nav>
+      <a className="button bar-mail" href={`mailto:${person.email}`}>
+        <Icon name="mail" />
+        Email me
+      </a>
     </header>
   )
 }

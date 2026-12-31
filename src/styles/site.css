@@ -219,8 +219,11 @@ a {
   color: var(--ink);
 }
 
+.bar .bar-mail:focus-visible {
+  outline-color: var(--agent);
+}
+
 .bar .bar-mail {
-  order: 1;
   height: 44px;
   min-height: 44px;
   padding-block: 0;
@@ -432,8 +435,20 @@ h1 span {
 }
 
 .floor p {
-  flex-basis: 100%;
+  padding: 8px 12px;
+  background: var(--plate);
   font-weight: 600;
+}
+
+/* A break before the note, so it gets a row of its own and stays as wide as its words. */
+.floor:has(p:not(:empty))::after {
+  content: '';
+  order: 1;
+  flex-basis: 100%;
+}
+
+.floor p {
+  order: 2;
 }
 
 .floor p:empty {
@@ -772,12 +787,10 @@ h1 span {
 /* Too narrow for a row of words: the links go in a menu. */
 @media (max-width: 50em) {
   .bar-menu {
-    order: 2;
     display: flex;
     align-items: center;
     gap: 8px;
     height: var(--bar);
-    margin-right: -12px;
     padding-inline: 12px;
     border: 0;
     background: none;
@@ -1002,6 +1015,10 @@ h1 span {
     position: relative;
     flex-wrap: nowrap;
     gap: 8px;
+  }
+
+  .floor:has(p)::after {
+    display: none;
   }
 
   .floor p {

@@ -340,7 +340,10 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // At the desk the work comes first: a glance over the shoulder, not a stare.
     const reach = shot.pose === 'desk' ? 0.55 : 1
     const yaw = MathUtils.clamp(toCamera * reach + aimX, -1.15, 1.15) * (1 - m.attend)
-    const pitch = MathUtils.clamp(-aimY, -0.35, 0.4)
+    // From a high camera the face would be all hair, so he looks up to it.
+    const away = Math.hypot(lens.position.x - spot.x, lens.position.z - spot.z)
+    const rise = Math.atan2(lens.position.y - spot.y, away)
+    const pitch = MathUtils.clamp(-aimY - rise * 0.8, -0.45, 0.2)
     m.yaw = cut || still ? yaw : damp(m.yaw, yaw, 7, dt)
     m.pitch = cut || still ? pitch : damp(m.pitch, pitch, 7, dt)
     // Two nods: the head comes up from the job and goes down again, twice, and then it ships.
