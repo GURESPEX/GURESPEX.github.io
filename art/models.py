@@ -34,8 +34,9 @@ CRT = (112, 96, 32, 32)
 KEYS = (144, 96, 48, 16)
 DESK = (65, 145, 30, 30)
 METAL = (96, 144, 32, 32)
-SIGN_REVIEW = (132, 144, 56, 16)
-SIGN_SHIP = (132, 160, 56, 16)
+# Both signs are six letters wide, SHIP with a blank on each side.
+SIGN_REVIEW = (132.75, 144, 54, 16)
+SIGN_SHIP = (132.75, 160, 54, 16)
 SHUTTER = (192, 64, 64, 64)
 BELT = (192, 128, 32, 32)
 PANEL = (224, 128, 32, 32)
@@ -296,11 +297,11 @@ def unit():
 
 
 def sign(shape, half, y, low, high, rect):
-    """A plate in eight strips: the bent textures would tear the letters on one big face."""
+    """A plate cut between its letters: every corner snaps to a whole pixel, and a cut through a letter tears it."""
     left, top, width, height = rect
-    for k in range(8):
-        a, b = (half * (k / 4 - 1), half * ((k + 1) / 4 - 1))
-        strip = (left + width * k / 8, top, width / 8, height)
+    for k in range(6):
+        a, b = (half * (k / 3 - 1), half * ((k + 1) / 3 - 1))
+        strip = (left + width * k / 6, top, width / 6, height)
         shape.quad((a, y, low), (b, y, low), (b, y, high), (a, y, high), strip)
 
 

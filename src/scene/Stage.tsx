@@ -49,7 +49,7 @@ const SHOW = 1.2
 /** Seconds without a job before one comes by itself. */
 const REST = 5
 /** Where the job on the first screen lies: beside the belt, so the agent carries it along the counter. */
-const INTRO: [number, number] = [2.1, 1.8]
+const INTRO: [number, number] = [1.25, 1.7]
 const HEAD: Array<[from: number, pitch: number]> = [
   [0, 0.5],
   [1.4, -0.14],
@@ -242,6 +242,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     ready: false,
     beat: false,
     leaving: new Map<number, number>(),
+    ages: new Map<number, number>(),
     dissolve: null as ReturnType<typeof createDissolve> | null,
   })
 
@@ -394,7 +395,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // A low, wide band has room to spare: he steps aside for the words in its corner.
     const low = portrait && name === 'hero' && lens.aspect > view.band.height * 2
     const aside = low ? 0.1 : frame.shift[0]
-    if (name === 'review') fit(1.26, view.floor)
+    if (name === 'review') fit(1.62, view.floor)
     if (name === 'door') fit(3, view.floor)
     if (name === 'method') lift = 0.5 - view.floor.middle
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
@@ -528,6 +529,10 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       if (!job) return
       let { x, z } = job
       let y = place[job.stage]
+      const age = (m.ages.get(job.id) ?? 0) + dt
+      m.ages.set(job.id, age)
+      // A new job drops onto the floor.
+      if (!still && job.stage === 'claimed') y = Math.max(0, 1.2 - age * age * 14)
       if (job.stage === 'review') {
         // From the agent's hands up onto the counter, in view of the wide camera.
         const up = still ? 1 : MathUtils.clamp(read / 0.35, 0, 1)
@@ -569,9 +574,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
   return <primitive object={parts.root} />
 }
 
-/** Big enough that about 300 rows fill the window, and never a fraction of a CSS pixel. */
+/** About 360 rows fill the window. The smallest phones get single pixels, or the signs cannot be read. */
 function pixelSize() {
-  return Math.max(2, Math.round(window.innerHeight / 300))
+  return Math.max(window.innerWidth < 380 ? 1 : 2, Math.round(window.innerHeight / 360))
 }
 
 export default function Stage({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {

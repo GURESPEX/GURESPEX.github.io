@@ -30,15 +30,6 @@ export const Route = createFileRoute('/cv')({
       </header>
       <p>{person.summary}</p>
 
-      <h2>Focus</h2>
-      <ul>
-        {focus.map((item) => (
-          <li key={item.name}>
-            <b>{item.printed ?? item.name}.</b> {item.proof}
-          </li>
-        ))}
-      </ul>
-
       <h2>Experience</h2>
       {jobs.map((job) => (
         <section key={job.from}>
@@ -73,6 +64,15 @@ export const Route = createFileRoute('/cv')({
           <b>{group.name}:</b> {group.items.join(', ')}
         </p>
       ))}
+
+      <h2>Focus</h2>
+      <ul>
+        {focus.map((item) => (
+          <li key={item.name}>
+            <b>{item.printed ?? item.name}.</b> {item.proof}
+          </li>
+        ))}
+      </ul>
 
       <h2>Education</h2>
       <h3>

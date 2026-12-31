@@ -55,9 +55,12 @@ export function readScroll() {
     if (box.top > line) break
     if (gap) {
       const plate = section.querySelector('.plate')!.getBoundingClientRect().top
+      // The page ends at Contact, so there he keeps to what is open below the header.
+      const bar = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0
+      const top = section.id === 'contact' ? Math.max(box.top, bar) : box.top
       view.gap = {
-        middle: (box.top + plate) / 2 / window.innerHeight,
-        height: (plate - box.top) / window.innerHeight,
+        middle: (top + plate) / 2 / window.innerHeight,
+        height: Math.max(plate - top, 60) / window.innerHeight,
       }
     }
     view.shot = section.dataset.shot as ShotName

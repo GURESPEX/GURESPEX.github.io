@@ -356,6 +356,35 @@ test('nothing sticks out sideways, from 320 to 1920, and with 200% text @every-e
   }
 })
 
+test('the caption never covers the name, with 200% text either', async ({ page }) => {
+  await page.goto('/')
+  await sceneReady(page)
+  await expect(page.locator('.caption')).toBeVisible({ timeout: 20_000 })
+  const meet = () =>
+    page.evaluate(() => {
+      const [a, b] = ['.caption', '.hero-text'].map((name) =>
+        document.querySelector(name)!.getBoundingClientRect(),
+      )
+      return a!.left < b!.right && b!.left < a!.right && a!.top < b!.bottom && b!.top < a!.bottom
+    })
+  // The words change while the sizes are tried, so they are held.
+  await page.getByRole('button', { name: 'Pause the scene' }).first().dispatchEvent('click')
+  for (const text of ['100%', '200%']) {
+    await page.addStyleTag({ content: `html { font-size: ${text} }` })
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [844, 390],
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      expect(await meet(), `${width} wide, ${text} text`).toBe(false)
+    }
+  }
+})
+
 test('the address can be copied, and a refused copy says what to do', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')

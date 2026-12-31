@@ -38,14 +38,14 @@ export const SHOTS = {
   },
   method: {
     pose: 'counter',
-    wide: { eye: [-3.4, 3.1, 7.4], look: [0.6, 0.75, 1.2], fov: 36, shift: [0, 0.14] },
-    tall: { eye: [-2.6, 3.4, 7.6], look: [0, 0.8, 1.2], fov: 46, shift: [0, 0.22] },
+    wide: { eye: [-3.4, 3.1, 7.4], look: [0.7, 0.7, 1.7], fov: 40, shift: [0, 0.14] },
+    tall: { eye: [-2.6, 3.4, 7.6], look: [0, 0.75, 1.75], fov: 50, shift: [0, 0.22] },
   },
   // The close look while a job is read. It takes over from `method` and is never named by a section.
   review: {
     pose: 'counter',
-    wide: { eye: [2.0, 1.66, 2.1], look: [0.2, 1.21, 0.25], fov: 30, shift: [0, 0] },
-    tall: { eye: [2.0, 1.66, 2.1], look: [0.2, 1.21, 0.25], fov: 30, shift: [0, 0] },
+    wide: { eye: [2.0, 1.66, 2.1], look: [0.2, 1.08, 0.25], fov: 30, shift: [0, 0] },
+    tall: { eye: [2.0, 1.66, 2.1], look: [0.2, 1.08, 0.25], fov: 30, shift: [0, 0] },
   },
   // Over his shoulder, down the belt to the door.
   door: {

@@ -365,7 +365,7 @@ html:not([data-live]) .bar-pause {
 
 .hero-text {
   min-width: 0;
-  max-width: 50rem;
+  max-width: min(50rem, 57vw);
 }
 
 .on-paper {
@@ -848,9 +848,10 @@ html:not([data-live]) .floor {
 
 /* Tall screens: the scene is a window above the words. */
 @media (max-aspect-ratio: 9/10) {
+  /* However large the text, there is room for the head and the caption above the words. */
   .hero {
     align-items: flex-end;
-    padding: 0 var(--gutter) 16px;
+    padding: 124px var(--gutter) 16px;
   }
 
   .hero-text {
@@ -862,7 +863,7 @@ html:not([data-live]) .floor {
   .caption {
     inset: 16px auto auto var(--gutter);
     padding: 4px 10px;
-    font-size: 1.0625rem;
+    font-size: min(1.0625rem, 5vw);
   }
 
   .side {
@@ -872,6 +873,10 @@ html:not([data-live]) .floor {
 
   .side .plate {
     width: 100%;
+  }
+
+  .contact {
+    padding-bottom: 16px;
   }
 
   .window {
@@ -1141,11 +1146,6 @@ html:not([data-live]) .floor {
 @media (max-width: 21em) {
   :root {
     --gutter: 12px;
-  }
-
-  /* Room for the head above the words. */
-  .hero {
-    padding-top: 124px;
   }
 
   .hero-text {
