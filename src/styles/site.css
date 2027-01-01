@@ -461,7 +461,7 @@ html[data-walk] .hold {
 /* Every line gets its stretch of the walk while the words wait. */
 @media (min-height: 600px) {
   html[data-walk] .stop {
-    min-height: calc(100svh + var(--points, 1) * 24svh);
+    min-height: calc(100svh + var(--points, 1) * 18svh);
   }
 
   html[data-walk] .hold {
@@ -572,6 +572,7 @@ html:not([data-live]) .pin {
   gap: 8px;
   max-width: 100%;
   min-height: 48px;
+  white-space: nowrap;
   padding: 8px 18px 8px 14px;
   border: 2px solid var(--ink);
   border-radius: 12px;
@@ -670,6 +671,13 @@ h1 span {
   margin-top: 6px;
   font-size: 1.125rem;
   font-weight: 600;
+}
+
+.job small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .lead {
@@ -941,7 +949,7 @@ html:not([data-walk]) :is(.now, .controls) {
 
 /* ---------------------------------------------------------------- smaller screens */
 
-@media (max-height: 759px) and (min-width: 1101px) {
+@media (max-height: 799px) and (min-width: 861px) {
   .method-plate {
     padding: 14px 24px 10px;
   }
@@ -991,17 +999,30 @@ html:not([data-walk]) :is(.now, .controls) {
     display: none;
   }
 
-  .steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .tools > * {
     width: 56px;
+  }
+
+  .steps h3 {
+    font-size: 1.375rem;
+  }
+
+  .steps h3 .icon {
+    display: none;
+  }
+
+  .steps .line {
+    padding-inline: 8px;
+    font-size: 0.875rem;
   }
 }
 
 /* Too narrow for the milestones' names: the rail stays, the names open as a list. */
 @media (max-width: 860px), (max-height: 480px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   :root {
     --route: 56px;
   }
@@ -1139,6 +1160,12 @@ html:not([data-walk]) :is(.now, .controls) {
 
 /* The hall becomes a band over the words. The same words stand in guide.ts. */
 @media (max-width: 860px) and (orientation: portrait), (max-width: 599px) {
+  .proof {
+    gap: 2px;
+    padding: 8px 10px;
+    font-size: 0.75rem;
+  }
+
   :root {
     --band: 36svh;
     --side: 0px;
@@ -1278,6 +1305,10 @@ html:not([data-walk]) :is(.now, .controls) {
 @media (max-width: 599px) and (max-height: 700px) {
   :root {
     --band: 28svh;
+  }
+
+  .job small {
+    font-size: 0.8125rem;
   }
 
   .hero-text {

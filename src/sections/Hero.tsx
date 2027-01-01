@@ -14,6 +14,9 @@ export function Hero() {
         <p className="role">{person.role}</p>
         <p className="job">
           {person.job}, since {jobs[0]!.from}
+          <small>
+            Before: co-op at Techcons Biz, {jobs[1]!.from} to {jobs[1]!.to}
+          </small>
         </p>
         <p className="lead">{person.summary}</p>
         <div className="actions">

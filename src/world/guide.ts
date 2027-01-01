@@ -74,7 +74,13 @@ export const guide = {
   /** Goes to a thing of a stop, smoothly unless the visitor asked for less motion. */
   go(id: StopId, point = 0) {
     measure()
-    const top = scrollFor(holds, id, point)
+    this.to(scrollFor(holds, id, point))
+  },
+  /** The visitor asked for less motion. */
+  get calm() {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches
+  },
+  to(top: number) {
     if (lenis) lenis.scrollTo(top, { duration: 1.4 })
     else window.scrollTo({ top })
   },

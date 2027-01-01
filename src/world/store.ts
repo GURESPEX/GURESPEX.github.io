@@ -85,6 +85,11 @@ export const line = {
     paused = value
     publish()
   },
+  /** For a visitor who asked for no motion: the work is done at once, up to his desk. */
+  finish() {
+    for (let i = 0; i < 3600 && world.pads[DESK] === null; i++) world = step(world, 1 / 30)
+    publish()
+  },
   tick(seconds: number) {
     if (paused) return
     world = step(world, seconds)

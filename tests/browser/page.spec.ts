@@ -118,7 +118,8 @@ test('says who, what and how to make contact before any scrolling @every-engine'
     page.getByText(person.role, { exact: true }),
     page.locator('.hero').getByRole('link', { name: 'Email me' }),
     page.locator('.hero').getByRole('link', { name: 'CV as PDF' }),
-    page.getByText(`${person.job}, since ${jobs[0]!.from}`, { exact: true }),
+    page.getByText(`${person.job}, since ${jobs[0]!.from}`),
+    page.getByText(`Before: co-op at Techcons Biz, ${jobs[1]!.from} to ${jobs[1]!.to}`),
   ]) {
     const box = (await item.boundingBox())!
     expect(box.y + box.height).toBeLessThanOrEqual(height)
@@ -235,7 +236,7 @@ test('the visitor sends a job, and nothing ships before it is signed off @every-
   const news = page.locator('#method').getByRole('status')
   const sign = page.getByRole('button', { name: 'Sign it off' })
   await page.getByRole('button', { name: 'Send a job' }).click()
-  await expect(news).toHaveText(/Your job is on the first pad|The line is full/)
+  await expect(news).toHaveText(/Your job has joined the line|The line is full/)
   await expect(sign).toHaveAttribute('aria-disabled', 'false', { timeout: 45_000 })
   await sign.click()
   // The evidence and the stamp are on screen, whatever step the visitor was reading.
@@ -317,6 +318,24 @@ test.describe('with reduced motion', () => {
     await page.waitForTimeout(900)
     expect(first.equals(await shot())).toBe(true)
     await expect(page.locator('#method h2')).toBeInViewport()
+  })
+
+  test('a job can still be sent and signed off', async ({ page }) => {
+    await page.goto('/')
+    await sceneReady(page)
+    if (isBand(page)) await page.locator('button.here').click()
+    await page.locator('.track a[href="#method"]').click()
+    const sign = page.getByRole('button', { name: 'Sign it off' })
+    const news = page.locator('#method [role="status"]')
+    for (let shipped = 1; shipped < 4; shipped++) {
+      await page.getByRole('button', { name: 'Send a job' }).click()
+      await expect(sign).toHaveAttribute('aria-disabled', 'false')
+      await sign.click()
+      await expect(news).toContainText('shipped so far')
+      await expect(sign).toHaveAttribute('aria-disabled', 'true')
+      // On a phone the desk is further down the page, and the page comes back to the button.
+      await expect(sign).toBeInViewport()
+    }
   })
 })
 

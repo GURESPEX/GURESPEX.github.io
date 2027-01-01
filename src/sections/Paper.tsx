@@ -77,5 +77,6 @@ export const Paper = () => (
     <p>
       {education.honors}. Cumulative GPA {education.gpa}. {education.college}.
     </p>
+    <p>Courses in AI: {education.courses.join(', ')}.</p>
   </>
 )

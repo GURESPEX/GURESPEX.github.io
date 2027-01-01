@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { jobs, projects, skills } from '../../src/data/cv'
-import { placeAt, POINTS, scrollFor, STOPS } from '../../src/world/tour'
+import hall from '../../src/world/hall.json'
+import { PADS, SIZE } from '../../src/world/line'
+import { laneAt, placeAt, POINTS, scrollFor, STOPS } from '../../src/world/tour'
 
 const holds = STOPS.map((id, k) => ({ id, from: k * 1000, to: k * 1000 + 600 }))
 
@@ -11,6 +13,21 @@ describe('the tour', () => {
     })
     expect(POINTS.projects).toHaveLength(projects.length)
     expect(POINTS.skills).toHaveLength(skills.length)
+  })
+
+  it('takes him behind the robots for as long as he is by their line, and never through them', () => {
+    const line = [PADS[0]! - 1, PADS.at(-1)! + 1]
+    for (let x = hall.stops.hero; x <= hall.stops.contact; x += 0.02) {
+      if (x > line[0]! && x < line[1]!) {
+        expect(laneAt(x)).toBeLessThan(hall.line.z - SIZE.robot - 0.25)
+      }
+      expect(Math.abs(laneAt(x + 0.02) - laneAt(x))).toBeLessThan(0.02)
+    }
+    for (const stop of STOPS) {
+      for (const { him } of POINTS[stop]) {
+        expect(laneAt(him)).toBeCloseTo(stop === 'method' ? hall.behind : hall.lane)
+      }
+    }
   })
 
   it('moves on without a jump, and the robot on the route never goes back', () => {

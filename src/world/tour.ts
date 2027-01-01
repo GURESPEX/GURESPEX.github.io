@@ -39,7 +39,7 @@ export const POINTS: Record<StopId, Array<Point>> = {
   ]),
   method: [
     ...PADS.slice(0, DESK).map((_, k) => ({ x: strip(k).bench, him: PADS[k]! })),
-    { x: PADS[DESK]! - 0.2, him: PADS[DESK]! + 0.72 },
+    { x: PADS[DESK]! + 0.85, him: PADS[DESK]! - 0.7 },
   ],
   projects: at(
     'projects',
@@ -80,6 +80,13 @@ export type Place = {
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const ease = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** How far from the visitor he walks at `x`. By the line of robots he walks behind them, so he never
+ * hides one, and he changes lanes before the first pad and after the last. */
+export function laneAt(x: number) {
+  const back = Math.min((x - PADS[0]! + 5) / 3.4, (PADS[DESK]! + 4.4 - x) / 3.4)
+  return mix(hall.lane, hall.behind, ease(clamp(back)))
+}
 
 /** Within a stop he stays beside a thing for most of its share, and walks to the next for the rest. */
 function within(points: Array<Point>, t: number) {

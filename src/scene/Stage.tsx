@@ -23,7 +23,7 @@ import { BAND, guide } from '../world/guide'
 import hall from '../world/hall.json'
 import { DESK, feeling, PADS, RAIL, SECONDS, SIZE } from '../world/line'
 import { line } from '../world/store'
-import { POINTS, STOPS } from '../world/tour'
+import { laneAt, POINTS, STOPS } from '../world/tour'
 import type { StopId } from '../world/tour'
 import { glide, walkTo } from '../world/walk'
 import { loadPack } from './load'
@@ -91,8 +91,7 @@ const FRAMES: Record<StopId, { w: number; h: number; y: number }> = {
 const LENS = 30
 /** The depth at which those metres are measured: between him and the things on the wall. */
 const PLANE = -0.7
-const LANE = hall.lane
-/** The little robot keeps to its own lane, between him and the line, so they never meet. */
+/** The little robot keeps to its own lane, between his and the line's. */
 const PET = { z: 0.42, gap: 0.9 }
 const LINE_Z = hall.line.z
 const COLORS = ['#f0a63c', '#5b78ff', '#3fb585', '#ea6a58', '#a47be0']
@@ -127,7 +126,7 @@ function build({ room, robot, person, atlas, skin, sky, tiles }: Assets) {
   const kit = { pack: robot.pack, shapes: robot.shapes, map: atlas }
   const himLight = noLight()
   const him = new Person(person.shapes.get('person')!, person.pack.bones!, skin, himLight)
-  him.mesh.position.set(POINTS.hero[0]!.him, 0, LANE)
+  him.mesh.position.set(POINTS.hero[0]!.him, 0, hall.lane)
   root.add(him.mesh)
 
   const crew = COLORS.map((color, k) => new Robot(kit, color, k))
@@ -364,13 +363,15 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
           Math.max(2.6, metres * aspect * 0.5 + 0.9 + Math.abs(focus - goal)),
         )
     const jumped = Math.abs(m.walker.x - before) > 1
-    const moved = jumped ? 0 : m.walker.x - before
+    const lane = laneAt(m.walker.x)
+    const slope = (laneAt(m.walker.x + 0.05) - laneAt(m.walker.x - 0.05)) / 0.1
+    const moved = jumped ? 0 : Math.hypot(m.walker.x - before, lane - laneAt(before))
     const thing = POINTS[STOPS[place.stop]!][place.point]!
     const toThing = Math.sign(thing.x - m.walker.x) || 1
     const stop = STOPS[place.stop]!
     const walking = Math.abs(m.walker.speed) > 0.12
     const turn = walking
-      ? m.walker.facing * 1.36
+      ? m.walker.facing * 1.36 - Math.atan(slope)
       : stop === 'hero' || stop === 'contact'
         ? 0.12
         : toThing * 0.42
@@ -396,7 +397,7 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
                 : 'show'
     // He looks where the visitor points. Otherwise at the thing, and at the visitor now and then.
     const glance = m.time % 7 < 2.6 || stop === 'hero' || stop === 'contact'
-    const eyes = new Vector3(m.walker.x, 1.6, LANE).project(camera)
+    const eyes = new Vector3(m.walker.x, 1.6, lane).project(camera)
     const follow =
       look.in && !calm && !walking
         ? (look.x - eyes.x) * 0.9
@@ -404,12 +405,12 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
           ? 0.05
           : toThing * 0.85
     parts.light(parts.himLight, m.walker.x)
-    parts.him.mesh.position.set(m.walker.x, 0, LANE)
+    parts.him.mesh.position.set(m.walker.x, 0, lane)
     parts.him.mesh.rotation.y = m.turn
     parts.him.update(
       {
-        moved: Math.abs(moved),
-        speed: Math.abs(m.walker.speed),
+        moved,
+        speed: Math.abs(m.walker.speed) * Math.hypot(1, slope),
         turn: m.turn,
         look: walking ? -m.turn * 0.34 : follow - m.turn * 0.7,
         nod: desk ? 0.35 : look.in && !calm && !walking ? (eyes.y - look.y) * 0.18 : 0,
@@ -419,7 +420,7 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
       calm ? 0 : dt,
       still,
     )
-    parts.shadows[0]!.position.set(m.walker.x, 0.02, LANE)
+    parts.shadows[0]!.position.set(m.walker.x, 0.02, lane)
 
     // ---- the little robot that comes along
     if (walking) m.pet.side = -m.walker.facing
@@ -433,6 +434,12 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
       : Math.abs(behind - m.pet.x) > side + 3
         ? { x: behind - Math.sign(behind - m.pet.x) * (side + 1.5), speed: 0 }
         : glide(m.pet.x, m.pet.speed, behind, dt, 3.4, 6)
+    // Where he changes lanes he crosses the robot's, and it makes way for him.
+    const room = Math.sqrt(Math.max(0, 0.65 ** 2 - (lane - PET.z) ** 2))
+    if (Math.abs(pet.x - m.walker.x) < room) {
+      pet.x = m.walker.x + (Math.sign(m.pet.x - m.walker.x) || 1) * room
+      pet.speed = 0
+    }
     const rolled = Math.abs(pet.x - m.pet.x) > 1 ? 0 : pet.x - m.pet.x
     const fast = Math.abs(pet.speed) > 0.1
     m.pet.x = pet.x
@@ -472,6 +479,7 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
         // The line has been at work before the visitor came.
         for (let i = 0; i < 30 * 26; i++) line.tick(1 / 30)
         m.warm = true
+        if (still) line.finish()
       }
       if (!still) line.tick(dt)
       const { world } = line
@@ -506,7 +514,11 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
         const tag = tags.current[k]
         if (tag) {
           const at = new Vector3(now.x, 1.02, LINE_Z).project(camera)
-          const seen = stop === 'method' && Math.abs(at.x) < 1.1
+          // On a small screen two robots that meet at a pad would have one label over the other.
+          const beside = new Vector3(world.robots[place.point]?.x, 1.02, LINE_Z).project(camera)
+          const over = Math.abs(at.x - beside.x) * size.width < 260
+          const seen =
+            stop === 'method' && Math.abs(at.x) < 1.1 && (k === place.point || !over || !band)
           tag.hidden = !seen
           if (seen)
             tag.style.transform = `translate(${((at.x + 1) / 2) * size.width}px, ${((1 - at.y) / 2) * size.height}px) translate(-50%, -100%)`
@@ -515,11 +527,17 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
       placeBoxes(parts, calm ? 0 : dt, still)
     }
     if (proof.current) {
-      const at = new Vector3(PADS[DESK]!, 0.82, LINE_Z).project(camera)
+      const at = new Vector3(PADS[DESK]! + 0.3, 0.82, LINE_Z).project(camera)
       const seen = desk && (m.signed > 0 || line.world.pads[DESK] !== null)
       proof.current.hidden = !seen
-      if (seen)
-        proof.current.style.transform = `translate(${((at.x + 1) / 2) * size.width}px, ${((1 - at.y) / 2) * size.height}px) translate(-60%, -100%)`
+      if (seen) {
+        // Over the desk, to the right of him, and never past the edge of the screen.
+        const left = Math.min(
+          ((at.x + 1) / 2) * size.width,
+          size.width - proof.current.offsetWidth - 8,
+        )
+        proof.current.style.transform = `translate(${left}px, ${((1 - at.y) / 2) * size.height}px) translateY(-100%)`
+      }
     }
     for (const robot of parts.crew) robot.root.visible = close
     parts.shadows.forEach((shade, k) => (shade.visible = k < 2 || close))
