@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { bare, education, focus, jobs, person, projects, site, skills } from '../data/cv'
+import { bare, education, jobs, method, person, projects, site, skills, workflow } from '../data/cv'
 import { PDF } from '../sections/Hero'
 
 // The printed CV. scripts/finish-build.mjs turns this page into the PDF.
@@ -49,6 +49,18 @@ export const Route = createFileRoute('/cv')({
         </section>
       ))}
 
+      <h2>How I work with AI</h2>
+      <p>{workflow.lead}</p>
+      <ul>
+        <li>
+          {method
+            .slice(0, 2)
+            .map((step) => step.text)
+            .join(' ')}
+        </li>
+        <li>{workflow.playbook}</li>
+      </ul>
+
       <h2>Projects</h2>
       <ul>
         {projects.map((project) => (
@@ -64,15 +76,6 @@ export const Route = createFileRoute('/cv')({
           <b>{group.name}:</b> {group.items.join(', ')}
         </p>
       ))}
-
-      <h2>Focus</h2>
-      <ul>
-        {focus.map((item) => (
-          <li key={item.name}>
-            <b>{item.printed ?? item.name}.</b> {item.proof}
-          </li>
-        ))}
-      </ul>
 
       <h2>Education</h2>
       <h3>

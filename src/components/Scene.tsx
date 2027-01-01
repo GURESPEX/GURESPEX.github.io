@@ -1,13 +1,20 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { jobs, method } from '../data/cv'
+import { guide, useGuide } from '../world/guide'
+import { useLine } from '../world/store'
+import { STOPS } from '../world/tour'
 
 const Stage = lazy(() => import('../scene/Stage'))
 
 /** Any failure in the scene leaves the still picture and the whole page in place. */
-class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+class Guard extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   override state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  override componentDidCatch() {
+    this.props.onFail()
   }
   override render() {
     return this.state.failed ? null : this.props.children
@@ -22,22 +29,42 @@ function hasWebGL() {
   }
 }
 
-/** The picture that stands in for the scene, one for each shape of screen. */
+/** The picture that stands in for the hall, one for each shape of screen. */
 export function Still() {
   return (
     <picture>
       <source
-        media="(max-aspect-ratio: 9/10) and (max-height: 700px)"
-        srcSet="/world/still-short.png"
+        media="(max-width: 860px) and (orientation: portrait), (max-width: 599px)"
+        srcSet="/world/still-band.png"
       />
-      <source
-        media="(max-aspect-ratio: 9/10) and (min-width: 600px)"
-        srcSet="/world/still-tablet.png"
-      />
-      <source media="(max-aspect-ratio: 9/10)" srcSet="/world/still-tall.png" />
-      <source media="(max-aspect-ratio: 3/2)" srcSet="/world/still-square.png" />
       <img className="still" src="/world/still-wide.png" alt="" />
     </picture>
+  )
+}
+
+/** Over each robot: what it is for, what it is doing and how it feels. */
+function Tags() {
+  const line = useLine()
+  const words = line.status.split('|')
+  const moods = line.feeling.split('|')
+  return words.map((word, k) => (
+    <p key={method[k]!.name} className="tag" data-mood={moods[k]} hidden>
+      <b>{method[k]!.name}:</b> {word}
+    </p>
+  ))
+}
+
+/** The name of the lit thing, beside the thing. */
+function Spot() {
+  const { stop, point, hover } = useGuide()
+  const key = hover.replace('hall:', '') || `${STOPS[stop]}-${point}`
+  const dash = key.lastIndexOf('-')
+  const [id, k] = [key.slice(0, dash), Number(key.slice(dash + 1))]
+  const name = id.startsWith('job-') ? jobs[Number(id.slice(4))]?.things[k] : undefined
+  return (
+    <p className="spot" hidden>
+      {name}
+    </p>
   )
 }
 
@@ -46,9 +73,14 @@ export function Scene() {
   const [ready, setReady] = useState(false)
   const losses = useRef(0)
 
-  // Words first: the scene waits until the page has been painted and is quiet.
+  useEffect(() => guide.start(), [])
+
   useEffect(() => {
     if (!hasWebGL()) return
+    // With a hall behind it the page is longer: every line gets its own stretch of the walk.
+    document.documentElement.toggleAttribute('data-walk', true)
+    document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    // Words first: the scene waits until the page has been painted and is quiet.
     const start = () => setWanted(true)
     if ('requestIdleCallback' in window) {
       const id = requestIdleCallback(start, { timeout: 1500 })
@@ -58,22 +90,31 @@ export function Scene() {
     return () => clearTimeout(id)
   }, [])
 
-  // The controls of the floor only show while there is a floor.
+  // The controls of the hall only show while there is a hall.
   useEffect(() => {
     document.documentElement.toggleAttribute('data-live', ready)
   }, [ready])
+
+  const stop = () => {
+    setReady(false)
+    setWanted(false)
+  }
 
   return (
     <div className="scene" data-ready={ready || undefined} aria-hidden="true">
       <Still />
       {wanted && (
-        <Guard>
+        <Guard
+          onFail={() => {
+            stop()
+            document.documentElement.removeAttribute('data-walk')
+          }}
+        >
           <Suspense fallback={null}>
             <Stage
               onReady={() => setReady(true)}
               onLost={() => {
-                setReady(false)
-                setWanted(false)
+                stop()
                 // Phones take the graphics card back at times. A few new tries, then the picture stays.
                 if (losses.current++ < 3) setTimeout(() => setWanted(hasWebGL()), 1500)
               }}
@@ -81,6 +122,8 @@ export function Scene() {
           </Suspense>
         </Guard>
       )}
+      <Tags />
+      <Spot />
     </div>
   )
 }

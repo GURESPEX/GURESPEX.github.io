@@ -1,0 +1,18 @@
+{
+  "stops": {
+    "hero": 0,
+    "job-0": 10,
+    "job-1": 18.5,
+    "job-2": 27,
+    "job-3": 35.5,
+    "method": 50,
+    "projects": 64,
+    "skills": 72,
+    "education": 80,
+    "contact": 91
+  },
+  "bays": [-5, 5.5, 14.3, 22.8, 31.2, 40.2, 59.6, 68, 76, 84.2],
+  "street": 100,
+  "line": { "first": 42.6, "pitch": 2.9, "z": -0.15, "pads": 6, "truck": 58.2 },
+  "lane": 0.95
+}

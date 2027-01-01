@@ -1,4 +1,10 @@
 @font-face {
+  font-family: 'Jersey 25';
+  src: url('@fontsource/jersey-25/files/jersey-25-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Departure Mono';
   src: url('@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2') format('woff2');
   font-display: swap;
@@ -12,21 +18,31 @@
 }
 
 :root {
-  --fog: #c5c5ce;
-  --plate: #e6e6eb;
-  --ink: #14151b;
-  --mute: #474955;
-  --line: #a5a5b1;
-  --agent: #2231c2;
-  --human: #a83508;
-  --human-fill: #f0591e;
+  /* Evening outside, lamps inside, and the grey of the console for what is read. */
+  --night: #1f1522;
+  --night-2: #33233a;
+  --cream: #f6ead9;
+  --haze: #c3aebd;
+  --lamp: #ffb85c;
+  --plate: #ded9d1;
+  --plate-lit: #f6f1e8;
+  --ink: #1d1420;
+  --mute: #574c59;
+  --hair: #b5ada8;
+  --cobalt: #2438c9;
+  --here: #ff7a2f;
+  --here-ink: #97330a;
 
-  /* The pixel font is drawn on an 11 px grid, so its sizes are multiples of 11. */
+  --display: 'Jersey 25', 'Arial Narrow', Impact, sans-serif;
+  /* Drawn on an 11 px grid, so its sizes are multiples of 11. */
   --pixel: 'Departure Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
   --text: 'Archivo', system-ui, sans-serif;
-  --gutter: clamp(16px, 4vw, 64px);
-  --bar: 56px;
-  --notch: 6px;
+
+  /* The stage reads these too: what the words leave free belongs to the hall. */
+  --side: min(5vw, 88px);
+  --words: min(44vw, 620px);
+  --route: 72px;
+  --band: 0px;
 }
 
 *,
@@ -36,16 +52,16 @@
 }
 
 html {
-  scroll-padding-top: calc(var(--bar) - 1px);
+  scroll-padding-block: calc(var(--band) + 8px) var(--route);
+  background: var(--night);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   overflow-wrap: break-word;
   margin: 0;
-  background: var(--fog);
   color: var(--ink);
-  font: 400 1.0625rem/1.55 var(--text);
+  font: 400 1rem/1.5 var(--text);
 }
 
 h1,
@@ -68,7 +84,19 @@ ol {
 h1,
 h2,
 h3 {
+  font-family: var(--display);
+  font-weight: 400;
   text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.75rem, 4.4vw, 4rem);
+  line-height: 0.86;
+}
+
+h3 {
+  font-size: 1.75rem;
+  line-height: 1;
 }
 
 p {
@@ -78,23 +106,6 @@ p {
 /* In a grid a long word would otherwise set the width. */
 li {
   min-width: 0;
-}
-
-h1,
-h2 {
-  font-family: var(--pixel);
-  font-weight: 400;
-}
-
-h2 {
-  font-size: min(2.75rem, 6.8vw);
-  line-height: 1.1;
-}
-
-h3 {
-  font-size: 1.25rem;
-  font-weight: 650;
-  line-height: 1.3;
 }
 
 a,
@@ -108,12 +119,12 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--agent);
-  outline-offset: 3px;
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--agent);
+  background: var(--cobalt);
   color: #fff;
 }
 
@@ -124,279 +135,469 @@ a {
 
 .skip {
   position: fixed;
-  z-index: 3;
+  z-index: 5;
   top: 8px;
   left: 8px;
   padding: 12px 16px;
-  background: var(--ink);
-  color: var(--plate);
-  transform: translateY(-80px);
+  background: var(--plate-lit);
+  transform: translateY(-200%);
 }
 
 .skip:focus {
   transform: none;
 }
 
-/* The scene: one picture behind everything, in big square pixels. */
+/* ---------------------------------------------------------------- the hall */
 
 .scene {
   position: fixed;
+  z-index: 0;
   inset: 0;
-  z-index: -1;
+  overflow: hidden;
+  background: var(--night);
 }
 
-.scene > div {
+.scene > div:not([class]) {
   position: absolute !important;
   inset: 0;
 }
 
 .scene canvas,
 .still {
-  width: 100%;
-  height: 100%;
   image-rendering: pixelated;
 }
 
-.cover,
 .still {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* On other shapes of screen the floor is cut, never his head. */
-  object-position: 50% 0;
 }
 
 .scene[data-ready] .still {
   visibility: hidden;
 }
 
-/* Header */
-
-.bar {
-  position: sticky;
-  z-index: 2;
-  /* With very large text on a phone it takes more rows, so it scrolls away. */
-  top: clamp(-100vh, (100vw - 19.9rem) * 999, 0px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 24px;
-  flex-wrap: wrap;
-  min-height: var(--bar);
-  padding-inline: var(--gutter);
-  background: var(--ink);
-  color: var(--plate);
-}
-
-.bar :is(a, .bar-pause) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--bar);
-  text-decoration: none;
+.tag,
+.spot {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 5px 8px 6px;
+  border-radius: 7px;
+  background: var(--night);
+  color: var(--cream);
+  font: 11px/1 var(--pixel);
   white-space: nowrap;
+  pointer-events: none;
 }
 
-.bar .bar-pause {
-  justify-content: center;
-  min-width: 44px;
+.tag b {
+  color: var(--lamp);
+  font-weight: 400;
 }
 
-.bar-name {
-  margin-right: auto;
-  font-weight: 650;
+.tag[data-mood='happy'] {
+  background: #b9f2cf;
+  color: var(--ink);
 }
 
-/* A popover by default, so the browser's own box has to go first. */
-.bar nav {
-  position: static;
+.tag[data-mood='sad'],
+.tag[data-mood='surprise'] {
+  background: var(--here);
+  color: var(--ink);
+}
+
+.tag:is([data-mood='happy'], [data-mood='sad'], [data-mood='surprise']) b {
+  color: inherit;
+}
+
+.spot {
+  border-radius: 0;
+  background: var(--here);
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- the way through */
+
+.route {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
   display: flex;
-  flex-wrap: wrap;
-  width: auto;
-  height: auto;
-  margin: 0;
+  height: var(--route);
+  background: var(--night);
+  color: var(--cream);
+}
+
+.route :focus-visible {
+  outline-color: var(--lamp);
+  outline-offset: -4px;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.track ol {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  height: 100%;
+}
+
+.track a {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  height: 100%;
+  padding-top: 32px;
+  color: var(--haze);
+  font: 11px/1.3 var(--pixel);
+  text-align: center;
+  text-decoration: none;
+}
+
+/* The rail: laid bolt by bolt, and bright as far as he has come. */
+.track li {
+  position: relative;
+}
+
+.track li::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: -50%;
+  width: 100%;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #6a5272 0 6px, transparent 6px 9px);
+}
+
+.track li:first-child::before {
+  display: none;
+}
+
+.track li[data-past] + li::before {
+  background: var(--here);
+}
+
+.track i {
+  position: absolute;
+  top: 12px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  border: 3px solid #8d7295;
+  border-radius: 50%;
+  background: var(--night);
+}
+
+.track li[data-past] i,
+.track [aria-current] i {
+  border-color: var(--here);
+  background: var(--here);
+}
+
+.track [aria-current] {
+  color: var(--cream);
+}
+
+.track .name {
+  color: inherit;
+  font: 1.0625rem/1 var(--display);
+}
+
+.track [aria-current] .name {
+  color: var(--here);
+  font-size: 1.25rem;
+}
+
+.ride {
+  position: absolute;
+  top: -19px;
+  left: 5%;
+  width: 90%;
+  transform: translateX(calc(var(--at, 0) * 100%));
+  pointer-events: none;
+}
+
+.ride span {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  padding: 6px;
+  border-radius: 9px 9px 4px 4px;
+  background: var(--here);
+  color: var(--ink);
+}
+
+.ride span::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px -5px;
+  height: 7px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 4px, #6a5272 4px 7px);
+}
+
+.here {
+  display: none;
+}
+
+.tools {
+  display: flex;
+}
+
+.tools > * {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  width: 72px;
+  border: 0;
+  background: var(--night-2);
+  color: var(--cream);
+  font: 11px/1 var(--pixel);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+html:not([data-live]) .pause {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- what is read */
+
+main {
+  position: relative;
+  z-index: 1;
+  /* The hall behind the words takes the pointer, the plates take it back. */
+  pointer-events: none;
+}
+
+[data-solid] {
+  pointer-events: auto;
+}
+
+.stop {
+  position: relative;
+  padding-inline: var(--side);
+}
+
+.hold {
+  display: grid;
+  align-content: center;
+  padding-block: 48px;
+}
+
+.stop-right .hold {
+  justify-content: end;
+}
+
+html[data-walk] .hold {
+  min-height: calc(100svh - var(--route));
+}
+
+/* Every line gets its stretch of the walk while the words wait. */
+@media (min-height: 600px) {
+  html[data-walk] .stop {
+    min-height: calc(100svh + var(--points, 1) * 24svh);
+  }
+
+  html[data-walk] .hold {
+    position: sticky;
+    top: 0;
+    padding-block: 12px;
+  }
+}
+
+/* Plates that would not fit a short window flow past instead of waiting. */
+@media (max-height: 759px) {
+  html[data-walk] .tall {
+    min-height: 0;
+  }
+
+  html[data-walk] .tall .hold {
+    position: relative;
+  }
+}
+
+.plate {
+  width: var(--words);
+  padding: 28px 28px 20px;
+  border-radius: 4px 28px 4px 4px;
+  background: var(--plate);
+  box-shadow: 8px 8px 0 rgb(31 21 34 / 0.55);
+}
+
+.plate h2 {
+  margin-bottom: 20px;
+}
+
+.dates {
+  width: fit-content;
+  margin-bottom: 10px;
+  padding: 5px 8px 6px;
+  background: var(--ink);
+  color: var(--cream);
+  font: 11px/1 var(--pixel);
+}
+
+.company {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.company span {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.lines {
+  display: grid;
+  gap: 4px;
+  margin: 16px -12px 0;
+}
+
+.line {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.line[data-lit] {
+  background: var(--plate-lit);
+}
+
+.pin {
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
-  overflow: visible;
-}
-
-.bar nav :is(a, button) {
-  padding-inline: 12px;
-}
-
-.bar nav :is(a, button):hover {
-  background: var(--plate);
-  color: var(--ink);
-}
-
-.bar .bar-mail:focus-visible {
-  outline-color: var(--agent);
-}
-
-.bar .bar-mail {
-  height: 44px;
-  min-height: 44px;
-  padding-block: 0;
-  color: var(--ink);
-}
-
-.bar-menu {
-  display: none;
-}
-
-.bar-pause {
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+  color: var(--mute);
   cursor: pointer;
 }
 
-/* The mark says enough in the row. The menu has room for the word. */
-.bar-pause span,
-html:not([data-live]) .bar-pause {
-  display: none;
+/* The target is larger than the picture. */
+.pin::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 44px;
 }
 
-.bar :focus-visible {
-  outline-color: var(--plate);
-  outline-offset: -6px;
+.line[data-lit] .pin {
+  color: var(--here-ink);
 }
 
-/* Buttons and plates have corners cut in whole pixels. */
+html:not([data-live]) .pin {
+  color: var(--hair);
+  pointer-events: none;
+}
 
-.button,
-.plate {
-  clip-path: polygon(
-    var(--notch) 0,
-    calc(100% - var(--notch)) 0,
-    calc(100% - var(--notch)) var(--notch),
-    100% var(--notch),
-    100% calc(100% - var(--notch)),
-    calc(100% - var(--notch)) calc(100% - var(--notch)),
-    calc(100% - var(--notch)) 100%,
-    var(--notch) 100%,
-    var(--notch) calc(100% - var(--notch)),
-    0 calc(100% - var(--notch)),
-    0 var(--notch),
-    var(--notch) var(--notch)
-  );
+.line h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .button {
-  --notch: 4px;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
   min-height: 48px;
-  padding: 8px 20px 8px 16px;
-  border: 0;
-  background: var(--plate);
+  padding: 8px 18px 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: transparent;
   color: var(--ink);
-  font: 600 1.0625rem/1.2 var(--text);
+  font: 1.375rem/1 var(--display);
   text-decoration: none;
   cursor: pointer;
 }
 
-/* On a plate the quiet button takes the color of the fog. */
-.plate .button:not(.button-main) {
-  background: var(--fog);
+.button-main {
+  border-color: var(--cobalt);
+  background: var(--cobalt);
+  color: #fff;
+}
+
+.button[aria-disabled='true'] {
+  border-color: var(--hair);
+  background: var(--hair);
+  color: var(--ink);
+  cursor: default;
 }
 
 .button:active {
-  translate: 0 4px;
-}
-
-.button-main {
-  background: var(--ink);
-  color: var(--plate);
-}
-
-/* Only for a real pointer: on a touch screen a hover color stays after the tap. */
-@media (hover: hover) {
-  .button:hover,
-  .plate .button:not(.button-main):hover {
-    background: #fff;
-  }
-
-  .button-main:hover {
-    background: #3a3d4a;
-  }
-}
-
-.button:focus-visible {
-  outline-offset: -7px;
-}
-
-.button-main:focus-visible {
-  outline-color: var(--plate);
-}
-
-/* Copying needs a script. */
-@media (scripting: none) {
-  .button-copy {
-    display: none;
-  }
+  transform: translateY(2px);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
-/* First screen */
-
-.hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: calc(100svh - var(--bar));
-  padding: 32px var(--gutter);
-}
-
-/* One line beside the scene, in the color of whoever has the job. */
-.caption {
-  position: absolute;
-  top: calc(100svh - var(--bar) - 64px);
-  right: var(--gutter);
-  padding: 8px 16px;
-  background: var(--plate);
-  color: var(--human);
-  font: 400 1.375rem/1.2 var(--pixel);
-}
-
-.caption[data-now='draft'] {
-  color: var(--agent);
-}
-
-.caption:empty {
-  display: none;
-}
-
-/* It tells about the first picture only. */
-html:not([data-picture='hero']) .caption {
-  visibility: hidden;
-}
-
-.hero-text {
-  min-width: 0;
-  max-width: min(50rem, 57vw);
+.note {
+  min-height: 1.5em;
+  color: var(--mute);
+  font-size: 0.9375rem;
 }
 
 .on-paper {
   display: none;
 }
 
+/* ---------------------------------------------------------------- hello */
+
+.hero {
+  display: grid;
+  min-height: calc(100svh - var(--route));
+  color: var(--cream);
+}
+
+html[data-walk] .hero {
+  min-height: calc(130svh - var(--route));
+}
+
+/* A wall of the evening colour, cut at a slant, so the hall starts behind it. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--side) + var(--words) + 24px);
+  background: var(--night);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 72px) 100%, 0 100%);
+}
+
+.hero-text {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  width: calc(var(--words) - 32px);
+  height: calc(100svh - var(--route));
+  min-height: fit-content;
+  padding-block: 24px;
+}
+
 h1 {
-  font-size: min(5.5rem, 6.12vw);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+  font-size: clamp(3rem, min(7.3vw, 15svh), 7.5rem);
+  line-height: 0.76;
+  letter-spacing: -0.01em;
 }
 
 h1 span {
@@ -404,803 +605,629 @@ h1 span {
 }
 
 .role {
-  margin-top: 20px;
-  font: 400 2.0625rem/1.2 var(--pixel);
-  color: var(--human);
+  margin-top: 28px;
+  color: var(--lamp);
+  font: 2rem/1 var(--display);
 }
 
 .job {
-  margin-top: 4px;
-  font-size: 1.25rem;
-  font-weight: 650;
+  margin-top: 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .lead {
-  max-width: 34rem;
-  margin-top: 20px;
-  font-size: 1.25rem;
-  line-height: 1.5;
+  max-width: 46ch;
+  margin-top: 16px;
+  color: #e5d6dc;
 }
 
 .hero .actions {
-  margin-top: 28px;
+  margin-top: 24px;
+}
+
+.hero .button {
+  border-color: var(--cream);
+  color: var(--cream);
+}
+
+.hero .button-main {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: var(--ink);
+}
+
+.hero :focus-visible {
+  outline-color: var(--lamp);
 }
 
 .facts {
-  display: grid;
-  gap: 8px;
-  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 20px;
+  color: var(--haze);
+  font-size: 0.9375rem;
 }
 
 .facts li {
   display: flex;
-  gap: 12px;
-}
-
-/* How I work */
-
-html[data-live] .window {
-  cursor: crosshair;
-}
-
-.floor {
-  cursor: auto;
-}
-
-.window {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  height: 78svh;
-  padding-block: 24px;
-}
-
-.window h2 {
-  padding: 8px 16px;
-  background: var(--plate);
-}
-
-.method,
-.side {
-  padding-inline: var(--gutter);
-}
-
-.plate {
-  --notch: 8px;
-  padding: clamp(24px, 4vw, 56px);
-  background: var(--plate);
-}
-
-/* Nothing to give a job to without a scene. */
-html:not([data-live]) .floor {
-  visibility: hidden;
-}
-
-.floor {
-  display: flex;
-  width: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-}
-
-.floor .button-job {
-  background: var(--agent);
-  color: #fff;
-}
-
-@media (hover: hover) {
-  .floor .button-job:hover {
-    background: #18248f;
-  }
-}
-
-.floor .button-job:focus-visible {
-  outline-color: #fff;
-}
-
-.floor dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  padding: 12px 16px;
-  background: var(--plate);
-}
-
-.floor dl div,
-.floor dt {
-  display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.floor dd {
-  min-width: 2ch;
-  font: 400 1.375rem/1 var(--pixel);
+/* ---------------------------------------------------------------- how I work */
+
+.method .hold {
+  align-content: end;
 }
 
-.floor p {
-  padding: 8px 12px;
-  background: var(--plate);
-  font-weight: 600;
+.method-plate {
+  width: 100%;
+  padding: 20px 28px 16px;
 }
 
-/* A break before the note, so it gets a row of its own and stays as wide as its words. */
-.floor::after {
-  content: '';
-  order: 1;
-  flex-basis: 100%;
-}
-
-.floor p {
-  order: 2;
-}
-
-.agent {
-  color: var(--agent);
-}
-
-.human {
-  color: var(--human);
-}
-
-.intro {
-  max-width: 40rem;
-  margin-top: 16px;
-  font-size: 1.25rem;
-  line-height: 1.5;
-}
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.steps li {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-content: start;
-  column-gap: 12px;
-}
-
-.steps li > :not(.icon) {
-  grid-column: 2;
-}
-
-.steps li[data-who='agent'] .icon {
-  color: var(--agent);
-}
-
-.steps li[data-who='me'] .icon {
-  color: var(--human);
-}
-
-.focus {
-  margin-top: 28px;
-}
-
-/* One pair of columns for all rows, and the first is never narrower than its longest word. */
-.focus,
-.skills {
-  display: grid;
-  grid-template-columns: minmax(min-content, 2fr) minmax(0, 5fr);
-  column-gap: 32px;
-}
-
-.focus > div,
-.skills > div {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  row-gap: 8px;
-  padding-block: 20px;
-  border-top: 2px solid var(--line);
-}
-
-.focus dt,
-.skills dt,
-.projects h3 {
+.method-head {
   display: flex;
-  gap: 12px;
-  font-weight: 650;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 32px;
 }
 
-.focus dd {
-  max-width: 42rem;
-}
-
-.proof {
-  margin-top: 8px;
-  color: var(--mute);
-}
-
-/* Experience, projects, skills, contact: a plate on one side, the scene on the other. */
-
-.side {
+.method-head > div:first-child {
+  flex: 1 1 22rem;
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding-top: 32svh;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 24px;
 }
 
-.side .plate {
-  width: min(100%, 760px);
+.method-head h2 {
+  margin: 0;
 }
 
-.side-right {
-  align-items: flex-end;
+.method-head p {
+  flex: 1 1 18rem;
+  max-width: 62ch;
 }
 
-/* The last plate before Contact stands on the same side as Contact, clear of the figure. */
-#education {
-  align-self: flex-start;
-}
-
-.jobs > li,
-.projects > li {
-  margin-top: 36px;
-  padding-top: 28px;
-  border-top: 2px solid var(--line);
-}
-
-.dates,
-.kind {
-  color: var(--mute);
-}
-
-.dates {
-  font: 400 1.03125rem/1.4 var(--pixel);
-}
-
-.jobs h3 {
+.controls .note {
   margin-top: 4px;
 }
 
-.company {
-  font-weight: 600;
+.steps {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 10px;
 }
 
-.company span {
-  margin-left: 8px;
-  color: var(--mute);
-  font-weight: 400;
+.steps .line {
+  display: block;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
-.jobs ul {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.jobs ul li {
-  position: relative;
-  max-width: 62ch;
-  padding-left: 22px;
-}
-
-.jobs ul li::before {
-  content: '';
+.steps .pin {
   position: absolute;
-  top: 0.55em;
-  left: 0;
-  width: 8px;
-  height: 8px;
-  background: var(--ink);
+  top: 8px;
+  right: 8px;
 }
 
-.projects .kind {
-  margin-bottom: 8px;
+.steps .pin::after {
+  inset: -8px -8px auto auto;
+  width: 44px;
+  height: 44px;
 }
 
-.smaller > li {
-  margin-top: 16px;
+.tool {
+  width: fit-content;
+  margin: 6px 0;
+  color: var(--cobalt);
+  font: 11px/1.3 var(--pixel);
+}
+
+.steps .me .tool {
+  color: var(--here-ink);
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--mute);
+  font: 11px/1.3 var(--pixel);
+}
+
+.now::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--here);
+}
+
+html:not([data-live]) :is(.now, .controls) {
+  display: none;
+}
+
+.playbook {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+  font-size: 0.9375rem;
+}
+
+/* ---------------------------------------------------------------- the shelf, the tools, the books, the door */
+
+.lines.projects {
+  grid-template-columns: 1fr 1fr;
+}
+
+.projects .line:first-child {
+  grid-column: 1 / -1;
+}
+
+.projects .line {
+  font-size: 0.9375rem;
+  line-height: 1.42;
+}
+
+.projects h3,
+.skills h3 {
+  font-size: 1.5rem;
+}
+
+.kind,
+.stack {
+  color: var(--mute);
+  font: 11px/1.4 var(--pixel);
 }
 
 .stack {
+  margin-top: 3px;
+}
+
+.tools-of {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
   margin-top: 8px;
-  font-weight: 600;
 }
 
-.skills {
-  margin-top: 28px;
+.tools-of li {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #cbc4bd;
+  font-size: 0.9375rem;
+  line-height: 1.35;
 }
 
-#education .dates {
-  margin-top: 28px;
+.line[data-lit] .tools-of li {
+  background: var(--ink);
+  color: var(--cream);
 }
 
 .grades {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 48px;
-  margin-block: 20px;
+  gap: 8px 32px;
+  margin-top: 12px;
 }
 
 .grades dt {
   color: var(--mute);
+  font: 11px/1.4 var(--pixel);
 }
 
 .grades dd {
-  font: 400 1.375rem/1.3 var(--pixel);
+  font: 1.75rem/1 var(--display);
 }
 
-.contact {
-  min-height: 100svh;
-  padding-block: 32svh 12svh;
+.contact .plate > * + * {
+  margin-top: 16px;
 }
 
-/* Narrow enough to leave him in view beside it. */
-.contact .plate {
-  width: min(100%, 36rem);
+.contact .plate h2 {
+  margin-bottom: 0;
 }
 
 .address {
-  display: inline-block;
-  margin-block: 16px;
-  padding-block: 8px;
-  font: 400 1.375rem/1.4 var(--pixel);
-  overflow-wrap: anywhere;
-}
-
-.note {
-  min-height: 1.55em;
-  margin-top: 12px;
+  display: block;
+  font: clamp(1.375rem, 2.3vw, 2rem) / 1.1 var(--display);
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 28px;
-  margin-top: 12px;
+  gap: 4px 24px;
 }
 
-.links a {
+.more {
+  display: grid;
+  align-content: center;
+  padding: 8px 12px;
+}
+
+:is(.links, .more) a {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
 }
 
-.links a:hover {
-  color: var(--agent);
-}
-
-/* 404 */
+/* ---------------------------------------------------------------- not found */
 
 .lost {
   display: grid;
   align-content: center;
   min-height: 100svh;
-  padding: var(--gutter);
-}
-
-.lost h1 {
-  font-size: 4.125rem;
+  padding: var(--side);
 }
 
 .lost .plate {
-  display: grid;
-  justify-items: start;
-  gap: 20px;
-  width: min(100%, 38rem);
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.lost h1 {
+  font-size: 4rem;
 }
 
 .lost p {
-  max-width: 32ch;
+  margin-block: 20px;
 }
 
-@media (max-width: 85em) {
-  h1 {
-    font-size: min(4.125rem, 6.12vw);
-  }
-}
+/* ---------------------------------------------------------------- smaller screens */
 
-@media (max-width: 68.75em) {
-  .steps {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+@media (max-height: 759px) and (min-width: 1101px) {
+  .method-plate {
+    padding: 14px 24px 10px;
   }
 
-  .bar nav a .icon {
-    display: none;
-  }
-
-  .bar {
-    column-gap: 12px;
-  }
-
-  .bar nav :is(a, button) {
-    padding-inline: 8px;
-  }
-
-  .bar .bar-mail .icon {
-    display: none;
-  }
-
-  .bar .bar-mail {
-    padding-inline: 14px;
-  }
-}
-
-/* Too narrow for a row of words: the links go in a menu. */
-@media (max-width: 56em) {
-  .bar-menu {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: var(--bar);
-    padding-inline: 12px;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: 600 1.0625rem/1.2 var(--text);
-    cursor: pointer;
-  }
-
-  .bar nav {
-    position: fixed;
-    inset: var(--bar) 0 auto;
-    width: 100%;
-    padding: 0 var(--gutter) 16px;
-    background: var(--ink);
-    color: var(--plate);
-  }
-
-  .bar nav:not(:popover-open) {
-    display: none;
-  }
-
-  .bar nav :is(a, button) {
-    flex: 1 0 100%;
-    gap: 16px;
-    padding-inline: 0;
-    border-top: 2px solid #33353f;
-  }
-
-  .bar nav a .icon {
-    display: block;
-  }
-
-  .bar-pause span {
-    display: inline;
-  }
-}
-
-/* Tall screens: the scene is a window above the words. */
-@media (max-aspect-ratio: 9/10) {
-  /* However large the text, there is room for the head and the caption above the words. */
-  .hero {
-    align-items: flex-end;
-    padding: 124px var(--gutter) 16px;
-  }
-
-  h1 {
-    font-size: min(5.5rem, 9vw);
-  }
-
-  .hero-text {
-    max-width: none;
-    width: 100%;
-    padding: clamp(18px, 4vw, 40px);
-  }
-
-  .caption {
-    inset: 16px auto auto var(--gutter);
-    padding: 4px 10px;
-    font-size: min(1.0625rem, 5vw);
-  }
-
-  .side {
-    align-items: stretch;
-    padding-top: 36svh;
-  }
-
-  .side .plate {
-    width: 100%;
-  }
-
-  .contact {
-    padding-bottom: 16px;
-  }
-
-  .window {
-    height: 72svh;
-  }
-}
-
-/* Little height on a tall screen: the scene gets the room, and Education says the same. */
-@media (max-aspect-ratio: 9/10) and (max-height: 44em) {
-  .hero {
-    padding-top: 200px;
-  }
-
-  .facts {
-    display: none;
-  }
-
-  .caption {
-    inset: 8px auto auto 8px;
-    padding: 2px 6px;
-    font-size: min(0.875rem, 4.4vw);
-  }
-}
-
-/* Small laptops: a narrower plate, so he is not behind it. */
-@media (max-width: 68.75em) and (min-height: 30em) and (min-aspect-ratio: 9/10) {
-  h1 {
-    font-size: min(4.125rem, 5.4vw);
-  }
-
-  .hero-text {
-    max-width: 54vw;
-    padding: 32px;
-  }
-}
-
-@media (max-width: 40em) {
-  :root {
-    --bar: 52px;
-  }
-
-  h1 {
-    font-size: min(2.40625rem, 10.2vw);
-  }
-
-  h2 {
-    font-size: min(2.0625rem, 11vw);
-  }
-
-  .role {
-    margin-top: 12px;
-    font-size: min(1.375rem, 8vw);
-  }
-
-  .lead,
-  .intro {
-    margin-top: 12px;
-    font-size: 1.0625rem;
-  }
-
-  .hero .actions,
-  .facts {
-    margin-top: 16px;
-  }
-
-  .facts {
-    gap: 4px;
-    font-size: 0.9375rem;
-  }
-
-  .button {
-    padding-right: 16px;
-  }
-
-  .bar {
-    gap: 0 4px;
-  }
-
-  .job {
-    font-size: min(1.0625rem, 7vw);
-  }
-
-  .address {
-    font-size: min(1.375rem, 5.4vw);
-  }
-
-  .bar-name {
-    font-size: 1.0625rem;
-  }
-
-  .bar-name span {
-    display: none;
-  }
-
-  .focus > div,
-  .skills > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .focus,
-  .skills {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .floor {
-    gap: 12px;
-  }
-
-  .floor dl {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    font-size: 0.875rem;
-  }
-
-  .floor dl div {
-    gap: 6px;
-  }
-
-  .floor dd {
-    min-width: 1ch;
-  }
-
-  .floor dl .icon,
-  .button-pause span {
-    display: none;
-  }
-
-  .button-pause {
-    padding-right: 16px;
-  }
-
-  .hero .button {
-    gap: 8px;
-    padding-inline: 12px;
-  }
-
-  .lost h1 {
+  .method-head h2 {
     font-size: 2.75rem;
   }
 
-  .lost {
-    align-content: end;
+  .controls {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 16px;
   }
 
-  .company span {
-    display: block;
-    margin-left: 0;
+  .controls .actions {
+    flex-wrap: nowrap;
+  }
+
+  .controls .note {
+    max-width: 11rem;
+    min-height: 0;
+  }
+
+  .steps {
+    margin-top: 4px;
+  }
+
+  .steps .line {
+    padding-block: 6px;
+    line-height: 1.32;
+  }
+
+  .tool,
+  .now {
+    margin-block: 3px;
+  }
+
+  .playbook {
+    margin-top: 2px;
+    padding-top: 6px;
   }
 }
 
-/* Phones on their side: little height, so the first screen gets smaller. */
-@media (max-height: 30em) and (min-aspect-ratio: 9/10) {
-  h1 {
-    font-size: min(2.40625rem, 6.2vw);
+@media (max-width: 1100px) {
+  .track .when {
+    display: none;
   }
 
-  .contact .plate {
-    width: min(100%, 55vw);
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tools > * {
+    width: 56px;
+  }
+}
+
+/* Too narrow for the milestones' names: the rail stays, the names open as a list. */
+@media (max-width: 860px), (max-height: 480px) {
+  :root {
+    --route: 56px;
+  }
+
+  .track {
+    order: 2;
+    margin-right: 12px;
+  }
+
+  .track a > span {
+    display: none;
+  }
+
+  .track li::before {
+    top: 28px;
+  }
+
+  .track i {
+    top: 25px;
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    border-width: 2px;
+  }
+
+  .ride {
+    top: 2px;
+  }
+
+  .ride span {
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    padding: 3px;
+  }
+
+  .here {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 142px;
+    padding: 0 4px 0 12px;
+    border: 0;
+    background: none;
+    color: var(--here);
+    font: 1.125rem/1 var(--display);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .here .when {
+    display: block;
+    color: var(--cream);
+    font: 11px/1.2 var(--pixel);
+  }
+
+  .tools {
+    order: 3;
+  }
+
+  .tools > * {
+    width: 48px;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .route[data-open] ol {
+    position: fixed;
+    inset: auto 0 var(--route);
+    grid-template-columns: 1fr;
+    height: auto;
+    max-height: calc(100svh - var(--route));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-block: 8px;
+    background: var(--night);
+  }
+
+  .route[data-open] li::before {
+    top: -50%;
+    left: 29px;
+    width: 4px;
+    height: 100%;
+    background: #6a5272;
+  }
+
+  .route[data-open] a {
+    grid-template-columns: 56px 1fr;
+    align-items: center;
+    align-content: center;
+    justify-items: start;
+    min-height: 44px;
+    padding: 0 20px 0 56px;
+  }
+
+  .route[data-open] a > span {
+    display: block;
+  }
+
+  .route[data-open] .name,
+  .route[data-open] [aria-current] .name {
+    font-size: 1.375rem;
+  }
+
+  .route[data-open] i {
+    top: calc(50% - 7px);
+    left: 24px;
+  }
+}
+
+/* The hall becomes a band over the words. The same words stand in guide.ts. */
+@media (max-width: 860px) and (orientation: portrait), (max-width: 599px) {
+  :root {
+    --band: 36svh;
+    --side: 0px;
+    --words: 100%;
+  }
+
+  .scene {
+    inset: 0 0 auto;
+    height: var(--band);
+  }
+
+  /* Words that have been read go under the band. */
+  .scene {
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  main {
+    padding-block: var(--band) var(--route);
+  }
+
+  html[data-walk] :is(.stop, .hold) {
+    position: relative;
+    min-height: 0;
+  }
+
+  .hold {
+    padding-block: 0 !important;
+  }
+
+  .plate,
+  .method-plate {
+    width: 100%;
+    padding: 24px 20px 40px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .stop + .stop,
+  #experience .stop,
+  #experience + .stop {
+    border-top: 8px solid var(--night);
+  }
+
+  html[data-walk] .hero,
+  .hero {
+    min-height: 0;
+    background: var(--night);
+  }
+
+  .hero::before {
+    display: none;
   }
 
   .hero-text {
-    max-width: 62%;
-    padding: 12px 20px;
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 24px 20px 32px;
+  }
+
+  h1 {
+    font-size: clamp(2.75rem, 16.2vw, 7rem);
   }
 
   .role {
-    margin-top: 8px;
-    font-size: 1.375rem;
+    margin-top: 16px;
   }
 
-  .job {
-    font-size: 1.0625rem;
+  .steps,
+  .lines.projects {
+    grid-template-columns: 1fr;
   }
 
-  .lead {
-    max-width: 30rem;
-    margin-top: 8px;
-    font-size: 1rem;
-    line-height: 1.4;
+  .steps .line {
+    display: grid;
   }
 
-  .hero {
-    padding-block: 8px;
+  .steps .pin,
+  .steps .pin::after {
+    position: static;
+    width: 24px;
+    height: 24px;
   }
 
-  .hero .actions,
-  .facts {
-    margin-top: 10px;
+  .contact {
+    min-height: calc(100svh - var(--band) - var(--route));
+    background: var(--plate);
   }
 
-  .side .plate {
-    width: 58%;
-  }
-
-  .lost h1 {
-    font-size: 2.40625rem;
-  }
-
-  .caption {
-    top: auto;
-    bottom: 8px;
-    padding: 4px 10px;
-    font-size: 1.0625rem;
-  }
-
-  /* One row, so the agents stay in view. */
-  .window {
-    padding-block: 12px;
-  }
-
-  /* Small enough to stand beside him. */
-  .window h2 {
-    padding: 6px 12px;
-    font-size: 1.375rem;
-  }
-
-  .floor {
-    position: relative;
-    gap: 8px;
-  }
-
-  .floor::after {
-    display: none;
-  }
-
-  .floor p {
-    position: absolute;
-    bottom: calc(100% + 8px);
-  }
-
-  .floor dl {
-    flex-wrap: nowrap;
-    gap: 12px;
-    padding: 9px 12px;
-    font-size: 0.9375rem;
-    white-space: nowrap;
-  }
-
-  .floor dd {
-    min-width: 1ch;
-  }
-
-  .floor .button {
-    padding-inline: 12px;
-    white-space: nowrap;
-  }
-
-  .floor dl .icon,
-  .button-pause span {
-    display: none;
+  .lost {
+    align-content: start;
+    padding: var(--band) 0 0;
   }
 }
 
-/* The smallest phones on their side: smaller counts, so the row fits. */
-@media (max-width: 40em) and (max-height: 30em) and (min-aspect-ratio: 9/10) {
-  /* The name stays on two lines, whole. */
-  h1 {
-    font-size: min(2.40625rem, 6.4vw);
-  }
-
-  h2 {
-    font-size: min(2.0625rem, 6.8vw);
-  }
-
-  .floor dl {
-    order: 0;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-inline: 8px;
-    font-size: 0.8125rem;
-  }
-
-  .floor .button-job .icon {
-    display: none;
-  }
-}
-
-@media (max-width: 21em) {
+/* A phone on its side: two columns, and the words flow. */
+@media (max-height: 480px) and (min-width: 600px) {
   :root {
-    --gutter: 12px;
+    --words: min(50vw, 620px);
   }
 
   .hero-text {
-    padding: 14px;
+    position: relative;
+    height: auto;
   }
 
-  .floor {
-    gap: 8px;
+  .method-plate {
+    width: var(--words);
+  }
+
+  .steps,
+  .lines.projects {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .button-main:hover {
+    border-color: var(--ink);
+  }
+
+  .hero .button:hover {
+    border-color: var(--cream);
+    background: var(--cream);
+    color: var(--ink);
+  }
+
+  .button[aria-disabled='true']:hover {
+    background: var(--hair);
+    color: var(--ink);
+  }
+
+  .track a:hover,
+  .track a:hover .name {
+    color: var(--cream);
+  }
+
+  .tools > :hover {
+    background: var(--here);
+    color: var(--ink);
+  }
+
+  .links a:hover {
+    color: var(--cobalt);
+  }
+}
+
+/* What needs a script does not stand there without one. */
+@media (scripting: none) {
+  .button-copy,
+  .pause,
+  .here,
+  .controls {
+    display: none !important;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
+  .line,
+  .button,
+  .tools > * {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      transform 0.1s;
   }
 
   /* The name loads in blocks, like a picture coming off a disc. */
@@ -1221,7 +1248,7 @@ html:not([data-live]) .floor {
       clip-path: inset(0 100% 0 0);
     }
     to {
-      clip-path: inset(0 0 0 0);
+      clip-path: inset(0 -10% 0 0);
     }
   }
 }
@@ -1246,7 +1273,8 @@ html:not([data-live]) .floor {
 }
 
 .paper h1 {
-  font-size: 22pt;
+  font-size: 30pt;
+  line-height: 0.9;
   letter-spacing: 0;
 }
 
@@ -1267,10 +1295,11 @@ html:not([data-live]) .floor {
   margin-top: 7pt;
   padding-top: 5pt;
   border-top: 1.5pt solid var(--ink);
-  font-size: 12.4pt;
+  font-size: 16pt;
 }
 
 .paper h3 {
+  font: 650 9.8pt/1.3 var(--text);
   text-wrap: wrap;
   margin-top: 4pt;
   font-size: 9.8pt;
@@ -1302,26 +1331,47 @@ html:not([data-live]) .floor {
   .paper .paper-nav,
   .skip,
   .scene,
-  .bar,
-  .floor,
-  .caption,
+  .route,
+  .pin,
+  .controls,
+  .now,
   .actions,
   .note {
-    display: none;
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff;
+    color: #000;
   }
 
   html:has(#main) {
     font-size: 58%;
   }
 
-  #main .window {
+  #main :is(.stop, .hold, .plate, .hero-text) {
+    position: static;
     display: block;
+    width: auto;
     height: auto;
+    min-height: 0;
     padding: 0;
+    background: none;
+    color: #000;
+    box-shadow: none;
   }
 
-  #main .window h2 {
-    padding: 0;
+  #main .stop {
+    margin-bottom: 6mm;
+  }
+
+  .hero::before {
+    display: none;
+  }
+
+  #main .hero * {
+    color: #000;
   }
 
   .on-paper {
@@ -1329,40 +1379,30 @@ html:not([data-live]) .floor {
     margin-top: 1mm;
   }
 
-  #main section {
+  #main .line {
     display: block;
-    min-height: 0;
-    padding: 0;
+    padding: 1mm 0;
+    background: none;
   }
 
-  #main h2 {
+  #main .lines {
+    display: block;
+    margin: 2mm 0 0;
+  }
+
+  #main .tools-of li,
+  #main .dates {
+    padding: 0 2mm 0 0;
+    background: none;
+    color: #000;
+  }
+
+  #main :is(h2, h3) {
     break-after: avoid;
   }
 
-  #main :is(.jobs, .projects) > li,
-  #main dl > div {
-    padding-block: 2.5mm;
-  }
-
-  #main .steps {
-    gap: 3mm;
-    margin-top: 4mm;
-  }
-
-  #main .plate {
-    width: auto;
-    max-width: none;
-    margin: 0 0 6mm;
-    padding: 0;
-    clip-path: none;
-  }
-
-  #main :is(li, article, dl > div) {
+  #main .line {
     break-inside: avoid;
-  }
-
-  body {
-    background: #fff;
   }
 
   .paper {
