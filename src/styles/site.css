@@ -180,6 +180,11 @@ a {
   visibility: hidden;
 }
 
+/* While the models load the canvas is an empty color, and the picture stays in front of the visitor. */
+.scene:not([data-ready]) canvas {
+  visibility: hidden;
+}
+
 /* With no hall to walk through, the picture belongs to the first screen and leaves with it. */
 html:not([data-walk]) .scene {
   position: absolute;
@@ -1002,7 +1007,10 @@ html:not([data-walk]) :is(.now, .controls) {
   .tools > * {
     width: 56px;
   }
+}
 
+/* On a tablet on its side the six steps stay in one row, so the robots stay in sight over them. */
+@media (min-width: 861px) and (max-width: 1100px) and (orientation: landscape) {
   .steps h3 {
     font-size: 1.375rem;
   }
@@ -1159,7 +1167,7 @@ html:not([data-walk]) :is(.now, .controls) {
 }
 
 /* The hall becomes a band over the words. The same words stand in guide.ts. */
-@media (max-width: 860px) and (orientation: portrait), (max-width: 599px) {
+@media (orientation: portrait), (max-width: 599px) {
   .proof {
     gap: 2px;
     padding: 8px 10px;

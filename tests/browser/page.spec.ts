@@ -108,6 +108,15 @@ test('without WebGL the page works, keeps the still picture and stays short', as
   expect(errors).toEqual([])
 })
 
+test('the first picture stays until the hall is drawn', async ({ page }) => {
+  // The models never come, so this is what a slow connection shows.
+  await page.route('**/world/*.pack', () => {})
+  await page.goto('/')
+  await expect(page.locator('.scene canvas')).toBeAttached()
+  await expect(page.locator('.scene canvas')).toBeHidden()
+  await expect(page.locator('.still')).toBeVisible()
+})
+
 test('says who, what and how to make contact before any scrolling @every-engine', async ({
   page,
 }) => {

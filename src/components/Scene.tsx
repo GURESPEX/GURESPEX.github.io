@@ -34,10 +34,7 @@ function hasWebGL() {
 export function Still() {
   return (
     <picture>
-      <source
-        media="(max-width: 860px) and (orientation: portrait), (max-width: 599px)"
-        srcSet="/world/still-band.webp"
-      />
+      <source media="(orientation: portrait), (max-width: 599px)" srcSet="/world/still-band.webp" />
       <img className="still" src="/world/still-wide.webp" alt="" />
     </picture>
   )
