@@ -49,4 +49,4 @@ Open a pull request. The workflow in `.github/workflows/site.yml` checks, builds
 
 ## Credits
 
-Icons: [Pixelarticons](https://github.com/halfmage/pixelarticons), MIT. Type: [Departure Mono](https://departuremono.com) and [Archivo](https://github.com/Omnibus-Type/Archivo), both under the SIL Open Font License.
+Icons: [Pixelarticons](https://github.com/halfmage/pixelarticons), MIT. Type: [Departure Mono](https://departuremono.com) and [Archivo](https://github.com/Omnibus-Type/Archivo), both under the SIL Open Font License. The license texts are in `public/licenses` and go out with the site.

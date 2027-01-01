@@ -34,7 +34,7 @@ const COUNTER = { x: 0, y: 0.925, z: 0.62 }
 /** Where a job is read: beside the figure, within reach. */
 const READING = { x: 0.44, z: 0.52 }
 const GATE = { x: 4.9, scale: 1 }
-/** On the first screen the door is closer and smaller, as on a film set: one picture holds the whole line. */
+/** On the first screen, and on the floor of a phone, the door is closer and smaller, as on a film set: one picture holds the whole line. */
 const GATE_NEAR = { x: 2.2, scale: 0.8 }
 
 // The review, by the second. A job is lifted onto the counter, the camera cuts in, he reads,
@@ -51,12 +51,12 @@ const REST = 5
 /** Where the job on the first screen lies: beside the belt, so the agent carries it along the counter. */
 const INTRO: [number, number] = [1.25, 1.7]
 const HEAD: Array<[from: number, pitch: number]> = [
-  [0, 0.5],
+  [0, 0.28],
   [1.4, -0.14],
-  [1.65, 0.56],
+  [1.65, 0.36],
   [1.95, -0.14],
-  [2.2, 0.56],
-  [2.55, 0.3],
+  [2.2, 0.36],
+  [2.55, 0.16],
   [STAMP + 0.12, -0.08],
 ]
 /** With motion off the scene is a row of still pictures, this many seconds apart. */
@@ -376,13 +376,13 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // Nothing dark behind his head in the close shot.
     parts.aside.visible = name !== 'hero' && name !== 'review'
 
-    const gateAt = name === 'hero' ? GATE_NEAR : GATE
-    parts.door.position.x = gateAt.x
-    parts.door.scale.setScalar(gateAt.scale)
-
     // Camera: fixed, with a slow drift that follows the scroll.
     const lens = camera as PerspectiveCamera
     const portrait = size.width / size.height < 0.9
+    const near = name === 'hero' || (portrait && name === 'method')
+    const gateAt = near ? GATE_NEAR : GATE
+    parts.door.position.x = gateAt.x
+    parts.door.scale.setScalar(gateAt.scale)
     const frame = portrait ? shot.tall : shot.wide
     // On tall screens the page ends on him and his desk, without half a sign beside him.
     const alone = portrait && name === 'contact'
@@ -475,7 +475,7 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     head.rotation.set(
       MathUtils.lerp(m.pitch, m.look, m.attend) + m.hello,
       // At the desk from the side the glasses would be one dark bar, so the head turns further than he does.
-      m.yaw * 0.72 + m.attend * 0.62 + (shot.pose === 'desk' ? 0.5 : 0),
+      m.yaw * 0.72 + m.attend * (name === 'hero' ? -0.1 : 0.62) + (shot.pose === 'desk' ? 0.5 : 0),
       0,
     )
     torso.rotation.set(m.attend * 0.06 + breath * 0.006, m.yaw * 0.28, 0)
@@ -601,9 +601,10 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
   return <primitive object={parts.root} />
 }
 
-/** About 360 rows fill the window. The smallest phones get single pixels, or the signs cannot be read. */
+/** About 360 rows fill the window. Small phones, upright or not, get single pixels, or the signs cannot be read. */
 function pixelSize() {
-  return Math.max(window.innerWidth < 380 ? 1 : 2, Math.round(window.innerHeight / 360))
+  const small = window.innerWidth < 380 || window.innerHeight < 440
+  return Math.max(small ? 1 : 2, Math.round(window.innerHeight / 360))
 }
 
 export default function Stage({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {
