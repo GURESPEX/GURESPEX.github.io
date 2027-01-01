@@ -21,38 +21,37 @@ async function open(width, height) {
 /** One picture pixel for each scene pixel, so the browser can scale it up again. */
 async function still(file, width, height, pixel) {
   const page = await open(width, height)
-  await page.addStyleTag({ content: 'body > :not(.scene) { visibility: hidden !important }' })
-  const shot = (await page.screenshot()).toString('base64')
+  await page.addStyleTag({
+    content: 'body > :not(.scene), .tag, .spot { visibility: hidden !important }',
+  })
+  const shot = (await page.locator('.scene').screenshot()).toString('base64')
   const small = await page.evaluate(
-    async ([data, w, h]) => {
+    async ([data, pixel]) => {
       const image = new Image()
       image.src = `data:image/png;base64,${data}`
       await image.decode()
       const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
+      canvas.width = image.width / pixel
+      canvas.height = image.height / pixel
       const context = canvas.getContext('2d')
       context.imageSmoothingEnabled = false
-      context.drawImage(image, 0, 0, w, h)
-      return canvas.toDataURL('image/png').split(',')[1]
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/webp', 0.82).split(',')[1]
     },
-    [shot, width / pixel, height / pixel],
+    [shot, pixel],
   )
   await writeFile(out(file), Buffer.from(small, 'base64'))
 }
 
 try {
   await Promise.all([
-    still('world/still-wide.png', 1440, 900, 3),
-    still('world/still-tall.png', 390, 844, 2),
-    still('world/still-short.png', 360, 640, 1),
-    still('world/still-tablet.png', 819, 1179, 3),
-    still('world/still-square.png', 1024, 768, 2),
+    still('world/still-wide.webp', 1440, 900, 2),
+    still('world/still-band.webp', 390, 844, 1),
     (async () => {
       const page = await open(1200, 630)
       await page.addStyleTag({
         content:
-          '.bar, .actions, .facts, .lead { display: none !important } .hero { min-height: 100vh }',
+          '.route, .actions, .facts, .lead { display: none !important } :root { --route: 0px !important }',
       })
       await page.waitForTimeout(300)
       await page.screenshot({ path: out('share.png') })

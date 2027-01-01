@@ -35,9 +35,9 @@ export function Still() {
     <picture>
       <source
         media="(max-width: 860px) and (orientation: portrait), (max-width: 599px)"
-        srcSet="/world/still-band.png"
+        srcSet="/world/still-band.webp"
       />
-      <img className="still" src="/world/still-wide.png" alt="" />
+      <img className="still" src="/world/still-wide.webp" alt="" />
     </picture>
   )
 }

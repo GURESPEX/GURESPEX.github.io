@@ -58,9 +58,9 @@ async function picture(name: string, repeat = false) {
 
 async function load() {
   const [room, robot, person, atlas, skin, sky, ...tiles] = await Promise.all([
-    loadPack(`${WORLD}room.bin`),
-    loadPack(`${WORLD}robot.bin`),
-    loadPack(`${WORLD}person.bin`),
+    loadPack(`${WORLD}room.pack`),
+    loadPack(`${WORLD}robot.pack`),
+    loadPack(`${WORLD}person.pack`),
     picture('atlas'),
     picture('person'),
     picture('sky'),

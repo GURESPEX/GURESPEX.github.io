@@ -260,6 +260,35 @@ def decimate(obj, triangles, mirror=True):
     apply_all(obj)
 
 
+def fair(obj, rounds=4):
+    """Evens out the open edges: hems and openings are sewn lines, not torn ones."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for _ in range(rounds):
+        moved = {}
+        for v in bm.verts:
+            rim = [e.other_vert(v).co for e in v.link_edges if e.is_boundary]
+            if len(rim) == 2:
+                moved[v] = v.co * 0.4 + (rim[0] + rim[1]) * 0.3
+        for v, co in moved.items():
+            v.co = co
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def calm(obj, amount, rounds):
+    """Irons the cloth where amount(place) says so, and leaves the creases elsewhere."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    weights = {v: amount(v.co) for v in bm.verts}
+    for _ in range(rounds):
+        moved = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), w * 0.7) for v, w in weights.items() if w > 0 and not v.is_boundary}
+        for v, co in moved.items():
+            v.co = co
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def smooth(obj, on=True):
     for p in obj.data.polygons:
         p.use_smooth = on
@@ -433,6 +462,27 @@ shirt = cloth(
     lambda p: 1.0 if (p[1] > 4.75 and abs(p[0]) < 1.9) or abs(p[0]) > 3.5 else 0.0,
     0.06, 40,
 )
+# The seat pushed the back of the shirt into a knot. Ironed, it hangs.
+waist_z = joint("upperleg01.L").z + 0.17
+calm(shirt, lambda co: max(0, min(1, co.y / 0.04)) * max(0, 1 - max(0, abs(co.z - waist_z) - 0.10) / 0.10), 60)
+fair(shirt, 12)
+# Between the legs the cut runs up. The hem is let down to one gentle curve.
+bm = bmesh.new()
+bm.from_mesh(shirt.data)
+rim = [(v.co.x, v.co.z) for v in bm.verts if v.is_boundary and v.co.y > 0.02 and v.co.z < waist_z]
+low_z = min(z for _, z in rim)
+for v in bm.verts:
+    if v.co.y > 0.02 and v.co.z < waist_z + 0.04:
+        now = min(z for x, z in rim if abs(x - v.co.x) < 0.012 or abs(x - v.co.x) == min(abs(a - v.co.x) for a, _ in rim))
+        goal = low_z + 0.015 + 0.9 * v.co.x ** 2
+        if now > goal:
+            top = waist_z + 0.04
+            v.co.z = top - (top - v.co.z) * (top - goal) / max(top - now, 0.02)
+bm.to_mesh(shirt.data)
+bm.free()
+calm(shirt, lambda co: 0.5 if co.y > 0.02 and co.z < waist_z + 0.05 else 0, 12)
+calm(trousers, lambda co: max(0, min(1, (0.16 - co.z) / 0.05)), 40)
+fair(trousers, 16)
 ids, faces = take(TIGHTS, lambda p: p[1] > 0.4 and p[1] < 5.62 - 0.42 * p[2] and abs(p[0]) < 1.5 and p[2] > -0.35)
 tee = make("teeHigh", [POS[i] for i in ids], faces, "tee")
 inflate(tee, 0.009)
@@ -517,16 +567,15 @@ for sign in (1, -1):
     mid = knee_z + (hip_z - knee_z) * 0.40
     extras.append(leg_patch(f"pocket{sign}", sign, mid + 0.085, mid - 0.105, 52, 0.020, "cargo"))
     extras.append(leg_patch(f"flap{sign}", sign, mid + 0.110, mid + 0.050, 56, 0.030, "cargoDark"))
-    # Breast pockets on the shirt.
-    extras.append(patch(f"breast{sign}", shirt, (sign * 0.088, -0.3, joint("spine01").z - 0.035), (0, 1, 0), (0, 0, 0.11), (0.09, 0, 0), 3, 0.009, "shirt"))
-    extras.append(patch(f"breastFlap{sign}", shirt, (sign * 0.088, -0.3, joint("spine01").z + 0.015), (0, 1, 0), (0, 0, 0.035), (0.095, 0, 0), 3, 0.014, "shirtDark"))
 
 low = duplicate(trousers, "trousers")
 decimate(low, 900)
+fair(low)
 smooth(low)
 LOWS.append((low, [trousers], 1.0))
 low = duplicate(shirt, "shirt")
-decimate(low, 820)
+decimate(low, 860)
+fair(low, 6)
 for under in (surface(tee), surface(trousers), surface(body)):
     for v in low.data.vertices:
         near, normal, _, distance = under.find_nearest(v.co)
@@ -536,8 +585,12 @@ for under in (surface(tee), surface(trousers), surface(body)):
 low.data.update()
 smooth(low)
 LOWS.append((low, [shirt], 1.0))
+for sign in (1, -1):  # breast pockets, sewn on the shirt as it is worn
+    extras.append(patch(f"breast{sign}", low, (sign * 0.098, -0.3, joint("spine01").z - 0.035), (0, 1, 0), (0, 0, 0.10), (0.078, 0, 0), 3, 0.010, "shirt"))
+    extras.append(patch(f"breastFlap{sign}", low, (sign * 0.098, -0.3, joint("spine01").z + 0.018), (0, 1, 0), (0, 0, 0.032), (0.082, 0, 0), 3, 0.016, "shirtDark"))
 low = duplicate(tee, "tee")
-decimate(low, 170)
+decimate(low, 200)
+fair(low, 6)
 smooth(low)
 LOWS.append((low, [tee], 0.9))
 for e in extras:

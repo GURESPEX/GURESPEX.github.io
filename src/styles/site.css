@@ -90,12 +90,13 @@ h3 {
 }
 
 h2 {
-  font-size: clamp(2.75rem, 4.4vw, 4rem);
+  /* The share of the width keeps long words whole when the visitor asks for larger text. */
+  font-size: min(clamp(2.75rem, 4.4vw, 4rem), 7.5vw);
   line-height: 0.86;
 }
 
 h3 {
-  font-size: 1.75rem;
+  font-size: min(1.75rem, 8.5vw);
   line-height: 1;
 }
 
@@ -392,12 +393,13 @@ main {
 
 .hold {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   padding-block: 48px;
 }
 
 .stop-right .hold {
-  justify-content: end;
+  justify-items: end;
 }
 
 html[data-walk] .hold {
@@ -516,6 +518,7 @@ html:not([data-live]) .pin {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  max-width: 100%;
   min-height: 48px;
   padding: 8px 18px 8px 14px;
   border: 2px solid var(--ink);
@@ -586,6 +589,7 @@ html[data-walk] .hero {
   position: sticky;
   top: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: start;
   width: calc(var(--words) - 32px);
@@ -607,7 +611,7 @@ h1 span {
 .role {
   margin-top: 28px;
   color: var(--lamp);
-  font: 2rem/1 var(--display);
+  font: min(2rem, 9.5vw) / 1 var(--display);
 }
 
 .job {
@@ -950,8 +954,17 @@ html:not([data-live]) :is(.now, .controls) {
     margin-right: 12px;
   }
 
-  .track a > span {
-    display: none;
+  /* The dots are too small to tap. The button beside them opens the names. */
+  .route:not([data-open]) .track a {
+    pointer-events: none;
+  }
+
+  .route:not([data-open]) .track a > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .track li::before {
@@ -990,6 +1003,7 @@ html:not([data-live]) :is(.now, .controls) {
     font: 1.125rem/1 var(--display);
     text-align: left;
     white-space: nowrap;
+    overflow: hidden;
     cursor: pointer;
   }
 
@@ -1119,7 +1133,11 @@ html:not([data-live]) :is(.now, .controls) {
   }
 
   h1 {
-    font-size: clamp(2.75rem, 16.2vw, 7rem);
+    font-size: min(15.4vw, 7rem);
+  }
+
+  h2 {
+    font-size: min(2.75rem, 15vw);
   }
 
   .role {

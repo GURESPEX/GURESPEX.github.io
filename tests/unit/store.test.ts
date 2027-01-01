@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vite-plus/test'
 import { crates, DESK, MAX_OPEN } from '../../src/world/line'
 
 // The store has one world, so every test takes a fresh copy of the module.

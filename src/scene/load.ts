@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry } from 'three'
 
-// The small format art/pack.py writes: a length, a JSON list, then the arrays.
+// The small format art/pack.py writes, gzipped: a length, a JSON list, then the arrays.
 
 type Span = [at: number, size: number]
 export type Packed = {
@@ -33,7 +33,8 @@ export type Pack = {
 export async function loadPack(url: string) {
   const answer = await fetch(url)
   if (!answer.ok) throw new Error(`${url}: ${answer.status}`)
-  const data = await answer.arrayBuffer()
+  const plain = answer.body!.pipeThrough(new DecompressionStream('gzip'))
+  const data = await new Response(plain).arrayBuffer()
   const head = new DataView(data).getUint32(0, true)
   const pack = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, head))) as Pack
   const start = 4 + head
