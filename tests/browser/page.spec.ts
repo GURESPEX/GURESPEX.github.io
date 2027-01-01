@@ -33,6 +33,7 @@ test.describe('without JavaScript', () => {
     for (const fact of facts) expect(text).toContain(fact)
     await expect(page.locator('.still')).toBeVisible()
     await expect(page.locator('.still')).toHaveJSProperty('complete', true)
+    await expect(page.getByRole('button', { name: 'Copy address' })).toBeHidden()
   })
 })
 
@@ -94,7 +95,7 @@ test('the first screen shows a job arrive, be read and ship, again and again', a
   await sceneReady(page)
   const caption = page.locator('.caption')
   for (const count of ['1', '2']) {
-    for (const words of ['Agent drafts', 'I review', 'It ships'])
+    for (const words of ['Agent works', 'I review', 'It ships'])
       await expect(caption).toHaveText(words, { timeout: 20_000 })
     await expect(page.getByTestId('shipped')).toHaveText(count, { timeout: 20_000 })
     await expect(caption).toBeHidden()
@@ -358,7 +359,7 @@ test('nothing sticks out sideways, from 320 to 1920, and with 200% text @every-e
   }
 })
 
-test('no label runs into its text, and the name keeps its two lines, with 200% text either', async ({
+test('no label runs into its text and no heading breaks a word, with 200% text either', async ({
   page,
 }) => {
   await page.goto('/')
@@ -387,7 +388,7 @@ test('no label runs into its text, and the name keeps its two lines, with 200% t
           const [a, b] = [box(label), box(label.nextElementSibling!)]
           return a.right > b.left && a.bottom > b.top + 1
         })
-        const lines = [...document.querySelectorAll('h1 span')].filter(
+        const lines = [...document.querySelectorAll('h1 span, h2')].filter(
           (line) =>
             line.getBoundingClientRect().height >
             parseFloat(getComputedStyle(line).lineHeight) * 1.5,

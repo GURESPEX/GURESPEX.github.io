@@ -14,6 +14,8 @@ export const view = {
   floor: { middle: 0.4, height: 0.6 },
   /** The open gap above the plate of the current section, in the same shares. */
   gap: { middle: 0.4, height: 0.36 },
+  /** How far down the current section starts, as a share of the screen: the plate above still covers that much. */
+  cover: 0,
 }
 
 /** Measures the band the figure has to fit in, wherever the words end up. */
@@ -46,23 +48,28 @@ function readFloor() {
 export function readScroll() {
   readFloor()
   const tall = window.innerWidth / window.innerHeight < 0.9
+  const bar = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0
+  const floor = document.querySelector('.window')?.getBoundingClientRect().bottom ?? 0
+  const floorGone = floor <= bar + window.innerHeight * 0.15
   for (const section of document.querySelectorAll<HTMLElement>('[data-shot]')) {
     const box = section.getBoundingClientRect()
     // On tall screens the plates cover the scene, so each gap has its own picture from the start.
     const gap = tall && section.matches('.side')
-    // On wide ones the figure steps out for Contact, so it waits until the plate above has gone.
-    const line = window.innerHeight * (gap ? 1 : section.id === 'contact' ? 0.25 : 0.55)
+    // On wide ones the figure steps out for Contact, so it waits until the plate above has gone,
+    // and Experience takes over as soon as the floor is nearly out of sight.
+    const early = section.id === 'experience' ? Number(floorGone) : 0.55
+    const line = window.innerHeight * (gap ? 1 : section.id === 'contact' ? 0.25 : early)
     if (box.top > line) break
     if (gap) {
       const plate = section.querySelector('.plate')!.getBoundingClientRect().top
       // The page ends at Contact, so there he keeps to what is open below the header.
-      const bar = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0
       const top = section.id === 'contact' ? Math.max(box.top, bar) : box.top
       view.gap = {
         middle: (top + plate) / 2 / window.innerHeight,
         height: Math.max(plate - top, 60) / window.innerHeight,
       }
     }
+    view.cover = Math.max(box.top, 0) / window.innerHeight
     view.shot = section.dataset.shot as ShotName
     view.progress = Math.min(Math.max((line - box.top) / box.height, 0), 1)
   }
