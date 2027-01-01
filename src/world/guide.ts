@@ -7,7 +7,7 @@ import type { Hold, Place, StopId } from './tour'
 // figure all follow from `guide.place`.
 
 /** Below this the hall is a band on top of the page instead of the room behind it. The same words stand in site.css. */
-export const BAND = '(max-width: 860px) and (orientation: portrait), (max-width: 599px)'
+export const BAND = '(orientation: portrait), (max-width: 599px)'
 
 const START: Place = { stop: 0, point: 0, x: 0, him: 0, between: 0, before: 0, route: 0 }
 
