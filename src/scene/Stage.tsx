@@ -402,6 +402,12 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     if (!portrait && (name === 'hero' || name === 'method') && squarer > 1)
       fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * squarer))
     // A low, wide band has room to spare: he steps aside for the words in its corner.
+    // Under the heading of a short phone there is less room, so the camera takes in more.
+    if (portrait && name === 'method' && view.room < 0.46)
+      fov = MathUtils.radToDeg(
+        2 * Math.atan((Math.tan(MathUtils.degToRad(fov / 2)) * 0.46) / view.room),
+      )
+
     const low = portrait && name === 'hero' && lens.aspect > view.band.height * 2
     const aside = low ? 0.1 : frame.shift[0]
     if (name === 'review') fit(1.78, view.floor)

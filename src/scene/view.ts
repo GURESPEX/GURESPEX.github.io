@@ -12,6 +12,8 @@ export const view = {
   band: { middle: 0.25, height: 0.37 },
   /** The open floor between the plates, in the same shares. It moves with the scroll. */
   floor: { middle: 0.4, height: 0.6 },
+  /** The whole height of that open floor, which does not change with the scroll. */
+  room: 0.6,
   /** The open gap above the plate of the current section, in the same shares. */
   gap: { middle: 0.4, height: 0.36 },
   /** How far down the current section starts, as a share of the screen: the plate above still covers that much. */
@@ -36,8 +38,13 @@ function readFloor() {
   const controls = document.querySelector('.floor')
   if (!open || !controls) return
   const bar = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0
-  const top = Math.max(open.getBoundingClientRect().top, bar)
-  const bottom = Math.min(controls.getBoundingClientRect().top, window.innerHeight)
+  // On tall screens the heading is above his head, not beside it.
+  const tall = window.innerWidth / window.innerHeight < 0.9
+  const box = (tall ? open.querySelector('h2')! : open).getBoundingClientRect()
+  const top = Math.max(tall ? box.bottom : box.top, bar)
+  const end = controls.getBoundingClientRect().top
+  const bottom = Math.min(end, window.innerHeight)
+  view.room = Math.max(end - (tall ? box.bottom : box.top), 60) / window.innerHeight
   view.floor = {
     middle: (top + bottom) / 2 / window.innerHeight,
     height: Math.max((bottom - top) / window.innerHeight, 0.3),
