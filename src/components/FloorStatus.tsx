@@ -16,7 +16,7 @@ export function Pause({ className }: { className: string }) {
   )
 }
 
-const CAPTION = { draft: 'Agent drafts', review: 'I review', ship: 'It ships', rest: '' }
+const CAPTION = { draft: 'Agent works', review: 'I review', ship: 'It ships', rest: '' }
 
 /** Says what the first screen shows. The words of the page say the same, so it is not read out. */
 export function Caption() {

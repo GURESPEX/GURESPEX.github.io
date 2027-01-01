@@ -404,9 +404,11 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // A low, wide band has room to spare: he steps aside for the words in its corner.
     const low = portrait && name === 'hero' && lens.aspect > view.band.height * 2
     const aside = low ? 0.1 : frame.shift[0]
-    if (name === 'review') fit(1.62, view.floor)
+    if (name === 'review') fit(1.78, view.floor)
     if (name === 'door') fit(3, view.floor)
     if (name === 'method') lift = 0.5 - view.floor.middle
+    // The plate above is as wide as the page: he comes up with the page, below it.
+    if (name === 'experience' && !portrait) lift = -view.cover
     const drift = still ? 0 : (view.progress - 0.3) * 0.5
     lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
     lens.lookAt(...frame.look)
@@ -470,8 +472,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       const tap = still ? 0 : 1
       armL.rotation.set(-0.2, 0, 0.05)
       armR.rotation.set(-0.2, 0, -0.05)
-      foreL.rotation.set(-0.85 + tap * Math.max(0, Math.sin(m.time * 11)) * 0.07, 0, 0)
-      foreR.rotation.set(-0.85 + tap * Math.max(0, Math.sin(m.time * 13 + 1)) * 0.07, 0, 0)
+      foreL.rotation.set(-0.62 + tap * Math.max(0, Math.sin(m.time * 11)) * 0.07, 0, 0)
+      foreR.rotation.set(-0.62 + tap * Math.max(0, Math.sin(m.time * 13 + 1)) * 0.07, 0, 0)
     } else if (shot.pose === 'greet') {
       armL.rotation.set(0.04, 0, 0.06)
       foreL.rotation.set(-0.15, 0, 0)
@@ -503,7 +505,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
       part.z = unit.z
       const { object, left, right } = part
       // The others wait close to those cameras.
-      object.visible = name === 'hero' ? index === 1 : name !== 'contact' || index === 0
+      object.visible =
+        name === 'hero' ? index === 1 : name === 'contact' ? index === 0 : name !== 'review'
       if (moved > 0.0005 && moved < 1) {
         const turn = Math.atan2(dx, dz)
         const gap =
@@ -559,6 +562,9 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
         gate = along > 0.55 && along < 1 ? 1 : 0
         crate.visible = along < 1
       }
+      // The close shot is about the one on the counter.
+      if (name === 'review' && job.stage !== 'review' && job.stage !== 'shipped')
+        crate.visible = false
       const carrier = world.units.findIndex((unit) => unit.job === job.id)
       const lift =
         job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.position.y : 0

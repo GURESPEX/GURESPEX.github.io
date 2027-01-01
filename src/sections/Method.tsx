@@ -2,7 +2,7 @@ import { FloorStatus } from '../components/FloorStatus'
 import { Icon } from '../components/Icon'
 import { method } from '../data/cv'
 
-const owner = { me: 'Me', agent: 'Agent', both: 'Agent and me' }
+const owner = { me: 'Me', agent: 'Agent' }
 
 export function Method() {
   return (
@@ -11,11 +11,9 @@ export function Method() {
         <FloorStatus />
       </div>
       <div className="plate" data-solid>
-        <h2>Agents carry. I sign off.</h2>
-        <p className="intro">
-          An agent brings each job to my counter. Nothing ships until I have read it.
-        </p>
-        <ol className="steps">
+        <h2>How I work</h2>
+        <p className="intro">AI agents help me with the code. I review what they change.</p>
+        <ul className="steps">
           {method.map((step) => (
             <li key={step.name} data-who={step.who}>
               <Icon name={step.icon} />
@@ -24,7 +22,7 @@ export function Method() {
               <p>{step.text}</p>
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </section>
   )

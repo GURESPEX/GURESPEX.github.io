@@ -87,7 +87,7 @@ h2 {
 }
 
 h2 {
-  font-size: 2.75rem;
+  font-size: min(2.75rem, 6.8vw);
   line-height: 1.1;
 }
 
@@ -328,6 +328,13 @@ html:not([data-live]) .bar-pause {
   outline-color: var(--plate);
 }
 
+/* Copying needs a script. */
+@media (scripting: none) {
+  .button-copy {
+    display: none;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -531,7 +538,7 @@ html:not([data-live]) .floor {
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   margin-top: 32px;
 }
@@ -941,7 +948,7 @@ html:not([data-live]) .floor {
   }
 
   h2 {
-    font-size: 2.0625rem;
+    font-size: min(2.0625rem, 11vw);
   }
 
   .role {
@@ -1145,19 +1152,24 @@ html:not([data-live]) .floor {
   }
 }
 
-/* The smallest phones on their side: the counts keep their icons and drop the words. */
+/* The smallest phones on their side: smaller counts, so the row fits. */
 @media (max-width: 40em) and (max-height: 30em) and (min-aspect-ratio: 9/10) {
   /* The name stays on two lines, whole. */
   h1 {
     font-size: min(2.40625rem, 6.4vw);
   }
 
-  .floor dt {
-    font-size: 0;
+  h2 {
+    font-size: min(2.0625rem, 6.8vw);
   }
 
-  .floor dl .icon {
-    display: block;
+  .floor dl {
+    order: 0;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-inline: 8px;
+    font-size: 0.8125rem;
   }
 
   .floor .button-job .icon {

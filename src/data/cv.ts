@@ -14,32 +14,31 @@ export const person = {
   linkedin: 'https://www.linkedin.com/in/natthanan-thongchomphu-06076b2b5',
   github: 'https://github.com/GURESPEX',
   summary:
-    'I build Wolf Approve R3, an online document approval system, across React and .NET. AI agents write first drafts. I write the brief, set the tests and review what ships.',
+    'I develop features for Wolf Approve R3, an online document approval system, in React and .NET. AI agents help me develop, check and improve code, and I review what they change.',
 }
 
-type Step = { name: string; who: 'me' | 'agent' | 'both'; icon: IconName; text: string }
+type Step = { name: string; who: 'me' | 'agent'; icon: IconName; text: string }
 
 export const method: Array<Step> = [
   {
-    name: 'Brief',
+    name: 'Build',
     who: 'me',
     icon: 'clipboard-note',
-    text: 'A requirement or a Figma file becomes a clear task.',
+    text: 'I turn business requirements and Figma designs into features.',
   },
-  { name: 'Draft', who: 'agent', icon: 'robot', text: 'Claude Code writes the first version.' },
   {
     name: 'Test',
-    who: 'both',
+    who: 'me',
     icon: 'test-tube',
-    text: 'Written first, for the front end and the back end.',
+    text: 'I use test-driven development on the front end and the back end.',
   },
   {
-    name: 'Review',
-    who: 'me',
-    icon: 'eye',
-    text: 'I check it against SOLID, or send it back.',
+    name: 'Improve',
+    who: 'agent',
+    icon: 'robot',
+    text: 'Claude Code and OpenCode help me develop, check and improve code.',
   },
-  { name: 'Ship', who: 'me', icon: 'truck', text: 'Only after I approve it.' },
+  { name: 'Review', who: 'me', icon: 'eye', text: 'I check the code the agents worked on.' },
 ]
 
 type Focus = {
@@ -55,7 +54,7 @@ export const focus: Array<Focus> = [
   {
     name: 'AI native development',
     icon: 'robot',
-    text: 'I use AI agents to help design and build software, and I have trained text models myself.',
+    text: 'I use AI agents to help develop and improve code, and I have trained text models myself.',
     proof:
       'Claude Code, LangChain and Google AI Studio. Five sequence models trained and compared in PyTorch.',
   },

@@ -29,7 +29,7 @@ export function Contact() {
             <Icon name="mail" />
             Email me
           </a>
-          <button type="button" className="button" onClick={copy}>
+          <button type="button" className="button button-copy" onClick={copy}>
             <Icon name={copied === 'yes' ? 'check' : 'copy'} />
             {copied === 'yes' ? 'Copied' : 'Copy address'}
           </button>
