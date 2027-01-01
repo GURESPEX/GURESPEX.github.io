@@ -50,7 +50,9 @@ function measure() {
 function read() {
   if (!holds.length) return
   place = placeAt(holds, window.scrollY)
-  document.documentElement.style.setProperty('--at', place.route.toFixed(4))
+  // On the robot itself: a variable on the root makes the browser restyle the whole page every frame.
+  const ride = document.querySelector<HTMLElement>('.ride')
+  if (ride) ride.style.transform = `translateX(${(place.route * 100).toFixed(2)}%)`
   publish()
 }
 

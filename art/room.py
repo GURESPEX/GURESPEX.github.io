@@ -16,6 +16,7 @@ import time
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -756,7 +757,7 @@ big.box(0.05, 0.03, 0.02, (0.52, 0.05, 0.25), "glow", RED, glow=0.9)
 # A row of books and a plant over the set.
 shelf_books(Frame(x - 0.85, 2.02, BACK + 0.16), 1.5, "books2")
 plant(Frame(x - 1.45, 2.06, BACK + 0.18), 0.30, ORANGE, 6)
-c = Frame(x - 0.45, 0.0, -0.95, 0.25)  # the console on the rug, pads and wires
+c = Frame(x - 0.45, 0.016, -0.95, 0.25)  # the console on the rug, pads and wires
 c.box(0.36, 0.08, 0.28, (0, 0.01, 0), "worn", GREY)
 c.rod(0.09, 0.012, (0, 0.09, 0), "plain", BONE, sides=12)
 for s in (-1, 1):
@@ -766,7 +767,7 @@ for s in (-1, 1):
         p.rod(0.03, 0.04, (q * 0.075, 0, 0.035), "plain", GREY, sides=7)
     c.cable([(s * 0.1, 0.04, 0.14), (s * 0.22, 0.02, 0.28), (s * 0.34, 0.03, 0.38)], 0.007)
 c.cable([(0, 0.05, -0.14), (-0.3, 0.02, -0.4), (-0.4, 0.06, -0.75)], 0.009)
-Frame(x - 0.6, 0.004, -0.55).quad([(-1.3, 0, 0.8), (1.3, 0, 0.8), (1.3, 0, -0.75), (-1.3, 0, -0.75)], "rug", rgb(214, 190, 255))
+Frame(x - 0.6, 0.02, -0.55).quad([(-1.3, 0, 0.8), (1.3, 0, 0.8), (1.3, 0, -0.75), (-1.3, 0, -0.75)], "rug", rgb(214, 190, 255))
 # Six cases on lit shelves. Each is its own thing, so it can come forward.
 s0 = Frame(x + 0.88, 0, BACK + 0.24)
 s0.box(1.30, 2.28, 0.06, (0, 0.18, -0.14), "boards", rgb(150, 104, 170))
@@ -1088,6 +1089,36 @@ inverse = inverse.ravel()
 count = np.bincount(inverse)
 for c in range(3):
     light[:, c] = (np.bincount(inverse, weights=light[:, c]) / count)[inverse]
+
+# A corner under a rug or behind a window frame is black, and its black would run out over the open
+# floor and wall. Such a corner takes the light of the open corners nearest to it on the same plane.
+tree = BVHTree.FromPolygons([Vector(v) for v in co], [tuple(p.vertices) for p in whole.data.polygons])
+middle = np.repeat(np.array([p.center for p in whole.data.polygons]), [p.loop_total for p in whole.data.polygons], axis=0)
+first = np.unique(inverse, return_index=True)[1]
+covered = np.zeros(len(count))
+for k, (v, m, n) in enumerate(zip(co[idx], middle, normals)):
+    way = Vector(n)
+    _, face, _, far = tree.ray_cast(Vector(v * 0.98 + m * 0.02) + way * 0.001, way, 0.6)
+    covered[inverse[k]] += far is not None and (far < 0.08 or face.dot(way) > 0.5)
+covered = covered / count > 0.5
+spots, facing = co[idx][first], normals[first]
+planes = np.round(np.concatenate([facing * 50, (facing * spots).sum(1, keepdims=True) * 100], axis=1)).astype(np.int64)
+plane = np.unique(planes, axis=0, return_inverse=True)[1].ravel()
+value = light[first]
+for g in np.unique(plane[covered]):
+    here = np.flatnonzero((plane == g) & covered)
+    open_ = np.flatnonzero((plane == g) & ~covered)
+    if len(open_) < 4:
+        continue
+    for k in here:
+        near = np.linalg.norm(spots[open_] - spots[k], axis=1)
+        pick = np.argsort(near)[:6]
+        if near[pick[0]] < 1.6:
+            weight = 1 / (near[pick] + 0.02) ** 2
+            value[k] = (value[open_[pick]] * weight[:, None]).sum(0) / weight.sum()
+light = value[inverse]
+print(f"STAMP {time.time() - START:.1f} {int(covered.sum())} covered corners lit by their neighbours", flush=True)
+
 # A soft shoulder, then display space: the console multiplied in display space.
 light = light * 1.25
 light = light / (1 + light * 0.34)

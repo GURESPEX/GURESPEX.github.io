@@ -57,8 +57,20 @@ export class Person {
   private lastSpeed = 0
   private hipHeight: number
   private arm = {
-    L: { drop: 0, hinge: new Vector3(), way: new Vector3(), low: new Vector3(), grip: new Vector3() },
-    R: { drop: 0, hinge: new Vector3(), way: new Vector3(), low: new Vector3(), grip: new Vector3() },
+    L: {
+      drop: 0,
+      hinge: new Vector3(),
+      way: new Vector3(),
+      low: new Vector3(),
+      grip: new Vector3(),
+    },
+    R: {
+      drop: 0,
+      hinge: new Vector3(),
+      way: new Vector3(),
+      low: new Vector3(),
+      grip: new Vector3(),
+    },
   }
   private pose = { show: 0, wave: 0, stamp: 0, think: 0, side: 1, look: 0, nod: 0 }
   private loose = {
@@ -102,7 +114,13 @@ export class Person {
       const grip = tip.cross(new Vector3(0, -1, 0)).normalize()
       // How far the arm stands out at rest, and the elbow's axis seen from there.
       const out = Math.atan2(way.x, -way.y)
-      this.arm[s] = { drop: -out, hinge: new Vector3(-1, 0, 0).applyAxisAngle(Z, out), way, low, grip }
+      this.arm[s] = {
+        drop: -out,
+        hinge: new Vector3(-1, 0, 0).applyAxisAngle(Z, out),
+        way,
+        low,
+        grip,
+      }
     }
   }
 

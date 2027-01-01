@@ -131,8 +131,9 @@ for (const [name, size] of [
     for (const [k, stop] of STOPS.entries()) {
       await goTo(page, stop)
       await expect(here(page)).toHaveAttribute('href', `#${stop}`)
-      const at = await page.evaluate(() =>
-        Number(document.documentElement.style.getPropertyValue('--at')),
+      const at = await page.evaluate(
+        () =>
+          parseFloat(document.querySelector<HTMLElement>('.ride')!.style.transform.slice(11)) / 100,
       )
       expect(at).toBeGreaterThan(last)
       expect(Math.abs(at - k / 9)).toBeLessThan(0.05)
