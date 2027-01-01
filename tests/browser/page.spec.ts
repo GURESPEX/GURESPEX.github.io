@@ -102,6 +102,37 @@ test('the first screen shows a job arrive, be read and ship, again and again', a
   }
 })
 
+test('the floor starts empty, and the first job on it is the one the visitor gives', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await sceneReady(page)
+  await expect(page.locator('.caption')).toHaveText('I review', { timeout: 20_000 })
+  await page
+    .locator('.window')
+    .evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const counts = page.locator('.floor dd')
+  await expect(counts).toHaveText(['0', '0', '0'])
+  await expect(page.locator('html')).toHaveAttribute('data-picture', 'method')
+  const size = page.viewportSize()!
+  await page.mouse.click(size.width * 0.45, size.height * 0.42)
+  await expect(counts).toHaveText(['1', '0', '0'])
+  await expect(counts).toHaveText(['0', '0', '1'], { timeout: 20_000 })
+})
+
+test('with very large text on a small phone the header scrolls away', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  const bottom = async () =>
+    page.evaluate(() => {
+      window.scrollTo({ top: 900, behavior: 'instant' })
+      return document.querySelector('.bar')!.getBoundingClientRect().bottom
+    })
+  expect(await bottom()).toBeGreaterThan(40)
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  expect(await bottom()).toBeLessThanOrEqual(0)
+})
+
 test('a click on the floor drops a job there', async ({ page }) => {
   await page.goto(FLOOR)
   await sceneReady(page)

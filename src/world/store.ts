@@ -17,11 +17,13 @@ const SPOTS: Array<[number, number]> = [
   [1.5, 2.6],
 ]
 
-let world = createWorld([
-  [-1.4, 1.9],
+const HOMES: Array<[number, number]> = [
+  [-1.5, 1.1],
   [1.7, 2.9],
   [3.6, 2.2],
-])
+]
+
+let world = createWorld(HOMES)
 let reviewing = 0
 /** Seconds left on the belt for each approved job. */
 let belt: Array<number> = []
@@ -81,13 +83,20 @@ export const floor = {
     publish(world === before)
     return world !== before
   },
+  /** Takes the jobs of the first screen away, so the floor starts empty for the visitor. */
+  clear() {
+    world = createWorld(HOMES)
+    belt = []
+    reviewing = wait = 0
+    publish()
+  },
   /** Drops a job in a free place. */
-  give(byVisitor = true) {
+  give() {
     const free = SPOTS.filter(([x, z]) =>
       world.jobs.every((job) => !isOpen(job) || Math.hypot(job.x - x, job.z - z) > 0.8),
     )
     const [x, z] = (free.length ? free : SPOTS)[Math.floor(Math.random() * (free.length || 6))]!
-    return this.drop(x, z, byVisitor)
+    return this.drop(x, z)
   },
   pause(value: boolean) {
     paused = value

@@ -177,7 +177,8 @@ a {
 .bar {
   position: sticky;
   z-index: 2;
-  top: 0;
+  /* With very large text on a phone it takes more rows, so it scrolls away. */
+  top: clamp(-100vh, (100vw - 19.9rem) * 999, 0px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -196,6 +197,11 @@ a {
   height: var(--bar);
   text-decoration: none;
   white-space: nowrap;
+}
+
+.bar .bar-pause {
+  justify-content: center;
+  min-width: 44px;
 }
 
 .bar-name {
@@ -917,7 +923,7 @@ html:not([data-live]) .floor {
   .caption {
     inset: 8px auto auto 8px;
     padding: 2px 6px;
-    font-size: 0.875rem;
+    font-size: min(0.875rem, 4.4vw);
   }
 }
 
@@ -1175,13 +1181,6 @@ html:not([data-live]) .floor {
 
   .floor .button-job .icon {
     display: none;
-  }
-}
-
-/* Very large text on a phone: the header takes two rows, so it scrolls away. */
-@media (max-width: 19.9em) {
-  .bar {
-    position: static;
   }
 }
 

@@ -6,3 +6,8 @@ dist/
 test-results/
 playwright-report/
 *.log
+
+# Reports of the checks, made again on each run
+verify/mutation/
+verify/red/
+verify/history.tsv
