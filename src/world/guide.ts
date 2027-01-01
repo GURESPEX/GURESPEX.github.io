@@ -78,6 +78,16 @@ export const guide = {
     if (lenis) lenis.scrollTo(top, { duration: 1.4 })
     else window.scrollTo({ top })
   },
+  /** After a reload the page is as long as before only now, so the browser could not find the place itself. */
+  back() {
+    const [visit] = performance.getEntriesByType('navigation') as Array<PerformanceNavigationTiming>
+    const kept = Number(sessionStorage.getItem('place'))
+    if (!kept || !visit || visit.type === 'navigate') return false
+    history.scrollRestoration = 'manual'
+    window.scrollTo(0, kept)
+    void document.fonts.ready.then(() => window.scrollTo(0, kept))
+    return true
+  },
   start() {
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
@@ -98,6 +108,8 @@ export const guide = {
     const sizes = new ResizeObserver(again)
     sizes.observe(document.body)
     window.addEventListener('resize', again)
+    const keep = () => sessionStorage.setItem('place', String(Math.round(window.scrollY)))
+    window.addEventListener('pagehide', keep)
     window.addEventListener('scroll', read, { passive: true })
     calm.addEventListener('change', smooth)
     smooth()
@@ -106,6 +118,7 @@ export const guide = {
       cancelAnimationFrame(frame)
       sizes.disconnect()
       window.removeEventListener('resize', again)
+      window.removeEventListener('pagehide', keep)
       window.removeEventListener('scroll', read)
       calm.removeEventListener('change', smooth)
       lenis?.destroy()

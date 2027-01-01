@@ -38,7 +38,7 @@ export const POINTS: Record<StopId, Array<Point>> = {
     [1.05, -0.7],
   ]),
   method: [
-    ...PADS.slice(0, DESK).map((_, k) => ({ x: strip(k).bench, him: strip(k).bench + 0.1 })),
+    ...PADS.slice(0, DESK).map((_, k) => ({ x: strip(k).bench, him: PADS[k]! })),
     { x: PADS[DESK]! - 0.2, him: PADS[DESK]! + 0.72 },
   ],
   projects: at(

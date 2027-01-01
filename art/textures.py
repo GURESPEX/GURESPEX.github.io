@@ -510,7 +510,7 @@ def poster(kind):
     if kind == 0:  # a rocket path: ship small
         d.rectangle((0, 0, 71, 99), fill=(36, 44, 104))
         d.ellipse((38, 10, 64, 36), fill=(255, 196, 110))
-        for k in range(7):
+        for k in range(2, 7):
             d.rectangle((8 + k * 7, 88 - k * 9, 12 + k * 7, 92 - k * 9), fill=(240, 240, 250))
         text(d, (36, 84), "SHIP IT", 20, (255, 255, 255), "mm")
     elif kind == 1:  # elephant and goldfish

@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { education, jobs, method, person, projects, skills, workflow } from '../../src/data/cv'
+import {
+  education,
+  jobs,
+  method,
+  person,
+  projects,
+  site,
+  skills,
+  workflow,
+} from '../../src/data/cv'
 
 const sceneReady = (page: Page) =>
   page.waitForSelector('.scene[data-ready]', { state: 'attached', timeout: 30_000 })
@@ -109,7 +118,7 @@ test('says who, what and how to make contact before any scrolling @every-engine'
     page.getByText(person.role, { exact: true }),
     page.locator('.hero').getByRole('link', { name: 'Email me' }),
     page.locator('.hero').getByRole('link', { name: 'CV as PDF' }),
-    page.getByText(person.job, { exact: true }),
+    page.getByText(`${person.job}, since ${jobs[0]!.from}`, { exact: true }),
   ]) {
     const box = (await item.boundingBox())!
     expect(box.y + box.height).toBeLessThanOrEqual(height)
@@ -222,13 +231,16 @@ test('the visitor sends a job, and nothing ships before it is signed off @every-
   )
   test.skip(browserName !== 'chromium' && !webgl, 'This machine gives this engine no WebGL')
   await sceneReady(page)
-  await goTo(page, 'method', 0.9)
+  await goTo(page, 'method', 0.3)
   const news = page.locator('#method').getByRole('status')
   const sign = page.getByRole('button', { name: 'Sign it off' })
   await page.getByRole('button', { name: 'Send a job' }).click()
   await expect(news).toHaveText(/Your job is on the first pad|The line is full/)
   await expect(sign).toHaveAttribute('aria-disabled', 'false', { timeout: 45_000 })
   await sign.click()
+  // The evidence and the stamp are on screen, whatever step the visitor was reading.
+  await expect(page.locator('.proof')).toBeInViewport()
+  await expect(page.locator('.proof strong')).toBeVisible()
   await expect(news).toHaveText(/^Signed off\. \d+ shipped so far\.$/)
 })
 
@@ -438,18 +450,66 @@ test('no size scrolls sideways or breaks a name, with 200% text either', async (
   }
 })
 
-test('the page prints as a plain CV', async ({ page }) => {
+test('the front page prints the one-page CV', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Paper has one size')
   await page.goto('/')
   await sceneReady(page)
+  await goTo(page, 'projects')
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.scene')).toBeHidden()
-  await expect(page.getByRole('navigation')).toBeHidden()
-  await expect(page.locator('.on-paper')).toBeVisible()
-  const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
-  for (const fact of facts) expect(text).toContain(fact)
-  // No walk on paper: the sections close up.
-  const tall = await page.evaluate(() => document.querySelector('#main')!.scrollHeight)
-  expect(tall).toBeLessThan(3600)
+  await expect(page.locator('#main')).toBeHidden()
+  await expect(page.locator('.on-paper h1')).toBeInViewport()
+  const text = (await page.locator('.on-paper').innerText()).replace(/\s+/g, ' ')
+  for (const point of jobs.flatMap((job) => job.points)) expect(text).toContain(point)
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+})
+
+test('a reload keeps the place', async ({ page }) => {
+  await page.goto('/')
+  await sceneReady(page)
+  await goTo(page, 'projects')
+  const before = await page.evaluate(() => Math.round(scrollY))
+  await page.reload()
+  await sceneReady(page)
+  await expect(here(page)).toHaveAttribute('href', '#projects')
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(40)
+})
+
+for (const size of [
+  { width: 360, height: 640 },
+  { width: 844, height: 390 },
+])
+  test(`both ways to reach him are on the first screen at ${size.width} x ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size)
+    await page.goto('/')
+    const route = (await page.locator('.route').boundingBox())!
+    for (const name of ['Email me', 'CV as PDF']) {
+      const box = (await page.locator('.hero .button', { hasText: name }).boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(route.y)
+    }
+  })
+
+test('the map closes with Escape and with a press beside it, and the wheel scrolls it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('/')
+  await sceneReady(page)
+  const open = page.locator('button.here')
+  const list = page.locator('#milestones')
+  await open.click()
+  await list.hover()
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(20)
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await page.keyboard.press('Escape')
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+  await open.click()
+  await page.mouse.click(600, 10)
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('the address can be copied, and a refused copy says what to do', async ({ page, context }) => {
@@ -481,7 +541,7 @@ test('links, the PDF, the share picture and the 404 page are all there', async (
   for (const href of new Set(hrefs)) {
     if (href.startsWith('#')) await expect(page.locator(href)).toHaveCount(1)
     else if (href.startsWith('/')) expect((await request.get(href)).status(), href).toBe(200)
-    else expect([`mailto:${person.email}`, person.linkedin, person.github]).toContain(href)
+    else expect([`mailto:${person.email}`, person.linkedin, person.github, site]).toContain(href)
   }
   const pdf = await request.get('/Natthanan-Thongchomphu-CV.pdf')
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')

@@ -19,7 +19,8 @@ describe('the tour', () => {
     for (let y = 2; y <= 9600; y += 2) {
       const now = placeAt(holds, y)
       expect(Math.abs(now.x - before.x)).toBeLessThan(0.2)
-      expect(Math.abs(now.him - before.him)).toBeLessThan(0.2)
+      // Only his goal: the walk to it is smoothed once more. The last step, to the desk, is the longest.
+      expect(Math.abs(now.him - before.him)).toBeLessThan(0.25)
       expect(now.route).toBeGreaterThanOrEqual(before.route - 1e-9)
       expect(now.route - before.route).toBeLessThan(0.01)
       before = now

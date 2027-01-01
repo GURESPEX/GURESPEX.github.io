@@ -254,7 +254,7 @@ for k, (a, b) in enumerate(zip(BAYS, BAYS[1:])):
     # Ceiling beams along the bay.
     for j in range(int((b - a) / 1.5)):
         Frame(a + 0.75 + j * 1.5, HEIGHT - 0.22, 0).box(0.14, 0.18, NEAR - BACK, (0, 0, (NEAR + BACK) / 2), "boards", DARKWOOD)
-sheet("floor", (BAYS[0], 0, NEAR), (1, 0, 0), (0, 0, -1), BAYS[-1] - BAYS[0], NEAR - BACK, step=0.5)
+sheet("floor", (BAYS[0], 0, NEAR + 1), (1, 0, 0), (0, 0, -1), BAYS[-1] - BAYS[0], NEAR + 1 - BACK, step=0.5)
 sheet("plaster", (BAYS[0], HEIGHT, BACK), (1, 0, 0), (0, 0, 1), BAYS[-1] - BAYS[0], NEAR - BACK, step=1.5, tint=rgb(120, 96, 92))
 # End wall on the left.
 sheet("brick", (BAYS[0], 0, NEAR), (0, 0, -1), (0, 1, 0), NEAR - BACK, HEIGHT)

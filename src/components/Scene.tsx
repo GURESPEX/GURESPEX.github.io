@@ -4,6 +4,7 @@ import { jobs, method } from '../data/cv'
 import { guide, useGuide } from '../world/guide'
 import { useLine } from '../world/store'
 import { STOPS } from '../world/tour'
+import { Icon } from './Icon'
 
 const Stage = lazy(() => import('../scene/Stage'))
 
@@ -54,6 +55,27 @@ function Tags() {
   ))
 }
 
+/** The evidence of the job on his desk, and the stamp when it is signed off. */
+function Proof() {
+  const { waiting, fixed } = useLine()
+  return (
+    <p className="proof" hidden>
+      <b>Evidence</b>
+      {[
+        'Tests pass',
+        'Checked by another agent',
+        fixed ? 'Fault found, then fixed' : 'No fault found',
+      ].map((line) => (
+        <span key={line}>
+          <Icon name="check" />
+          {line}
+        </span>
+      ))}
+      {!waiting && <strong>Signed</strong>}
+    </p>
+  )
+}
+
 /** The name of the lit thing, beside the thing. */
 function Spot() {
   const { stop, point, hover } = useGuide()
@@ -79,7 +101,7 @@ export function Scene() {
     if (!hasWebGL()) return
     // With a hall behind it the page is longer: every line gets its own stretch of the walk.
     document.documentElement.toggleAttribute('data-walk', true)
-    document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    if (!guide.back()) document.getElementById(location.hash.slice(1))?.scrollIntoView()
     // Words first: the scene waits until the page has been painted and is quiet.
     const start = () => setWanted(true)
     if ('requestIdleCallback' in window) {
@@ -124,6 +146,7 @@ export function Scene() {
       )}
       <Tags />
       <Spot />
+      <Proof />
     </div>
   )
 }

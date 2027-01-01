@@ -78,10 +78,10 @@ type Assets = Awaited<ReturnType<typeof load>>
 /** How each stop is framed: the metres that must fit, and the height the camera looks at. */
 const FRAMES: Record<StopId, { w: number; h: number; y: number }> = {
   hero: { w: 3.3, h: 2.9, y: 1.22 },
-  'job-0': { w: 3.5, h: 3.3, y: 1.06 },
-  'job-1': { w: 3.5, h: 3.3, y: 1.06 },
-  'job-2': { w: 3.5, h: 3.3, y: 1.06 },
-  'job-3': { w: 3.5, h: 3.3, y: 1.06 },
+  'job-0': { w: 3.7, h: 3.3, y: 1.06 },
+  'job-1': { w: 3.7, h: 3.3, y: 1.06 },
+  'job-2': { w: 3.7, h: 3.3, y: 1.06 },
+  'job-3': { w: 3.7, h: 3.3, y: 1.06 },
   method: { w: 4.4, h: 3.15, y: 1.06 },
   projects: { w: 4.3, h: 3.3, y: 1.1 },
   skills: { w: 3.5, h: 3.4, y: 1.14 },
@@ -93,7 +93,7 @@ const LENS = 30
 const PLANE = -0.7
 const LANE = hall.lane
 /** The little robot keeps to its own lane, between him and the line, so they never meet. */
-const PET = { z: 0.42, gap: 0.78 }
+const PET = { z: 0.42, gap: 0.9 }
 const LINE_Z = hall.line.z
 const COLORS = ['#f0a63c', '#5b78ff', '#3fb585', '#ea6a58', '#a47be0']
 const BACK = -2.6
@@ -242,6 +242,7 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
   })
   const tags = useRef<Array<HTMLElement>>([])
   const spot = useRef<HTMLElement>(null)
+  const proof = useRef<HTMLElement>(null)
 
   useEffect(() => () => parts.free(), [parts])
 
@@ -356,7 +357,12 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
     const before = m.walker.x
     m.walker = still
       ? { x: goal, speed: 0, facing: 0 }
-      : walkTo(m.walker, goal, dt, Math.max(4, side + 1.4 + Math.abs(focus - goal)))
+      : walkTo(
+          m.walker,
+          goal,
+          dt,
+          Math.max(2.6, metres * aspect * 0.5 + 0.9 + Math.abs(focus - goal)),
+        )
     const jumped = Math.abs(m.walker.x - before) > 1
     const moved = jumped ? 0 : m.walker.x - before
     const thing = POINTS[STOPS[place.stop]!][place.point]!
@@ -373,11 +379,11 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
     const desk = stop === 'method' && place.point === DESK
     if (line.world.shipped !== m.shipped) {
       m.shipped = line.world.shipped
-      m.signed = desk ? 0.55 : 0
+      m.signed = desk ? 2 : 0
     }
     m.signed = Math.max(0, m.signed - dt)
     const gesture: Gesture =
-      m.signed > 0.2
+      m.signed > 1.65
         ? 'stamp'
         : walking
           ? 'rest'
@@ -508,6 +514,13 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
       })
       placeBoxes(parts, calm ? 0 : dt, still)
     }
+    if (proof.current) {
+      const at = new Vector3(PADS[DESK]!, 0.82, LINE_Z).project(camera)
+      const seen = desk && (m.signed > 0 || line.world.pads[DESK] !== null)
+      proof.current.hidden = !seen
+      if (seen)
+        proof.current.style.transform = `translate(${((at.x + 1) / 2) * size.width}px, ${((1 - at.y) / 2) * size.height}px) translate(-60%, -100%)`
+    }
     for (const robot of parts.crew) robot.root.visible = close
     parts.shadows.forEach((shade, k) => (shade.visible = k < 2 || close))
     if (!close) for (const tag of tags.current) tag.hidden = true
@@ -543,6 +556,7 @@ function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onRe
       m.ready = true
       tags.current = [...document.querySelectorAll<HTMLElement>('.tag')]
       spot.current = document.querySelector('.spot')
+      proof.current = document.querySelector('.proof')
       onReady()
     }
   }, 1)

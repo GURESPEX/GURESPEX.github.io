@@ -5,6 +5,7 @@ import { Contact } from '../sections/Contact'
 import { Experience } from '../sections/Experience'
 import { Hero } from '../sections/Hero'
 import { Method } from '../sections/Method'
+import { Paper } from '../sections/Paper'
 import { Projects } from '../sections/Projects'
 import { Route as Timeline } from '../sections/Route'
 import { Education, Skills } from '../sections/Skills'
@@ -40,6 +41,9 @@ export const Route = createFileRoute('/')({
         <Education />
         <Contact />
       </main>
+      <div className="paper on-paper">
+        <Paper />
+      </div>
     </>
   ),
 })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
 import { useGuide } from '../world/guide'
@@ -27,6 +27,19 @@ export function Route() {
   const { paused } = useLine()
   const [open, setOpen] = useState(false)
   const here = MILES[STOPS[stop]!]
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const press = (event: PointerEvent) =>
+      nav.current?.contains(event.target as Node) || setOpen(false)
+    const key = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', press)
+    window.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('pointerdown', press)
+      window.removeEventListener('keydown', key)
+    }
+  }, [open])
   const button = (name: IconName, label: string) => (
     <>
       <Icon name={name} />
@@ -34,9 +47,9 @@ export function Route() {
     </>
   )
   return (
-    <nav className="route" aria-label="Timeline" data-open={open || undefined} data-solid>
+    <nav ref={nav} className="route" aria-label="Timeline" data-open={open || undefined} data-solid>
       <div className="track">
-        <ol id="milestones" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+        <ol id="milestones" data-lenis-prevent={open || undefined}>
           {STOPS.map((id, k) => (
             <li key={id} data-past={k < stop || undefined}>
               <a

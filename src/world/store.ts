@@ -23,12 +23,15 @@ let reading = 0
 let quiet = NEW_AFTER
 let paused = false
 /** What the visitor did last, for the line of words under the buttons. */
-let news: 'sent' | 'full' | 'signed' | '' = ''
+let news: 'sent' | 'full' | 'reading' | 'signed' | '' = ''
+/** What the evidence on his desk says: whether the checker had sent this job back once. */
+let fixed = false
 
 const told = () => ({
   status: ROLES.map((_, k) => status(world, k)).join('|'),
   feeling: ROLES.map((_, k) => feeling(world, k)).join('|'),
   waiting: world.pads[DESK] !== null,
+  fixed,
   open: crates(world).length,
   shipped: world.shipped,
   paused,
@@ -39,6 +42,7 @@ let snapshot = told()
 const listeners = new Set<() => void>()
 
 function publish() {
+  fixed = world.pads[DESK]?.returned ?? fixed
   const next = told()
   const keys = Object.keys(next) as Array<keyof typeof next>
   if (keys.every((key) => next[key] === snapshot[key])) return
@@ -62,6 +66,12 @@ export const line = {
     quiet = NEW_AFTER
     publish()
     return world !== before
+  },
+  /** The visitor is on the way to the desk, so he waits for them. */
+  wait() {
+    reading = 0
+    news = 'reading'
+    publish()
   },
   sign() {
     if (world.pads[DESK] === null) return false
