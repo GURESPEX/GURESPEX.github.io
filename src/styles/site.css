@@ -199,6 +199,11 @@ a {
   white-space: nowrap;
 }
 
+.bar .bar-pause {
+  justify-content: center;
+  min-width: 44px;
+}
+
 .bar-name {
   margin-right: auto;
   font-weight: 650;
