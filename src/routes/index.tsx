@@ -3,11 +3,12 @@ import { Scene } from '../components/Scene'
 import { person, site } from '../data/cv'
 import { Contact } from '../sections/Contact'
 import { Experience } from '../sections/Experience'
-import { Header } from '../sections/Header'
 import { Hero } from '../sections/Hero'
 import { Method } from '../sections/Method'
+import { Paper } from '../sections/Paper'
 import { Projects } from '../sections/Projects'
-import { Skills } from '../sections/Skills'
+import { Route as Timeline } from '../sections/Route'
+import { Education, Skills } from '../sections/Skills'
 
 const card = {
   '@context': 'https://schema.org',
@@ -30,15 +31,19 @@ export const Route = createFileRoute('/')({
         Skip to the CV
       </a>
       <Scene />
-      <Header />
+      <Timeline />
       <main id="main">
         <Hero />
-        <Method />
         <Experience />
+        <Method />
         <Projects />
         <Skills />
+        <Education />
         <Contact />
       </main>
+      <div className="paper on-paper">
+        <Paper />
+      </div>
     </>
   ),
 })

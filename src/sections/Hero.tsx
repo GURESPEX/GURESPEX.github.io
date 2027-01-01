@@ -1,21 +1,22 @@
-import { Caption } from '../components/FloorStatus'
 import { Icon } from '../components/Icon'
-import { bare, education, person } from '../data/cv'
+import { education, jobs, person } from '../data/cv'
 
 export const PDF = '/Natthanan-Thongchomphu-CV.pdf'
 
 export function Hero() {
   const [first, last] = person.name.split(' ')
   return (
-    <section id="top" className="hero" data-shot="hero">
-      <div className="hero-text plate" data-solid>
+    <section id="hero" data-stop="hero" className="stop hero">
+      <div className="hero-text" data-solid>
         <h1 translate="no">
           <span>{first}</span> <span>{last}</span>
         </h1>
         <p className="role">{person.role}</p>
-        <p className="job">{person.job}</p>
-        <p className="on-paper">
-          {person.email} | {bare(person.linkedin)} | {bare(person.github)}
+        <p className="job">
+          {person.job}, since {jobs[0]!.from}
+          <small>
+            Before: co-op at Techcons Biz, {jobs[1]!.from} to {jobs[1]!.to}
+          </small>
         </p>
         <p className="lead">{person.summary}</p>
         <div className="actions">
@@ -39,7 +40,6 @@ export function Hero() {
           </li>
         </ul>
       </div>
-      <Caption />
     </section>
   )
 }

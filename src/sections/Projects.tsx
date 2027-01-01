@@ -1,39 +1,39 @@
 import { Icon } from '../components/Icon'
-import { projects } from '../data/cv'
+import { Line } from '../components/Line'
+import { person, projects } from '../data/cv'
+import { share } from './Experience'
 
 export function Projects() {
   return (
-    <section id="projects" className="side" data-shot="projects">
-      <div className="plate" data-solid>
-        <h2>Projects</h2>
-        <ul className="projects">
-          {projects.slice(0, 3).map((project) => (
-            <li key={project.name}>
-              <h3>
-                <Icon name={project.icon} />
-                {project.name}
-              </h3>
-              <p className="kind">{project.kind}</p>
-              <p>{project.text}</p>
-              <p className="stack">{project.stack.join(', ')}</p>
+    <section
+      id="projects"
+      data-stop="projects"
+      className="stop tall"
+      style={share(projects.length)}
+    >
+      <div className="hold">
+        <div className="plate" data-solid>
+          <h2>Projects</h2>
+          <ul className="lines projects">
+            {projects.map((project, k) => (
+              <Line key={project.name} stop="projects" point={k} thing={project.name}>
+                <h3>
+                  <Icon name={project.icon} />
+                  {project.name}
+                </h3>
+                <p className="kind">{project.kind}</p>
+                <p>{project.text}</p>
+                <p className="stack">{project.stack.join(', ')}</p>
+              </Line>
+            ))}
+            <li className="more">
+              <a href={person.github}>
+                <Icon name="github" />
+                More on GitHub
+              </a>
             </li>
-          ))}
-          <li>
-            <h3>
-              <Icon name="layout" />
-              Smaller projects
-            </h3>
-            <ul className="smaller">
-              {projects.slice(3).map((project) => (
-                <li key={project.name}>
-                  <b>{project.name}</b>
-                  <p>{project.text}</p>
-                  <p className="kind">{project.stack.join(', ')}</p>
-                </li>
-              ))}
-            </ul>
-          </li>
-        </ul>
+          </ul>
+        </div>
       </div>
     </section>
   )

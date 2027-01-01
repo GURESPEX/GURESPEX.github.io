@@ -1,97 +1,99 @@
-// Property check for the rules of the floor in src/world/jobs.ts: `node verify/check.mjs`.
-// It visits every state a small floor can reach, using the site's own functions as the steps.
+// Property check for the line of robots in src/world/line.ts: `node verify/check.mjs`.
+// It visits every state a short run of jobs can reach, using the site's own functions as the steps.
 // The model is above the line that says ENGINE. The engine below it comes from the 100x skill.
-import { addJob, approve, createWorld, FLOOR, HANDOVER, MAX_OPEN, onFloor, step } from '../src/world/jobs.ts'
+import { addJob, approve, crates, createWorld, DESK, MAX_OPEN, PADS, RAIL, SIZE, step, strip } from '../src/world/line.ts'
 
 const num = (value, fallback) => (value === undefined ? fallback : Number(value));
 const MAX_STATES = num(process.env.MAX_STATES, 200000);
 const MAX_DEPTH = num(process.env.MAX_DEPTH, Infinity);
 
-const HOMES = [[-1.5, 2.4], [1.7, 2.9]];
 const JOBS = 7;
-const SPEED = 1.5;
-const near = (a, b) => Math.abs(a - b) < 1e-9;
-const open = (w) => w.jobs.filter((j) => j.stage !== 'shipped');
-const inStage = (w, stage) => w.jobs.filter((j) => j.stage === stage);
+const LONG = 10;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const ids = (w) => crates(w).map((c) => c.id).sort((a, b) => a - b);
 /** The site says no by handing the same world back. The checker wants to hear it. */
 const said = (next, before) => { if (next === before) throw new Error('refused'); return next; };
-
-const ORDER = ['waiting', 'claimed', 'carried', 'review'];
+/** Seconds in a mode only matter up to the longest wait, so the rest is cut off and the states stay finite. */
+const trim = (w) => ({ ...w, robots: w.robots.map((r) => ({ ...r, since: Math.min(r.since, LONG) })) });
+/** How far a job has come: pads and hands in the order it passes them. A job sent back starts again at the builder. */
+const placeOf = (w, id) => {
+  const pad = w.pads.findIndex((c) => c?.id === id);
+  if (pad >= 0) return { at: pad * 2, crate: w.pads[pad] };
+  const robot = w.robots.findIndex((r) => r.crate?.id === id);
+  if (robot >= 0) return { at: robot * 2 + 1, crate: w.robots[robot].crate };
+  return w.rail?.crate.id === id ? { at: -1, crate: w.rail.crate } : null;
+};
 
 const model = {
-  name: 'the floor: 2 agents, 7 jobs',
+  name: 'the line: 5 robots, 7 jobs',
   assumptions: [
-    `two agents and ${JOBS} jobs in all, dropped on one point inside the floor or on its corner`,
-    'time moves in steps of 10 seconds, long enough to finish any walk, so half-finished walks are left to the unit tests',
-    'every step that stays possible is eventually taken: the page keeps running and the reviewer keeps reading',
+    `${JOBS} jobs in all, which is more than the line can hold at once and has two that are sent back`,
+    'time moves in steps of 10 seconds, long enough to finish any walk, so half-finished walks are left to tests/unit/line.test.ts',
+    'every step that stays possible is eventually taken: the page keeps running and the jobs on the desk keep being signed',
   ],
   refuses: 'throw',
-  init: () => createWorld(HOMES),
-  terminal: (w) => w.nextId > JOBS && open(w).length === 0,
+  init: () => createWorld(),
+  terminal: (w) => w.nextId > JOBS && crates(w).length === 0 && w.robots.every((r) => r.mode === 'idle' && r.since >= LONG),
   actions: [
     {
       name: 'addJob',
-      params: (w) => w.nextId > JOBS ? [] : [
-        { x: 0.5, z: 3 }, { x: FLOOR.maxX, z: FLOOR.maxZ },
-        { x: FLOOR.maxX + 0.5, z: 3 }, { x: FLOOR.minX - 0.5, z: 3 },
-        { x: 0, z: FLOOR.minZ - 0.5 }, { x: 0, z: FLOOR.maxZ + 0.5 }, { x: 0, z: -3 },
-      ],
-      pre: (w, p) => p.x >= -4.2 && p.x <= 4.2 && p.z >= 1.7 && p.z <= 5.2 && open(w).length < 6,
-      apply: (w, p) => said(addJob(w, p.x, p.z), w),
+      params: (w) => (w.nextId > JOBS ? [] : [undefined]),
+      pre: (w) => w.pads[0] === null && crates(w).length < MAX_OPEN && !(w.robots[0].crate && w.robots[0].x < strip(0).from + 0.45 - 1e-6),
+      apply: (w) => said(addJob(w), w),
       post: [
-        (a, b, p) => same(b.jobs, [...a.jobs, { id: a.nextId, stage: 'waiting', x: p.x, z: p.z }]) || 'the new job waits where it was dropped, and no other job changes',
-        (a, b) => b.nextId === a.nextId + 1 || 'the next id grows by one',
-        (a, b) => (b.shipped === a.shipped && same(a.units, b.units)) || 'adding a job touches neither the count nor the agents',
+        (a, b) => same(b.pads, [{ id: a.nextId, returned: false }, ...a.pads.slice(1)]) || 'the new job lies on the first pad and no other pad changes',
+        (a, b) => b.nextId === a.nextId + 1 || 'the next number grows by one',
+        (a, b) => (b.shipped === a.shipped && same(a.robots, b.robots) && same(a.rail, b.rail)) || 'a new job touches neither the count, the robots nor the rail',
       ],
     },
     {
       name: 'step',
-      params: () => [-1, 0, 10],
-      leavesOut: 'a fraction of a second leaves agents half way, which makes the floor endless. tests/unit/jobs.test.ts walks in thirtieths of a second.',
+      params: () => [-1, 0, LONG],
+      leavesOut: 'a fraction of a second leaves robots half way, which makes the line endless. tests/unit/line.test.ts runs it in thirtieths of a second.',
       pre: (w, seconds) => seconds > 0,
-      apply: (w, seconds) => said(step(w, seconds), w),
+      apply: (w, seconds) => trim(said(step(w, seconds), w)),
       post: [
         (a, b) => b.shipped === a.shipped || 'time alone must not ship a job',
         (a, b) => b.nextId === a.nextId || 'time alone must not make a job',
-        (a, b) => same(a.jobs.map((j) => j.id), b.jobs.map((j) => j.id)) || 'time alone must not add, lose or reorder jobs',
-        (a, b) => a.jobs.every((j, i) => j.stage === 'shipped' ? same(j, b.jobs[i]) : ORDER.indexOf(b.jobs[i].stage) >= ORDER.indexOf(j.stage)) || 'a job never goes back a stage, and a shipped job is left alone',
-        (a, b) => a.jobs.every((j, i) => !['waiting', 'claimed'].includes(b.jobs[i].stage) || (near(j.x, b.jobs[i].x) && near(j.z, b.jobs[i].z))) || 'a job lies still until an agent has it',
-        (a, b, s) => a.units.every((u, i) => Math.hypot(u.x - b.units[i].x, u.z - b.units[i].z) <= SPEED * s + 1e-9) || 'an agent went faster than it can walk',
-        (a, b) => a.units.every((u, i) => u.id === b.units[i].id && u.homeX === b.units[i].homeX && u.homeZ === b.units[i].homeZ) || 'an agent keeps its name and its place',
-        (a, b) => {
-          const idle = a.units.filter((u) => u.job === null).length;
-          return inStage(b, 'waiting').length === Math.max(0, inStage(a, 'waiting').length - idle) || 'an idle agent takes a waiting job at once';
-        },
+        (a, b) => same(ids(a), ids(b)) || 'time alone must not add or lose a job',
+        (a, b) => ids(a).every((id) => {
+          const from = placeOf(a, id), to = placeOf(b, id);
+          return to.at >= from.at || (to.at === -1 && from.at === 7 && !from.crate.returned && to.crate.returned);
+        }) || 'a job only goes forward, unless the checker sends it back, and that happens to it once',
+        (a, b) => ids(a).every((id) => placeOf(a, id).crate.returned === placeOf(b, id).crate.returned || placeOf(b, id).at === -1) || 'only the rail marks a job as sent back',
       ],
-      pinned: 'the clauses say what may change for each job and agent. Where an agent ends its walk is compared with literals in tests/unit/jobs.test.ts.',
+      pinned: 'the clauses say what may change for each job. How a robot walks and how long it works is checked with literals in tests/unit/line.test.ts.',
     },
     {
       name: 'approve',
-      pre: (w) => inStage(w, 'review').length > 0,
+      pre: (w) => w.pads[DESK] !== null,
       apply: (w) => said(approve(w), w),
       post: [
-        (a, b) => b.shipped === a.shipped + 1 || 'one approval ships one job',
-        (a, b) => same(b.jobs, open(a).map((j) => (j.stage === 'review' ? { ...j, stage: 'shipped' } : j))) || 'only the job in review ships, and only older shipped jobs leave',
-        (a, b) => (b.nextId === a.nextId && same(a.units, b.units)) || 'approval touches no agent',
+        (a, b) => b.shipped === a.shipped + 1 || 'one signature ships one job',
+        (a, b) => same(b.pads, a.pads.map((c, k) => (k === DESK ? null : c))) || 'only the job on the desk leaves',
+        (a, b) => (b.nextId === a.nextId && same(a.robots, b.robots) && same(a.rail, b.rail)) || 'a signature touches no robot',
       ],
     },
   ],
   invariants: [
-    { name: 'open-jobs-stay-within-the-limit', holds: (w) => open(w).length <= 6 || 'more than six open jobs' },
-    { name: 'one-job-in-review', holds: (w) => inStage(w, 'review').length <= 1 || 'two jobs on one counter' },
-    { name: 'one-agent-for-each-job', holds: (w) => {
-      const held = w.units.map((u) => u.job).filter((id) => id !== null);
-      return new Set(held).size === held.length || 'two agents hold one job';
+    { name: 'each-job-is-in-one-place', holds: (w) => new Set(ids(w)).size === crates(w).length || 'a job is in two places' },
+    { name: 'the-line-holds-five-at-most', holds: (w) => crates(w).length <= MAX_OPEN || 'too many jobs on the line' },
+    { name: 'the-count-matches', holds: (w) => w.shipped === w.nextId - 1 - crates(w).length || 'the shipped count is not the jobs made minus the jobs on the line' },
+    { name: 'robots-keep-to-their-strips', holds: (w) => w.robots.every((r, k) => r.x >= strip(k).from - 1e-9 && r.x <= strip(k).to + 1e-9) || 'a robot left its strip' },
+    { name: 'robots-never-touch', holds: (w) => w.robots.every((r, k) => k === 0 || r.x - w.robots[k - 1].x > 2 * SIZE.robot) || 'two robots overlap' },
+    { name: 'crates-never-overlap', holds: (w) => {
+      const at = [
+        ...w.pads.flatMap((c, k) => (c ? [PADS[k]] : [])),
+        ...w.robots.flatMap((r, k) => (r.crate && !['idle', 'lift'].includes(r.mode) ? [Math.min(r.x + SIZE.hold, PADS[k + 1])] : [])),
+      ].sort((a, b) => a - b);
+      return at.every((x, i) => i === 0 || x - at[i - 1] > 2 * SIZE.crate - 1e-9) || 'two crates overlap';
     } },
-    { name: 'held-exactly-while-claimed-or-carried', holds: (w) => w.jobs.every((j) => ['claimed', 'carried'].includes(j.stage) === w.units.some((u) => u.job === j.id)) || 'a job and its agent disagree' },
-    { name: 'a-carried-job-is-with-its-agent', holds: (w) => w.jobs.every((j) => j.stage !== 'carried' || w.units.some((u) => u.job === j.id && near(u.x, j.x) && near(u.z, j.z))) || 'a job floats away from its agent' },
-    { name: 'the-count-matches', holds: (w) => w.shipped === w.nextId - 1 - open(w).length || 'the shipped count is not the jobs made minus the jobs open' },
-    { name: 'agents-stay-on-the-floor', holds: (w) => w.units.every((u) => onFloor(u.x, u.z) || (near(u.x, HANDOVER.x) && near(u.z, HANDOVER.z))) || 'an agent left the floor' },
+    { name: 'the-rail-carries-what-was-sent-back', holds: (w) => w.rail === null || (w.rail.crate.returned && w.rail.x <= RAIL.from + 1e-9 && w.rail.x >= RAIL.to - 1e-9) || 'the rail has a job that was not sent back' },
   ],
   liveness: [
-    { name: 'every-job-is-shipped-in-the-end', from: (w) => open(w).length > 0, to: (w) => open(w).length === 0 },
-    { name: 'a-full-floor-empties', from: (w) => open(w).length === MAX_OPEN, to: (w) => open(w).length < MAX_OPEN },
+    { name: 'every-job-is-shipped-in-the-end', from: (w) => crates(w).length > 0, to: (w) => crates(w).length === 0 },
+    { name: 'a-full-line-empties', from: (w) => crates(w).length === MAX_OPEN, to: (w) => crates(w).length < MAX_OPEN },
+    { name: 'a-job-sent-back-returns-to-the-builder', from: (w) => w.rail !== null, to: (w) => w.rail === null },
   ],
 };
 

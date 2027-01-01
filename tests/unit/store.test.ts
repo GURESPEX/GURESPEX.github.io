@@ -1,91 +1,100 @@
-import { expect, it } from 'vite-plus/test'
 import { createElement } from 'react'
-import { renderToString } from 'react-dom/server'
-import { BELT_SECONDS, floor, NEXT_AFTER, REVIEW_SECONDS, useFloor } from '../../src/world/store'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, expect, test, vi } from 'vite-plus/test'
+import { crates, DESK, MAX_OPEN } from '../../src/world/line'
 
-const wait = (seconds: number) => {
-  for (let i = 0; i < Math.round(seconds * 30); i++) floor.tick(1 / 30)
+// The store has one world, so every test takes a fresh copy of the module.
+let line: (typeof import('../../src/world/store'))['line']
+let useLine: (typeof import('../../src/world/store'))['useLine']
+let REVIEW_SECONDS: number
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ line, useLine, REVIEW_SECONDS } = await import('../../src/world/store'))
+})
+
+/** Runs the line and stops as soon as `until` is true. */
+function run(seconds: number, until: () => boolean = () => false) {
+  for (let t = 0; t < seconds; t += 1 / 30) {
+    if (until()) return true
+    line.tick(1 / 30)
+  }
+  return until()
 }
-const stage = () => floor.world.jobs.at(-1)!.stage
+const waiting = () => line.world.pads[DESK] !== null
 
-it('knows its own jobs from the ones a visitor gave', () => {
-  floor.drop(0.5, 3, false)
-  expect(floor.visited).toBe(false)
-  wait(30)
-  expect(floor.world.shipped).toBe(1)
+/** What the page is told. */
+function told() {
+  let seen!: ReturnType<typeof useLine>
+  renderToStaticMarkup(
+    createElement(() => {
+      seen = useLine()
+      return null
+    }),
+  )
+  return seen
+}
+
+test('the line finds its own work, and he signs it off when the visitor does not', () => {
+  expect(run(90, waiting)).toBe(true)
+  expect(line.world.shipped).toBe(0)
+  run(REVIEW_SECONDS - 0.5)
+  expect(line.world.shipped).toBe(0)
+  run(1)
+  expect(line.world.shipped).toBe(1)
 })
 
-it('reads a job for the full review time before it ships', () => {
-  const before = floor.world.shipped
-  expect(floor.drop(0.5, 3)).toBe(true)
-  expect(floor.visited).toBe(true)
-  let ticks = 0
-  while (stage() !== 'review' && ticks++ < 3000) floor.tick(1 / 30)
-  expect(stage()).toBe('review')
-  wait(REVIEW_SECONDS - 0.2)
-  expect(floor.world.shipped).toBe(before)
-  expect(floor.review).toBeGreaterThan(0.8)
-  wait(0.3)
-  expect(floor.world.shipped).toBe(before + 1)
-  expect(floor.review).toBe(0)
-
-  // The next job gets its own full reading.
-  floor.drop(0.5, 3)
-  while (!floor.world.jobs.some((job) => job.stage === 'review') && ticks++ < 6000)
-    floor.tick(1 / 30)
-  wait(REVIEW_SECONDS - 0.2)
-  expect(floor.world.shipped).toBe(before + 1)
+test('the visitor may sign first, but only when there is something to sign', () => {
+  expect(line.sign()).toBe(false)
+  expect(line.world.shipped).toBe(0)
+  run(90, waiting)
+  expect(line.sign()).toBe(true)
+  expect(line.world.shipped).toBe(1)
 })
 
-it('brings a drop from outside to the edge of the floor, and turns down the seventh', () => {
-  wait(60)
-  expect(floor.drop(99, -99)).toBe(true)
-  expect(floor.world.jobs.at(-1)).toMatchObject({ x: 4.2, z: 1.7 })
-  for (let i = 0; i < 5; i++) expect(floor.drop(0, 3)).toBe(true)
-  expect(floor.drop(0, 3)).toBe(false)
-})
-
-it('tells the page a job is shipped only when it is through the door', () => {
-  // What a component on the page would read.
-  const told = () => {
-    let seen!: ReturnType<typeof useFloor>
-    renderToString(
-      createElement(() => {
-        seen = useFloor()
-        return null
-      }),
-    )
-    return seen
+test('the visitor can fill the line, and is told when it is full', () => {
+  let sent = 0
+  for (let t = 0; t < 30 * 200 && crates(line.world).length < MAX_OPEN; t++) {
+    if (line.send()) sent++
+    line.tick(1 / 30)
   }
-  wait(120)
-  const before = told().shipped
-  floor.drop(0.5, 3)
-  let ticks = 0
-  while (floor.world.shipped === before && ticks++ < 3000) floor.tick(1 / 30)
-  // Approved, and riding the belt.
-  expect(told()).toMatchObject({ review: 1, shipped: before })
-  wait(BELT_SECONDS - 0.2)
-  expect(told()).toMatchObject({ review: 1, shipped: before })
-  expect(floor.busy).toBe(true)
-  wait(0.4)
-  expect(told()).toMatchObject({ review: 0, shipped: before + 1 })
-  expect(floor.busy).toBe(false)
+  expect(sent).toBeGreaterThanOrEqual(MAX_OPEN)
+  expect(crates(line.world).length).toBe(MAX_OPEN)
+  expect(line.send()).toBe(false)
+  expect(crates(line.world).length).toBe(MAX_OPEN)
 })
 
-it('puts the next job on the counter only after the door is shut again', () => {
-  wait(120)
-  const before = floor.world.shipped
-  for (const x of [-1, 0, 1]) floor.drop(x, 3)
-  let since = Infinity
-  let last = before
-  for (let i = 0; i < 60 * 30 && floor.world.shipped < before + 3; i++) {
-    floor.tick(1 / 30)
-    since += 1 / 30
-    if (floor.world.shipped > last) {
-      last = floor.world.shipped
-      since = 0
-    }
-    if (floor.review > 0 && last > before) expect(since).toBeGreaterThan(NEXT_AFTER - 0.1)
-  }
-  expect(floor.world.shipped).toBe(before + 3)
+test('while it is paused nothing moves, and a new job starts it again', () => {
+  run(20)
+  const before = line.world
+  line.pause(true)
+  run(5)
+  expect(line.world).toBe(before)
+  line.send()
+  expect(line.paused).toBe(false)
+  run(1)
+  expect(line.world).not.toBe(before)
+})
+
+test('the page is told what the visitor did', () => {
+  expect(told()).toMatchObject({ news: '', open: 0, shipped: 0, waiting: false })
+  line.send()
+  expect(told()).toMatchObject({ news: 'sent', open: 1 })
+  for (let k = 0; k < 60 && line.send(); k++) line.tick(3)
+  expect(told().news).toBe('full')
+  run(90, waiting)
+  line.sign()
+  expect(told()).toMatchObject({ news: 'signed', shipped: 1, waiting: false })
+})
+
+test('by itself the line takes on three jobs, one after the other', () => {
+  let most = 0
+  let last = 0
+  run(200, () => {
+    const open = crates(line.world).length
+    expect(open - last).toBeLessThanOrEqual(1)
+    most = Math.max(most, (last = open))
+    return false
+  })
+  expect(most).toBe(3)
 })

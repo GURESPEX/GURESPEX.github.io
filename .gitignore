@@ -11,3 +11,5 @@ playwright-report/
 verify/mutation/
 verify/red/
 verify/history.tsv
+
+__pycache__/

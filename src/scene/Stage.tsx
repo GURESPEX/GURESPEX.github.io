@@ -1,599 +1,580 @@
-import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BoxGeometry,
-  CircleGeometry,
+  Color,
   Group,
+  LinearFilter,
   MathUtils,
   Mesh,
   NearestFilter,
-  LinearMipmapLinearFilter,
-  Object3D,
+  NearestMipmapLinearFilter,
+  NoColorSpace,
   PerspectiveCamera,
-  Plane,
   PlaneGeometry,
   Raycaster,
   RepeatWrapping,
-  Texture,
   TextureLoader,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { HANDOVER } from '../world/jobs'
-import type { Stage as JobStage } from '../world/jobs'
-import { BELT_SECONDS, floor, REVIEW_SECONDS, useFloor } from '../world/store'
-import { createDissolve } from './dissolve'
-import { createMaterial, createShadow, resolution } from './material'
-import { POSES, SHOTS } from './shots'
-import type { Shot } from './shots'
-import { readLayout, readScroll, view } from './view'
+import type { BufferGeometry, Material, Object3D, ShaderMaterial } from 'three'
+import { BAND, guide } from '../world/guide'
+import hall from '../world/hall.json'
+import { DESK, feeling, PADS, RAIL, SECONDS, SIZE } from '../world/line'
+import { line } from '../world/store'
+import { laneAt, POINTS, STOPS } from '../world/tour'
+import type { StopId } from '../world/tour'
+import { glide, walkTo } from '../world/walk'
+import { loadPack } from './load'
+import {
+  actorMaterial,
+  LAMPS,
+  noLight,
+  resolution,
+  roomMaterial,
+  shadowMaterial,
+  skyMaterial,
+} from './material'
+import type { Light } from './material'
+import { Person } from './person'
+import type { Gesture } from './person'
+import { rectOf, Robot } from './robot'
 
-const FRAME = 1 / 30
-const COUNTER = { x: 0, y: 0.925, z: 0.62 }
-/** Where a job is read: beside the figure, within reach. */
-const READING = { x: 0.44, z: 0.52 }
-const GATE = { x: 4.9, scale: 1 }
-/** On the first screen, and on the floor of a phone, the door is closer and smaller, as on a film set: one picture holds the whole line. */
-const GATE_NEAR = { x: 2.2, scale: 0.8 }
+const WORLD = '/world/'
+const TILES = ['floor', 'brick', 'plaster', 'panel', 'tile', 'metal', 'concrete']
 
-// The review, by the second. A job is lifted onto the counter, the camera cuts in, he reads,
-// nods twice, stamps it, and it leaves. Head angles are held poses, as on the console.
-const CUT_IN = 0.45
-const STAMP = 2.9
-// After it: a moment on the orange crate, then the door until the shutter is down again.
-const HOLD = 0.85
-const DOOR_UNTIL = 3.5
-/** A new job is shown on the floor this long before the camera goes back to the counter. */
-const SHOW = 1.2
-/** Seconds without a job before the next one comes by itself on the first screen. */
-const REST = 5
-/** Where the job on the first screen lies: beside the belt, so the agent carries it along the counter. */
-const INTRO: [number, number] = [1.25, 1.7]
-const HEAD: Array<[from: number, pitch: number]> = [
-  [0, 0.28],
-  [1.4, -0.14],
-  [1.65, 0.36],
-  [1.95, -0.14],
-  [2.2, 0.36],
-  [2.55, 0.16],
-  [STAMP + 0.12, -0.08],
-]
-/** With motion off the scene is a row of still pictures, this many seconds apart. */
-const BEAT = 0.6
-const headAt = (seconds: number) => HEAD.findLast(([from]) => from <= seconds)![1]
-
-const RACKS: Array<[number, number, number]> = [
-  ...[-5.4, -4.6, -3.8, -3.0, -2.2, 1.2, 2.0, 2.8, 5.2, 6.0].map((x): [number, number, number] => [
-    x,
-    -3.2,
-    0,
-  ]),
-  ...[-6.6, -4.4, -3.6, -0.4, 0.4, 3.4, 4.2, 7.0].map((x): [number, number, number] => [
-    x,
-    -6.4,
-    0,
-  ]),
-  [-6.9, -1.4, Math.PI / 2],
-  [-6.9, -0.6, Math.PI / 2],
-]
-const MASTS: Array<[number, number]> = [
-  [-1.0, -4.6],
-  [3.6, -4.8],
-  [-5.6, 3.0],
-  [7.4, -1.6],
-]
-
-function usePixelTexture(url: string, repeat = false): Texture {
-  const texture = useLoader(TextureLoader, url)
-  return useMemo(() => {
-    texture.magFilter = NearestFilter
-    // What is far away is averaged, or the signs lose strokes. Close up every texel stays a square.
-    texture.minFilter = LinearMipmapLinearFilter
-    texture.flipY = false
-    if (repeat) texture.wrapS = texture.wrapT = RepeatWrapping
-    texture.needsUpdate = true
-    return texture
-  }, [texture, repeat])
+async function picture(name: string, repeat = false) {
+  const map = await new TextureLoader().loadAsync(`${WORLD}${name}.png`)
+  map.colorSpace = NoColorSpace
+  // The pack counts from the top, the way the pictures are stored. Only the sky is a plain plane.
+  map.flipY = name === 'sky'
+  map.magFilter = NearestFilter
+  map.minFilter = NearestMipmapLinearFilter
+  map.anisotropy = 1
+  if (repeat) map.wrapS = map.wrapT = RepeatWrapping
+  return map
 }
 
-const damp = MathUtils.damp
+async function load() {
+  const [room, robot, person, atlas, skin, sky, ...tiles] = await Promise.all([
+    loadPack(`${WORLD}room.pack`),
+    loadPack(`${WORLD}robot.pack`),
+    loadPack(`${WORLD}person.pack`),
+    picture('atlas'),
+    picture('person'),
+    picture('sky'),
+    ...TILES.map((name) => picture(`tile-${name}`, true)),
+  ])
+  sky.minFilter = LinearFilter
+  return { room, robot, person, atlas, skin, sky, tiles }
+}
 
-function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
-  const { scene: models } = useLoader(GLTFLoader, '/world/models.glb')
-  const page = usePixelTexture('/world/page.png')
-  const tile = usePixelTexture('/world/floor.png', true)
-  const { camera, gl, scene, size, invalidate } = useThree()
-  const { paused } = useFloor()
+let loading: ReturnType<typeof load> | undefined
+const models = () => (loading ??= load())
 
-  const parts = useMemo(() => {
-    const material = createMaterial(page)
-    const shadow = createShadow()
-    const root = new Group()
+type Assets = Awaited<ReturnType<typeof load>>
 
-    const take = (name: string) => {
-      const object = models.getObjectByName(name)!.clone(true)
-      object.traverse((child) => {
-        if (child instanceof Mesh) child.material = material
-      })
-      object.position.set(0, 0, 0)
-      return object
-    }
-    const put = (object: Object3D, x: number, y: number, z: number, turn = 0) => {
-      object.position.set(x, y, z)
-      object.rotation.y = turn
-      root.add(object)
-      return object
-    }
-    const disc = (radius: number) => {
-      const mesh = new Mesh(new CircleGeometry(radius, 8), shadow)
-      mesh.rotation.x = -Math.PI / 2
-      mesh.position.y = 0.012
-      return mesh
-    }
+/** How each stop is framed: the metres that must fit, and the height the camera looks at. */
+const FRAMES: Record<StopId, { w: number; h: number; y: number }> = {
+  hero: { w: 3.3, h: 2.9, y: 1.22 },
+  'job-0': { w: 3.7, h: 3.3, y: 1.06 },
+  'job-1': { w: 3.7, h: 3.3, y: 1.06 },
+  'job-2': { w: 3.7, h: 3.3, y: 1.06 },
+  'job-3': { w: 3.7, h: 3.3, y: 1.06 },
+  method: { w: 4.4, h: 3.15, y: 1.06 },
+  projects: { w: 4.3, h: 3.3, y: 1.1 },
+  skills: { w: 3.5, h: 3.4, y: 1.14 },
+  education: { w: 3.4, h: 3.3, y: 1.06 },
+  contact: { w: 3.8, h: 3.4, y: 1.14 },
+}
+const LENS = 30
+/** The depth at which those metres are measured: between him and the things on the wall. */
+const PLANE = -0.7
+/** The little robot keeps to its own lane, between his and the line's. */
+const PET = { z: 0.42, gap: 0.9 }
+const LINE_Z = hall.line.z
+const COLORS = ['#f0a63c', '#5b78ff', '#3fb585', '#ea6a58', '#a47be0']
+const BACK = -2.6
 
-    // One metre squares: the bent textures need many small faces to stay readable.
-    const ground = new Mesh(
-      new PlaneGeometry(44, 44, 44, 44),
-      createMaterial(tile, { affine: 0.6, lit: false, repeat: 22 }),
+const near = <T extends { x: number }>(list: Array<T>, x: number, count: number) =>
+  [...list].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).slice(0, count)
+
+function build({ room, robot, person, atlas, skin, sky, tiles }: Assets) {
+  const root = new Group()
+  const picks = new Map<string, Mesh<BufferGeometry, ShaderMaterial>>()
+  const shared = roomMaterial(atlas)
+  for (const [name, shape] of room.shapes) {
+    const tile = name.startsWith('tile:') ? TILES.indexOf(name.slice(5)) : -1
+    const thing = /-\d+$/.test(name)
+    const mesh = new Mesh(
+      shape,
+      tile >= 0 ? roomMaterial(tiles[tile]!, 0.12) : thing ? roomMaterial(atlas) : shared,
     )
-    ground.rotation.x = -Math.PI / 2
-    root.add(ground)
+    mesh.name = name
+    if (thing) {
+      shape.computeBoundingBox()
+      picks.set(name, mesh as never)
+    }
+    root.add(mesh)
+  }
 
-    // Left of the figure stays open in the first shot, because the name stands there.
-    const aside = new Group()
-    root.add(aside)
-    for (const [x, z, turn] of RACKS) {
-      const rack = put(take('rack'), x, 0, z, turn)
-      if (x < 1) aside.add(rack)
-    }
-    for (const [x, z] of MASTS) {
-      const mast = put(take('mast'), x, 0, z)
-      if (x < 1) aside.add(mast)
-    }
-    const line = new Group()
-    root.add(line)
-    line.add(
-      put(take('counter'), COUNTER.x, 0, COUNTER.z),
-      put(take('belt'), 2.6, 0, COUNTER.z),
-      put(take('belt'), 6.6, 0, COUNTER.z),
+  const evening = new Mesh(new PlaneGeometry(64, 16), skyMaterial(sky))
+  evening.position.set(0, 6.1, -24)
+  root.add(evening)
+
+  const kit = { pack: robot.pack, shapes: robot.shapes, map: atlas }
+  const himLight = noLight()
+  const him = new Person(person.shapes.get('person')!, person.pack.bones!, skin, himLight)
+  him.mesh.position.set(POINTS.hero[0]!.him, 0, hall.lane)
+  root.add(him.mesh)
+
+  const crew = COLORS.map((color, k) => new Robot(kit, color, k))
+  const pet = new Robot(kit, '#e9e2cf', 1)
+  root.add(...crew.map((one) => one.root), pet.root)
+
+  const crateLight = noLight()
+  const boxes = Array.from({ length: 8 }, () => {
+    const body = new Mesh(robot.shapes.get('crate')!, actorMaterial(atlas, crateLight))
+    const label = new Mesh(
+      robot.shapes.get('label')!,
+      actorMaterial(atlas, crateLight, { rect: rectOf(kit, 'labelOpen'), glow: 0.5 }),
     )
-    put(take('desk'), -4.4, 0, 1, Math.PI / 2)
-    const door = new Group()
-    const shutter = take('shutter')
-    shutter.position.y = 2.3
-    door.add(take('gate'), shutter)
-    put(door, GATE.x, 0, COUNTER.z, -Math.PI / 2 + 0.42)
-
-    const figure = take('figure')
-    figure.add(disc(0.42))
-    root.add(figure)
-
-    const units = floor.world.units.map(() => {
-      const unit = take('unit')
-      unit.add(disc(0.34))
-      root.add(unit)
-      return {
-        object: unit,
-        left: unit.getObjectByName('unitLegL')!,
-        right: unit.getObjectByName('unitLegR')!,
-        pace: 0,
-        x: 0,
-        z: 0,
-      }
-    })
-
-    // Enough crates for a full floor and the one on its way out.
-    /** A block in one color of the texture page, at `u`, `v` on its 256 by 256 plan. */
-    const block = (size: [number, number, number], y: number, u: number, v: number) => {
-      const mesh = new Mesh(new BoxGeometry(...size), material)
-      const uv = mesh.geometry.getAttribute('uv')
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, u / 256, v / 256)
-      mesh.position.y = y
-      return mesh
-    }
-    const foreL = figure.getObjectByName('foreL')!
-    const stamp = new Group()
-    stamp.add(
-      block([0.09, 0.035, 0.09], -0.085, 134, 163),
-      block([0.035, 0.09, 0.035], -0.03, 146, 168),
-    )
-    // Flat on the crate when the arm is down.
-    stamp.position.y = -0.3
-    stamp.rotation.x = 1.4
-    foreL.add(stamp)
-
-    const crates = Array.from({ length: 8 }, () => {
-      const open = take('job')
-      const done = take('jobOk')
-      const crate = new Group()
-      crate.add(open, done, disc(0.24))
-      root.add(crate)
-      return { crate, open, done }
-    })
-
-    return {
-      root,
-      aside,
-      line,
-      door,
-      shutter,
-      figure,
-      units,
-      crates,
-      torso: figure.getObjectByName('torso')!,
-      head: figure.getObjectByName('head')!,
-      armL: figure.getObjectByName('armL')!,
-      armR: figure.getObjectByName('armR')!,
-      foreL,
-      stamp,
-      foreR: figure.getObjectByName('foreR')!,
-    }
-  }, [models, page, tile])
-
-  const memory = useRef({
-    shot: '',
-    time: 0,
-    idle: 0,
-    after: 9,
-    show: 0,
-    nextId: 1,
-    since: 0,
-    look: 0.5,
-    hello: 0,
-    attend: 0,
-    yaw: 0,
-    pitch: 0,
-    ready: false,
-    beat: false,
-    leaving: new Map<number, number>(),
-    ages: new Map<number, number>(),
-    dissolve: null as ReturnType<typeof createDissolve> | null,
+    body.add(label)
+    body.visible = false
+    root.add(body)
+    return { body, label, id: 0, x: 0, y: 0, z: 0, fall: 0, gone: 0 }
   })
 
-  useEffect(() => {
-    const dissolve = createDissolve(gl.domElement)
-    memory.current.dissolve = dissolve
-    return () => dissolve.remove()
-  }, [gl])
+  const tv = new Mesh(
+    robot.shapes.get('tv')!,
+    actorMaterial(atlas, himLight, { rect: rectOf(kit, 'tv0'), glow: 1 }),
+  )
+  tv.position.set(hall.stops.projects - 0.85, 0.595, BACK + 0.42 + 0.262)
+  root.add(tv)
 
-  // Thirty pictures a second, as the console aimed for. Without motion, one each beat while a job is on its way.
-  useEffect(() => {
-    let handle = 0
-    let last = 0
-    const loop = (now: number) => {
-      handle = requestAnimationFrame(loop)
-      if (now - last < (still ? BEAT : FRAME) * 1000 - 4) return
-      last = now
-      if (paused || (still && !floor.busy && memory.current.after > DOOR_UNTIL)) return
-      memory.current.beat = true
-      invalidate()
-    }
-    handle = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(handle)
-  }, [still, paused, invalidate])
+  const dark = shadowMaterial()
+  const disc = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  const shadows = Array.from({ length: 7 }, () => {
+    const shade = new Mesh(disc, dark)
+    shade.scale.set(0.62, 1, 0.46)
+    root.add(shade)
+    return shade
+  })
 
-  useEffect(() => {
-    const onScroll = () => {
-      readScroll()
-      if (still || paused) invalidate()
-    }
-    const onPointer = (event: PointerEvent) => {
-      view.pointerX = (event.clientX / window.innerWidth) * 2 - 1
-      view.pointerY = 1 - (event.clientY / window.innerHeight) * 2
-      view.pointed = true
-    }
-    const onClick = (event: MouseEvent) => {
-      // Only where the floor is the subject. Elsewhere a stray click would give a job nobody sees.
-      if (view.shot !== 'method') return
-      const target = event.target as Element
-      if (target.closest('[data-solid], a, button') || window.getSelection()?.toString()) return
-      const pointer = new Vector2(
-        (event.clientX / window.innerWidth) * 2 - 1,
-        1 - (event.clientY / window.innerHeight) * 2,
-      )
-      const ray = new Raycaster()
-      ray.setFromCamera(pointer, camera)
-      const hit = ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3())
-      // In a close shot the floor under the pointer is not the floor the job lands on.
-      if (memory.current.shot !== 'method') floor.give()
-      else if (hit) floor.drop(hit.x, hit.z)
-      if (still || paused) invalidate()
-    }
-    const onResize = () => {
-      readLayout()
-      onScroll()
-    }
-    onResize()
-    // The words change height when the fonts arrive, and the figure has to make room.
-    const text = document.querySelector('.hero-text')
-    const watcher = new ResizeObserver(() => {
-      readLayout()
-      if (still || paused) invalidate()
+  const lamps = room.pack.lamps!.map(([x, y, z, power, r, g, b]) => ({
+    x,
+    y,
+    z,
+    power,
+    color: new Color(r, g, b),
+  }))
+  const light = (to: Light, x: number) =>
+    near(lamps, x, LAMPS).forEach((lamp, i) => {
+      to.at[i]!.set(lamp.x, lamp.y, lamp.z, lamp.power * 0.085)
+      to.color[i]!.copy(lamp.color)
     })
-    if (text) watcher.observe(text)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onResize)
-    window.addEventListener('pointermove', onPointer, { passive: true })
-    window.addEventListener('click', onClick)
+
+  const free = () => {
+    root.traverse((object: Object3D) => {
+      const mesh = object as Mesh
+      if (!mesh.isMesh) return
+      ;(mesh.material as Material).dispose()
+    })
+  }
+  return {
+    root,
+    picks,
+    evening,
+    him,
+    himLight,
+    crew,
+    pet,
+    boxes,
+    crateLight,
+    tv,
+    kit,
+    shadows,
+    light,
+    free,
+  }
+}
+
+type Scene = ReturnType<typeof build>
+
+/** Here the words stand on the right. */
+const RIGHT = new Set<StopId>(['skills', 'contact'])
+
+/** Which part of the picture the words leave free, in shares of it. */
+function openPart(stop: StopId, band: boolean, width: number, height: number) {
+  if (band) return { x0: 0, x1: 1, y0: 0, y1: 1 }
+  const route = 72 / height
+  // A phone on its side has no height for words under the line, so they stand beside it.
+  if (stop === 'method' && height > 480) {
+    const plate =
+      document.querySelector('.method-plate')?.getBoundingClientRect().height ?? height * 0.44
+    return { x0: 0, x1: 1, y0: 0, y1: Math.max(0.36, 1 - route - plate / height - 24 / height) }
+  }
+  // The same sizes stand in site.css as --side and --words.
+  const words = (Math.min(width * 0.05, 88) + Math.min(width * 0.44, 620)) / width
+  if (RIGHT.has(stop)) return { x0: 0, x1: 1 - words, y0: 0, y1: 1 - route }
+  return { x0: words, x1: 1, y0: 0, y1: 1 - route }
+}
+
+function Hall({ assets, still, onReady }: { assets: Assets; still: boolean; onReady: () => void }) {
+  const parts = useMemo(() => build(assets), [assets])
+  const { gl, size, scene } = useThree()
+  const camera = useThree((state) => state.camera) as PerspectiveCamera
+  const pointer = useRef({ x: 0, y: 0, in: false, fresh: false })
+  const memory = useRef({
+    walker: { x: POINTS.hero[0]!.him, speed: 0, facing: 0 },
+    pet: { x: POINTS.hero[0]!.him + 1.3, speed: 0, turn: 0, side: 1 },
+    turn: 0.25,
+    lean: 0,
+    lift: 0,
+    time: 0,
+    signed: 0,
+    shipped: 0,
+    old: [] as Array<number>,
+    ready: false,
+    warm: false,
+  })
+  const tags = useRef<Array<HTMLElement>>([])
+  const spot = useRef<HTMLElement>(null)
+  const proof = useRef<HTMLElement>(null)
+
+  useEffect(() => () => parts.free(), [parts])
+
+  // Pointing at the hall. The words keep their own clicks.
+  useEffect(() => {
+    const caster = new Raycaster()
+    const at = new Vector2()
+    const find = (event: PointerEvent | MouseEvent) => {
+      if ((event.target as Element).closest?.('[data-solid]')) return null
+      const box = gl.domElement.getBoundingClientRect()
+      if (event.clientY > box.bottom || event.clientY < box.top) return null
+      at.set(
+        ((event.clientX - box.left) / box.width) * 2 - 1,
+        1 - ((event.clientY - box.top) / box.height) * 2,
+      )
+      caster.setFromCamera(at, camera)
+      const robots = [...parts.crew, parts.pet]
+      const things = [...parts.picks.values(), ...robots.map((one) => one.root)]
+      const hit = caster.intersectObjects(things, true)[0]
+      if (!hit) return null
+      const robot = robots.find((one) => {
+        let object: Object3D | null = hit.object
+        while (object && object !== one.root) object = object.parent
+        return object !== null
+      })
+      return robot ?? hit.object.name
+    }
+    const move = (event: PointerEvent) => {
+      pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1
+      pointer.current.y = 1 - (event.clientY / window.innerHeight) * 2
+      pointer.current.in = event.pointerType === 'mouse'
+      if (event.pointerType !== 'mouse') return
+      const hit = find(event)
+      const key = typeof hit === 'string' ? hit : ''
+      if (key || guide.hover.startsWith('hall:')) guide.point(key && `hall:${key}`)
+      document.body.style.cursor = hit ? 'pointer' : ''
+    }
+    const press = (event: MouseEvent) => {
+      const hit = find(event)
+      if (!hit) return
+      if (hit instanceof Robot) return hit.poke()
+      const dash = hit.lastIndexOf('-')
+      guide.go(hit.slice(0, dash) as StopId, Number(hit.slice(dash + 1)))
+    }
+    const leave = () => (pointer.current.in = false)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('click', press)
+    document.addEventListener('pointerleave', leave)
     return () => {
-      watcher.disconnect()
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onResize)
-      window.removeEventListener('pointermove', onPointer)
-      window.removeEventListener('click', onClick)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('click', press)
+      document.removeEventListener('pointerleave', leave)
+      document.body.style.cursor = ''
     }
-  }, [camera, invalidate, still, paused])
+  }, [camera, gl, parts])
 
-  useFrame((_, delta) => {
+  useFrame((_, passed) => {
     const m = memory.current
-    // A tab that slept must not wake up a minute ahead. A picture drawn because of a scroll takes no time.
-    const dt = paused ? 0 : still ? (m.beat ? BEAT : 0) : Math.min(delta, 0.1)
-    m.beat = false
-    m.time += dt
-    resolution.set(gl.domElement.width, gl.domElement.height)
+    const calm = still || line.paused
+    const dt = Math.min(passed, 0.1)
+    if (!calm) m.time += dt
+    const { place } = guide
+    const band = matchMedia(BAND).matches
+    gl.getDrawingBufferSize(resolution.value)
 
-    // The floor is the visitor's: the jobs of the first screen stay there.
-    if (view.shot === 'method' && !floor.visited && floor.world.nextId > 1) {
-      floor.clear()
-      m.after = DOOR_UNTIL
-      m.ages.clear()
-      m.leaving.clear()
+    // ---- the camera: both stops' framings, mixed by how far the way between them has come
+    const here = STOPS[place.before]!
+    const next = STOPS[Math.min(place.before + 1, STOPS.length - 1)]!
+    const t = still ? Math.round(place.between) : MathUtils.smoothstep(place.between, 0, 1)
+    const a = openPart(here, band, size.width, size.height)
+    const b = openPart(next, band, size.width, size.height)
+    const open = {
+      x0: MathUtils.lerp(a.x0, b.x0, t),
+      x1: MathUtils.lerp(a.x1, b.x1, t),
+      y0: MathUtils.lerp(a.y0, b.y0, t),
+      y1: MathUtils.lerp(a.y1, b.y1, t),
     }
-    floor.tick(dt)
-    const { world } = floor
-    // The first screen shows the work again and again, until the visitor gives a job.
-    m.idle = floor.busy || view.shot !== 'hero' ? 0 : m.idle + dt
-    if (!still && !floor.visited && m.idle > (world.nextId === 1 ? 0.8 : REST)) {
-      m.idle = 0
-      floor.drop(...INTRO, false)
-    }
-
-    m.show = Math.max(0, m.show - dt)
-    if (world.nextId !== m.nextId) {
-      m.nextId = world.nextId
-      m.show = SHOW
-    }
-
-    // The camera moves in while a job is read, and stays to see it leave.
-    const read = floor.review * REVIEW_SECONDS
-    m.after = read > CUT_IN ? 0 : m.after + dt
-    const close = read > CUT_IN || m.after < HOLD
-    const out = m.after < DOOR_UNTIL
-    const inside = close ? 'review' : out ? 'door' : 'method'
-    const name = view.shot !== 'method' ? view.shot : m.show > 0 ? 'method' : inside
-    const cut = m.shot !== name
-    m.since = cut ? 0 : m.since + dt
-    if (cut) {
-      if (m.shot && !still && !paused) {
-        gl.render(scene, camera)
-        m.dissolve?.start(gl.domElement, close || out ? 8 : undefined)
-      }
-      m.shot = name
-      document.documentElement.dataset.picture = name
-    }
-    const shot: Shot = SHOTS[name]
-    // Nothing dark behind his head in the close shot.
-    parts.aside.visible = name !== 'hero' && name !== 'review'
-
-    // Camera: fixed, with a slow drift that follows the scroll.
-    const lens = camera as PerspectiveCamera
-    const portrait = size.width / size.height < 0.9
-    const near = name === 'hero' || (portrait && name === 'method')
-    const gateAt = near ? GATE_NEAR : GATE
-    parts.door.position.x = gateAt.x
-    parts.door.scale.setScalar(gateAt.scale)
-    const frame = portrait ? shot.tall : shot.wide
-    // On tall screens the page ends on him and his desk, without half a sign beside him.
-    const alone = portrait && name === 'contact'
-    parts.line.visible = !alone
-    // Over his shoulder only a corner of the counter would show, below the words.
-    parts.line.children[0]!.visible = name !== 'door'
-    let { fov } = frame
-    let lift = frame.shift[1]
-    /** Makes `metres` of the subject fill a band of the screen, whatever its size. */
-    const fit = (metres: number, band: { middle: number; height: number }) => {
-      const distance = Math.hypot(...frame.eye.map((value, axis) => value - frame.look[axis]!))
-      fov = MathUtils.radToDeg(2 * Math.atan(metres / band.height / 2 / distance))
-      lift = 0.5 - band.middle
-    }
-    if (portrait && frame.metres) {
-      const band = name === 'hero' ? view.band : view.gap
-      const across = ((frame.across ?? 0) * band.height * size.height) / size.width
-      fit(Math.max(frame.metres, across), band)
-    }
-    // The two pictures of the whole line keep their width on squarer screens, so the door stays in.
-    const squarer = (1.6 * size.height) / size.width
-    if (!portrait && (name === 'hero' || name === 'method') && squarer > 1)
-      fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov / 2)) * squarer))
-    // A low, wide band has room to spare: he steps aside for the words in its corner.
-    // Under the heading of a short phone there is less room, so the camera takes in more.
-    if (portrait && name === 'method' && view.room < 0.46)
-      fov = MathUtils.radToDeg(
-        2 * Math.atan((Math.tan(MathUtils.degToRad(fov / 2)) * 0.46) / view.room),
-      )
-
-    const low = portrait && name === 'hero' && lens.aspect > view.band.height * 2
-    const aside = low ? 0.1 : frame.shift[0]
-    if (name === 'review') fit(1.78, view.floor)
-    if (name === 'door') fit(3, view.floor)
-    if (name === 'method') lift = 0.5 - view.floor.middle
-    // The plate above is as wide as the page: he comes up with the page, below it.
-    if (name === 'experience' && !portrait) lift = -view.cover
-    const drift = still ? 0 : (view.progress - 0.3) * 0.5
-    lens.position.set(frame.eye[0] + drift, frame.eye[1], frame.eye[2])
-    lens.lookAt(...frame.look)
-    lens.fov = fov
-    lens.aspect = size.width / size.height
-    lens.setViewOffset(
-      size.width,
-      size.height,
-      -aside * size.width,
-      lift * size.height,
+    const wide = (open.x1 - open.x0) * size.width
+    const high = (open.y1 - open.y0) * size.height
+    const aspect = wide / high
+    const frame = (stop: StopId) => Math.max(FRAMES[stop].h, FRAMES[stop].w / aspect)
+    const metres = MathUtils.lerp(frame(here), frame(next), t)
+    const aim = MathUtils.lerp(FRAMES[here].y, FRAMES[next].y, t)
+    const near = POINTS[STOPS[place.stop]!][place.point]!
+    // Halfway between the thing and the place he stands for it, so both are in the picture.
+    const focus = still ? (near.x + near.him) / 2 : (place.x + place.him) / 2
+    const away = metres / (2 * Math.tan(MathUtils.degToRad(LENS / 2)))
+    const quick = calm ? 1 : 1 - Math.exp(-dt * 4)
+    const look = pointer.current
+    m.lean += ((look.in && !calm ? look.x : 0) * 0.22 - m.lean) * quick
+    m.lift += ((look.in && !calm ? look.y : 0) * 0.1 - m.lift) * quick
+    camera.fov = LENS
+    camera.near = 0.5
+    camera.far = 60
+    camera.position.set(focus + m.lean, aim + 0.34 + m.lift, PLANE + away)
+    camera.lookAt(focus + m.lean * 0.25, aim, PLANE)
+    camera.aspect = aspect
+    camera.setViewOffset(
+      wide,
+      high,
+      -open.x0 * size.width,
+      -open.y0 * size.height,
       size.width,
       size.height,
     )
+    camera.updateMatrixWorld()
+    parts.evening.position.x = camera.position.x * 0.9 + 7
 
-    // The figure.
-    const { figure, torso, head, armL, armR, foreL, foreR } = parts
-    const { at, turn } = { ...POSES[shot.pose], ...frame }
-    figure.position.set(...at)
-    figure.rotation.y = turn
-    // That camera stands where his elbow is.
-    figure.visible = name !== 'door'
-    const reading = shot.pose === 'counter' && read > 0
-    m.attend = cut || still ? Number(reading) : damp(m.attend, Number(reading), 9, dt)
-    const breath = still ? 0 : Math.sin(m.time * 1.7)
-
-    // Measured from the plain pose, so where he looks never depends on the picture before.
-    torso.rotation.set(0, 0, 0)
-    head.updateWorldMatrix(true, false)
-    const spot = new Vector3().setFromMatrixPosition(head.matrixWorld)
-    const facing = Math.atan2(lens.position.x - spot.x, lens.position.z - spot.z) - turn
-    const toCamera = MathUtils.euclideanModulo(facing + Math.PI, Math.PI * 2) - Math.PI
-    lens.updateProjectionMatrix()
-    lens.updateMatrixWorld()
-    const seen = spot.clone().project(lens)
-    const wide = Math.min(lens.aspect, 1.8)
-    const aimX = view.pointed && !still ? (view.pointerX - seen.x) * wide * 0.55 : 0
-    const aimY = view.pointed && !still ? (view.pointerY - seen.y) * 0.4 : 0
-    // At the desk the work comes first: a glance over the shoulder, not a stare.
-    const reach = shot.pose === 'desk' ? 0.55 : 1
-    const yaw = MathUtils.clamp(toCamera * reach + aimX, -1.15, 1.15) * (1 - m.attend)
-    // From a high camera the face would be all hair, so he looks up to it.
-    const away = Math.hypot(lens.position.x - spot.x, lens.position.z - spot.z)
-    const rise = Math.atan2(lens.position.y - spot.y, away)
-    const pitch = MathUtils.clamp(-aimY - rise * 0.8, -0.45, 0.2)
-    m.yaw = cut || still ? yaw : damp(m.yaw, yaw, 7, dt)
-    m.pitch = cut || still ? pitch : damp(m.pitch, pitch, 7, dt)
-    m.look = cut || still ? headAt(read) : damp(m.look, headAt(read), 16, dt)
-    // One nod for the visitor who gets as far as Contact.
-    const hello = name === 'contact' && !still && m.since > 0.7 && m.since < 1 ? 0.4 : 0
-    m.hello = damp(m.hello, hello, 18, dt)
-    // Turned first, then nodding: down is down from where he faces.
-    head.rotation.order = 'YXZ'
-    head.rotation.set(
-      MathUtils.lerp(m.pitch, m.look, m.attend) + m.hello,
-      // At the desk from the side the glasses would be one dark bar, so the head turns further than he does.
-      m.yaw * 0.72 + m.attend * (name === 'hero' ? -0.1 : 0.62) + (shot.pose === 'desk' ? 0.5 : 0),
-      0,
+    // ---- him
+    const goal = still ? POINTS[STOPS[place.stop]!][place.point]!.him : place.him
+    const side = (metres * (size.width / high)) / 2
+    const before = m.walker.x
+    m.walker = still
+      ? { x: goal, speed: 0, facing: 0 }
+      : walkTo(
+          m.walker,
+          goal,
+          dt,
+          Math.max(2.6, metres * aspect * 0.5 + 0.9 + Math.abs(focus - goal)),
+        )
+    const jumped = Math.abs(m.walker.x - before) > 1
+    const lane = laneAt(m.walker.x)
+    const slope = (laneAt(m.walker.x + 0.05) - laneAt(m.walker.x - 0.05)) / 0.1
+    const moved = jumped ? 0 : Math.hypot(m.walker.x - before, lane - laneAt(before))
+    const thing = POINTS[STOPS[place.stop]!][place.point]!
+    const toThing = Math.sign(thing.x - m.walker.x) || 1
+    const stop = STOPS[place.stop]!
+    const walking = Math.abs(m.walker.speed) > 0.12
+    const turn = walking
+      ? m.walker.facing * 1.36 - Math.atan(slope)
+      : stop === 'hero' || stop === 'contact'
+        ? 0.12
+        : toThing * 0.42
+    const gap = MathUtils.euclideanModulo(turn - m.turn + Math.PI, Math.PI * 2) - Math.PI
+    m.turn += calm ? gap : gap * (1 - Math.exp(-dt * 7))
+    const desk = stop === 'method' && place.point === DESK
+    if (line.world.shipped !== m.shipped) {
+      m.shipped = line.world.shipped
+      m.signed = desk ? 2 : 0
+    }
+    m.signed = Math.max(0, m.signed - dt)
+    const gesture: Gesture =
+      m.signed > 1.65
+        ? 'stamp'
+        : walking
+          ? 'rest'
+          : stop === 'contact'
+            ? 'wave'
+            : stop === 'hero'
+              ? 'rest'
+              : desk
+                ? 'think'
+                : 'show'
+    // He looks where the visitor points. Otherwise at the thing, and at the visitor now and then.
+    const glance = m.time % 7 < 2.6 || stop === 'hero' || stop === 'contact'
+    const eyes = new Vector3(m.walker.x, 1.6, lane).project(camera)
+    const follow =
+      look.in && !calm && !walking
+        ? (look.x - eyes.x) * 0.9
+        : glance || calm
+          ? 0.05
+          : toThing * 0.85
+    parts.light(parts.himLight, m.walker.x)
+    parts.him.mesh.position.set(m.walker.x, 0, lane)
+    parts.him.mesh.rotation.y = m.turn
+    parts.him.update(
+      {
+        moved,
+        speed: Math.abs(m.walker.speed) * Math.hypot(1, slope),
+        turn: m.turn,
+        look: walking ? -m.turn * 0.34 : follow - m.turn * 0.7,
+        nod: desk ? 0.35 : look.in && !calm && !walking ? (eyes.y - look.y) * 0.18 : 0,
+        gesture,
+        side: toThing as 1 | -1,
+      },
+      calm ? 0 : dt,
+      still,
     )
-    torso.rotation.set(m.attend * 0.06 + breath * 0.006, m.yaw * 0.28, 0)
+    parts.shadows[0]!.position.set(m.walker.x, 0.02, lane)
 
-    if (shot.pose === 'desk') {
-      const tap = still ? 0 : 1
-      armL.rotation.set(-0.2, 0, 0.05)
-      armR.rotation.set(-0.2, 0, -0.05)
-      foreL.rotation.set(-0.62 + tap * Math.max(0, Math.sin(m.time * 11)) * 0.07, 0, 0)
-      foreR.rotation.set(-0.62 + tap * Math.max(0, Math.sin(m.time * 13 + 1)) * 0.07, 0, 0)
-    } else if (shot.pose === 'greet') {
-      armL.rotation.set(0.04, 0, 0.06)
-      foreL.rotation.set(-0.15, 0, 0)
-      armR.rotation.set(0.04, 0, -0.06)
-      foreR.rotation.set(-0.15, 0, 0)
-    } else {
-      // One hand rests on the counter. The other goes up, and comes down on the crate.
-      const up = reading && !still ? MathUtils.smoothstep(read, STAMP - 0.4, STAMP - 0.12) : 0
-      const down = reading ? MathUtils.smoothstep(read, STAMP - 0.1, STAMP) : 0
-      const lift = up - down
-      armL.rotation.set(
-        -0.14 - m.attend * (0.5 + lift * 0.9 + down * 0.66),
-        0,
-        0.07 + m.attend * (0.3 + lift * 0.5),
-      )
-      foreL.rotation.set(-0.5 - m.attend * (0.5 - down * 0.9), 0, 0)
-      parts.stamp.visible = up > 0
-      armR.rotation.set(-0.12 - m.attend * 0.12, 0, -0.07)
-      foreR.rotation.set(-0.3 - m.attend * 0.45, 0, 0)
+    // ---- the little robot that comes along
+    if (walking) m.pet.side = -m.walker.facing
+    // By the line it stays at the door, out of the way of the five at work.
+    const behind =
+      stop === 'method'
+        ? PADS[0]! - 1.25
+        : goal + (walking ? m.pet.side * PET.gap : stop === 'hero' ? 1.1 : -toThing * PET.gap)
+    const pet = still
+      ? { x: behind, speed: 0 }
+      : Math.abs(behind - m.pet.x) > side + 3
+        ? { x: behind - Math.sign(behind - m.pet.x) * (side + 1.5), speed: 0 }
+        : glide(m.pet.x, m.pet.speed, behind, dt, 3.4, 6)
+    // Where he changes lanes he crosses the robot's, and it makes way for him.
+    const room = Math.sqrt(Math.max(0, 0.65 ** 2 - (lane - PET.z) ** 2))
+    if (Math.abs(pet.x - m.walker.x) < room) {
+      pet.x = m.walker.x + (Math.sign(m.pet.x - m.walker.x) || 1) * room
+      pet.speed = 0
     }
+    const rolled = Math.abs(pet.x - m.pet.x) > 1 ? 0 : pet.x - m.pet.x
+    const fast = Math.abs(pet.speed) > 0.1
+    m.pet.x = pet.x
+    m.pet.speed = pet.speed
+    m.pet.turn = fast
+      ? Math.sign(pet.speed) * (Math.PI / 2)
+      : MathUtils.clamp((m.walker.x - pet.x) * 0.5, -0.6, 0.6)
+    parts.light(parts.pet.light, pet.x)
+    parts.pet.update(
+      {
+        x: pet.x,
+        z: PET.z,
+        moved: rolled,
+        turn: m.pet.turn,
+        feeling: fast
+          ? 'focus'
+          : stop === 'contact' || stop === 'education'
+            ? 'happy'
+            : stop === 'skills'
+              ? 'think'
+              : 'open',
+        holding: 0,
+        look:
+          look.in && !calm
+            ? look.x * 0.6 - m.pet.turn
+            : MathUtils.clamp((m.walker.x - pet.x) * 0.3, -0.5, 0.5),
+      },
+      calm ? 0 : dt,
+      still,
+    )
+    parts.shadows[1]!.position.set(pet.x, 0.02, PET.z)
 
-    // The agents.
-    world.units.forEach((unit, index) => {
-      const part = parts.units[index]!
-      const dx = unit.x - part.x
-      const dz = unit.z - part.z
-      const moved = Math.hypot(dx, dz)
-      part.x = unit.x
-      part.z = unit.z
-      const { object, left, right } = part
-      // The others wait close to those cameras.
-      object.visible =
-        name === 'hero' ? index === 1 : name === 'contact' ? index === 0 : name !== 'review'
-      if (moved > 0.0005 && moved < 1) {
-        const turn = Math.atan2(dx, dz)
-        const gap =
-          MathUtils.euclideanModulo(turn - object.rotation.y + Math.PI, Math.PI * 2) - Math.PI
-        object.rotation.y += gap * Math.min(1, dt * 9)
-        part.pace += moved * 11
-      } else if (unit.job === null) {
-        // Nothing to do: face the visitor.
-        const turn = Math.atan2(lens.position.x - unit.x, lens.position.z - unit.z)
-        const gap =
-          MathUtils.euclideanModulo(turn - object.rotation.y + Math.PI, Math.PI * 2) - Math.PI
-        object.rotation.y += gap * (still ? 1 : Math.min(1, dt * 4))
-        part.pace = 0
+    // ---- the line
+    const close = here === 'method' || next === 'method'
+    if (close) {
+      if (!m.warm) {
+        // The line has been at work before the visitor came.
+        for (let i = 0; i < 30 * 26; i++) line.tick(1 / 30)
+        m.warm = true
+        if (still) line.finish()
       }
-      left.rotation.x = Math.sin(part.pace) * 0.6
-      right.rotation.x = -Math.sin(part.pace) * 0.6
-      object.position.set(unit.x, Math.abs(Math.sin(part.pace)) * 0.035, unit.z)
-    })
-
-    // The crates.
-    const place: Record<JobStage, number> = {
-      waiting: 0,
-      claimed: 0,
-      carried: 0.62,
-      review: COUNTER.y,
-      shipped: COUNTER.y,
+      if (!still) line.tick(dt)
+      const { world } = line
+      parts.light(parts.crateLight, focus)
+      parts.crew.forEach((robot, k) => {
+        const now = world.robots[k]!
+        const old = m.old[k] ?? now.x
+        m.old[k] = now.x
+        const working = now.mode === 'work'
+        const turnTo = working
+          ? Math.PI * 0.9
+          : ['idle', 'lift', 'back'].includes(now.mode)
+            ? now.mode === 'idle'
+              ? -0.5
+              : -Math.PI / 2
+            : Math.PI / 2
+        parts.light(robot.light, now.x)
+        robot.update(
+          {
+            x: now.x,
+            z: LINE_Z,
+            moved: now.x - old,
+            turn: turnTo,
+            feeling: feeling(world, k),
+            holding: now.crate ? 1 : 0,
+            look: now.mode === 'idle' ? 0.4 : 0,
+          },
+          calm ? 0 : dt,
+          still,
+        )
+        parts.shadows[k + 2]!.position.set(now.x, 0.03, LINE_Z)
+        const tag = tags.current[k]
+        if (tag) {
+          const at = new Vector3(now.x, 1.02, LINE_Z).project(camera)
+          // On a small screen two robots that meet at a pad would have one label over the other.
+          const beside = new Vector3(world.robots[place.point]?.x, 1.02, LINE_Z).project(camera)
+          const over = Math.abs(at.x - beside.x) * size.width < 260
+          const seen =
+            stop === 'method' && Math.abs(at.x) < 1.1 && (k === place.point || !over || !band)
+          tag.hidden = !seen
+          if (seen)
+            tag.style.transform = `translate(${((at.x + 1) / 2) * size.width}px, ${((1 - at.y) / 2) * size.height}px) translate(-50%, -100%)`
+        }
+      })
+      placeBoxes(parts, calm ? 0 : dt, still)
     }
-    let gate = 0
-    parts.crates.forEach(({ crate, open: blue, done }, index) => {
-      const job = world.jobs[index]
-      crate.visible = Boolean(job)
-      if (!job) return
-      let { x, z } = job
-      let y = place[job.stage]
-      const age = (m.ages.get(job.id) ?? 0) + dt
-      m.ages.set(job.id, age)
-      // A new job drops onto the floor.
-      if (!still && job.stage === 'claimed') y = Math.max(0, 1.2 - age * age * 14)
-      if (job.stage === 'review') {
-        // From the agent's hands up onto the counter, in view of the wide camera.
-        const up = still ? 1 : MathUtils.clamp(read / 0.35, 0, 1)
-        x = MathUtils.lerp(HANDOVER.x, READING.x, up)
-        y = MathUtils.lerp(place.carried, COUNTER.y, up) + Math.sin(up * Math.PI) * 0.3
-        z = MathUtils.lerp(HANDOVER.z, READING.z, up)
+    if (proof.current) {
+      const at = new Vector3(PADS[DESK]! + 0.3, 0.82, LINE_Z).project(camera)
+      const seen = desk && (m.signed > 0 || line.world.pads[DESK] !== null)
+      proof.current.hidden = !seen
+      if (seen) {
+        // Over the desk, to the right of him, and never past the edge of the screen.
+        const left = Math.min(
+          ((at.x + 1) / 2) * size.width,
+          size.width - proof.current.offsetWidth - 8,
+        )
+        proof.current.style.transform = `translate(${left}px, ${((1 - at.y) / 2) * size.height}px) translateY(-100%)`
       }
-      if (job.stage === 'shipped') {
-        const gone = (m.leaving.get(job.id) ?? 0) + dt
-        m.leaving.set(job.id, gone)
-        // He lets go first, and it is through the door as the count goes up.
-        const along = Math.max(0, gone - 0.35) / (BELT_SECONDS - 0.35)
-        x = READING.x + along * (gateAt.x - READING.x + 0.4)
-        z = MathUtils.lerp(READING.z, COUNTER.z, Math.min(along * 5, 1))
-        gate = along > 0.55 && along < 1 ? 1 : 0
-        crate.visible = along < 1
+    }
+    for (const robot of parts.crew) robot.root.visible = close
+    parts.shadows.forEach((shade, k) => (shade.visible = k < 2 || close))
+    if (!close) for (const tag of tags.current) tag.hidden = true
+
+    // ---- what the visitor points at, or what the lit line is about
+    const key = guide.hover.replace('hall:', '') || `${stop}-${place.point}`
+    let named = false
+    const pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(m.time * 3.4)
+    for (const [name, mesh] of parts.picks) {
+      const uniforms = mesh.material.uniforms
+      const on = name === key || (key === 'education-1' && /^education-[2-4]$/.test(name)) ? 1 : 0
+      uniforms.uPick!.value += (on - uniforms.uPick!.value) * (calm ? 1 : 1 - Math.exp(-dt * 8))
+      uniforms.uPulse!.value = pulse
+      if (on && spot.current) {
+        const { min, max } = mesh.geometry.boundingBox!
+        const at = new Vector3((min.x + max.x) / 2, max.y + 0.1, max.z).project(camera)
+        named = spot.current.textContent !== '' && Math.abs(at.x) < 1
+        if (named)
+          spot.current.style.transform = `translate(${((at.x + 1) / 2) * size.width}px, ${((1 - at.y) / 2) * size.height}px) translate(-50%, -100%)`
       }
-      // The close shot is about the one on the counter.
-      if (name === 'review' && job.stage !== 'review' && job.stage !== 'shipped')
-        crate.visible = false
-      const carrier = world.units.findIndex((unit) => unit.job === job.id)
-      const lift =
-        job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.position.y : 0
-      crate.position.set(x, y + lift, z)
-      crate.rotation.y =
-        job.stage === 'carried' && carrier >= 0 ? parts.units[carrier]!.object.rotation.y : 0
-      const stamped = job.stage === 'shipped' || (job.stage === 'review' && read >= STAMP)
-      blue.visible = !stamped
-      done.visible = stamped
-      crate.children[2]!.visible = job.stage === 'waiting' || job.stage === 'claimed'
-    })
-    const shut = gate ? 0.35 : 1
-    parts.shutter.scale.y = still ? shut : damp(parts.shutter.scale.y, shut, 7, dt)
+      if (name.startsWith('projects-')) mesh.position.z = uniforms.uPick!.value * 0.16
+    }
+    if (spot.current) spot.current.hidden = !named
+    const game =
+      Number((key.startsWith('projects-') ? key : '').slice(9)) ||
+      (stop === 'projects' ? place.point : 0)
+    ;((parts.tv.material as ShaderMaterial).uniforms.uRect!.value as Vector4).copy(
+      rectOf(parts.kit, `tv${game}`),
+    )
 
     gl.render(scene, camera)
-    if (!m.ready) {
+    if (!m.ready && guide.live) {
       m.ready = true
+      tags.current = [...document.querySelectorAll<HTMLElement>('.tag')]
+      spot.current = document.querySelector('.spot')
+      proof.current = document.querySelector('.proof')
       onReady()
     }
   }, 1)
@@ -601,10 +582,114 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
   return <primitive object={parts.root} />
 }
 
-/** About 360 rows fill the window. Small phones, upright or not, get single pixels, or the signs cannot be read. */
+/** Crates with weight: they are carried, set down, drop the last bit and bounce once. */
+function placeBoxes(parts: Scene, dt: number, still: boolean) {
+  const { world } = line
+  const quick = (rate: number) => (still ? 1 : 1 - Math.exp(-dt * rate))
+  const claim = (id: number) => {
+    let box = parts.boxes.find((one) => one.id === id)
+    if (!box) {
+      box = parts.boxes.find((one) => one.id === 0)
+      if (!box) return null
+      Object.assign(box, { id, x: PADS[0], y: still ? 0.35 : 1.7, z: LINE_Z, fall: 0, gone: 0 })
+    }
+    return box
+  }
+  const seen = new Set<number>()
+  const dress = (box: (typeof parts.boxes)[number], label: string, turn = 0) => {
+    box.body.visible = true
+    box.body.position.set(box.x, box.y, box.z)
+    box.body.rotation.y = turn
+    ;((box.label.material as ShaderMaterial).uniforms.uRect!.value as Vector4).copy(
+      rectOf(parts.kit, label),
+    )
+  }
+
+  world.pads.forEach((crate, k) => {
+    if (!crate) return
+    const box = claim(crate.id)
+    if (!box) return
+    seen.add(crate.id)
+    box.x += (PADS[k]! - box.x) * quick(12)
+    box.z += (LINE_Z - box.z) * quick(7)
+    const top = 0.35
+    if (still) box.y = top
+    for (let left = dt; left > 1e-5; left -= 1 / 120) {
+      const h = Math.min(left, 1 / 120)
+      box.fall -= 9.8 * h
+      box.y += box.fall * h
+      if (box.y < top) {
+        box.y = top
+        box.fall = box.fall < -0.5 ? -box.fall * 0.28 : 0
+      }
+    }
+    dress(box, crate.returned && k === 1 ? 'labelBack' : k === DESK ? 'labelDone' : 'labelOpen')
+  })
+
+  world.robots.forEach((robot, k) => {
+    if (!robot.crate) return
+    const box = claim(robot.crate.id)
+    if (!box) return
+    seen.add(robot.crate.id)
+    const body = parts.crew[k]!
+    const up =
+      robot.mode === 'lift' && !still
+        ? MathUtils.smoothstep(robot.since / SECONDS.lift, 0.15, 0.9)
+        : 1
+    const held = {
+      x: robot.x + Math.sin(body.heading) * SIZE.hold,
+      z: LINE_Z + Math.cos(body.heading) * SIZE.hold,
+    }
+    const from = PADS[k]!
+    box.x = MathUtils.lerp(from, held.x, up)
+    box.z = MathUtils.lerp(LINE_Z, held.z, up)
+    box.y = MathUtils.lerp(0.35, 0.33 + body.root.position.y, up) + Math.sin(up * Math.PI) * 0.1
+    box.fall = 0
+    dress(
+      box,
+      robot.crate.returned && k === 1 ? 'labelBack' : 'labelOpen',
+      up === 1 ? body.heading : 0,
+    )
+  })
+
+  if (world.rail) {
+    const box = claim(world.rail.crate.id)
+    if (box) {
+      seen.add(box.id)
+      box.x = world.rail.x
+      box.y += (1.93 - box.y) * quick(5)
+      box.z += (LINE_Z - 1.05 - box.z) * quick(5)
+      box.fall = 0
+      dress(box, 'labelBack', still ? 0 : Math.sin((world.rail.x - RAIL.to) * 2) * 0.12)
+    }
+  }
+
+  // Signed: into the lorry.
+  for (const box of parts.boxes) {
+    if (!box.id || seen.has(box.id)) continue
+    box.gone += still ? 2 : dt
+    const go = Math.min(box.gone / 0.9, 1)
+    box.body.visible = go < 1
+    if (go >= 1) {
+      box.id = 0
+      continue
+    }
+    const k = MathUtils.smoothstep(go, 0, 1)
+    box.x = MathUtils.lerp(PADS[DESK]!, hall.line.truck + 0.1, k)
+    box.z = MathUtils.lerp(LINE_Z, BACK + 0.5, k)
+    box.y = MathUtils.lerp(0.35, 0.5, k) + Math.sin(k * Math.PI) * 0.75
+    dress(box, 'labelDone', k * 1.2)
+  }
+}
+
+/** Near 540 rows of picture whatever the screen, in whole screen pixels. */
 function pixelSize() {
-  const small = window.innerWidth < 380 || window.innerHeight < 440
-  return Math.max(small ? 1 : 2, Math.round(window.innerHeight / 360))
+  const h = window.innerHeight
+  return matchMedia(BAND).matches || h < 620 ? 1 : h < 1300 ? 2 : 3
+}
+
+function Loaded(props: { still: boolean; onReady: () => void }) {
+  return <Hall assets={use(models())} {...props} />
 }
 
 export default function Stage({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {
@@ -626,18 +711,16 @@ export default function Stage({ onReady, onLost }: { onReady: () => void; onLost
   return (
     <Canvas
       dpr={1 / pixel}
-      frameloop="demand"
       flat
-      gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
-      camera={{ near: 0.1, far: 40 }}
+      gl={{ antialias: false, powerPreference: 'low-power' }}
       onCreated={({ gl }) => {
-        gl.setClearAlpha(0)
+        gl.setClearColor(new Color('#2a1c2c'))
         gl.domElement.addEventListener('webglcontextlost', onLost)
       }}
     >
       {/* Without its own boundary the canvas is hidden, at zero size, while the models load. */}
       <Suspense fallback={null}>
-        <Floor still={still} onReady={onReady} />
+        <Loaded still={still} onReady={onReady} />
       </Suspense>
     </Canvas>
   )

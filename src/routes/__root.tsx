@@ -1,4 +1,5 @@
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url'
+import jersey from '@fontsource/jersey-25/files/jersey-25-latin-400-normal.woff2?url'
 import departure from '@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2?url'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { person, site } from '../data/cv'
@@ -14,7 +15,7 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title },
       { name: 'description', content: description },
-      { name: 'theme-color', content: '#14151b' },
+      { name: 'theme-color', content: '#1f1522' },
       { property: 'og:type', content: 'profile' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
@@ -24,11 +25,12 @@ export const Route = createRootRoute({
       { property: 'og:image:height', content: '630' },
       {
         property: 'og:image:alt',
-        content: `A low polygon figure of ${person.name} in black sunglasses, behind a counter marked Review`,
+        content: `A low polygon figure of ${person.name} in his workshop, with the robots he directs`,
       },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
+      { rel: 'preload', href: jersey, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
       { rel: 'preload', href: departure, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
       { rel: 'preload', href: archivo, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: css },
