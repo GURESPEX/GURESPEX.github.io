@@ -41,7 +41,7 @@ export const SHOTS = {
   method: {
     pose: 'counter',
     wide: { eye: [-3.0, 3.0, 8.6], look: [1.0, 0.95, 1.7], fov: 44, shift: [0, 0.14] },
-    tall: { eye: [-2.6, 3.4, 7.6], look: [0, 0.75, 1.75], fov: 50, shift: [0, 0.22] },
+    tall: { eye: [-2.6, 3.4, 7.6], look: [0.1, 0.75, 1.75], fov: 54, shift: [0, 0.22] },
   },
   // The close look while a job is read. It takes over from `method` and is never named by a section.
   review: {

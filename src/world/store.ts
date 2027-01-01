@@ -18,7 +18,7 @@ const SPOTS: Array<[number, number]> = [
 ]
 
 const HOMES: Array<[number, number]> = [
-  [-1.5, 1.1],
+  [-1.15, 1.2],
   [1.7, 2.9],
   [3.6, 2.2],
 ]
