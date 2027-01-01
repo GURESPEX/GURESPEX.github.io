@@ -36,9 +36,9 @@ export const Route = createFileRoute('/cv')({
           <h3>
             <span>
               {job.title}, {job.company}
-            </span>
+            </span>{' '}
             <span>
-              {job.from} to {job.to}
+              | {job.from} to {job.to}
             </span>
           </h3>
           <ul>
@@ -78,9 +78,9 @@ export const Route = createFileRoute('/cv')({
       <h3>
         <span>
           {education.degree}, {education.school}
-        </span>
+        </span>{' '}
         <span>
-          {education.from} to {education.to}
+          | {education.from} to {education.to}
         </span>
       </h3>
       <p>

@@ -24,7 +24,7 @@ export const method: Array<Step> = [
     name: 'Build',
     who: 'me',
     icon: 'clipboard-note',
-    text: 'I turn business requirements and Figma designs into features.',
+    text: 'I turn business requirements and Figma designs into features. Claude Code and OpenCode help.',
   },
   {
     name: 'Test',
@@ -36,7 +36,7 @@ export const method: Array<Step> = [
     name: 'Improve',
     who: 'agent',
     icon: 'robot',
-    text: 'Claude Code and OpenCode help me develop, check and improve code.',
+    text: 'The agents check the code and help me raise its quality.',
   },
   { name: 'Review', who: 'me', icon: 'eye', text: 'I check the code the agents worked on.' },
 ]
@@ -54,7 +54,7 @@ export const focus: Array<Focus> = [
   {
     name: 'AI native development',
     icon: 'robot',
-    text: 'I use AI agents to help develop and improve code, and I have trained text models myself.',
+    text: 'I work with coding agents, and I have trained text models myself.',
     proof:
       'Claude Code, LangChain and Google AI Studio. Five sequence models trained and compared in PyTorch.',
   },

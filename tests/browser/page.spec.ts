@@ -296,7 +296,7 @@ test('every section is one click away, from the row or from the menu @every-engi
   await expect(links).toBeVisible({ visible: !phone })
   if (phone) await menu.click()
   await links.getByRole('link', { name: 'Projects' }).click()
-  await expect(page.getByRole('heading', { name: 'Projects' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeInViewport()
   await expect(links).toBeVisible({ visible: !phone })
 })
 
