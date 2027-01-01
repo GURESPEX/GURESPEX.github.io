@@ -57,8 +57,8 @@ export class Person {
   private lastSpeed = 0
   private hipHeight: number
   private arm = {
-    L: { drop: 0, hinge: new Vector3(), way: new Vector3(), low: new Vector3() },
-    R: { drop: 0, hinge: new Vector3(), way: new Vector3(), low: new Vector3() },
+    L: { drop: 0, hinge: new Vector3(), way: new Vector3(), low: new Vector3(), grip: new Vector3() },
+    R: { drop: 0, hinge: new Vector3(), way: new Vector3(), low: new Vector3(), grip: new Vector3() },
   }
   private pose = { show: 0, wave: 0, stamp: 0, think: 0, side: 1, look: 0, nod: 0 }
   private loose = {
@@ -97,9 +97,12 @@ export class Person {
     for (const s of ['L', 'R'] as const) {
       const way = rest[`fore.${s}`]!.clone().sub(rest[`arm.${s}`]!).normalize()
       const low = rest[`hand.${s}`]!.clone().sub(rest[`fore.${s}`]!).normalize()
+      // The fingers close toward the palm, which faces down in the pose he was built in.
+      const tip = rest[`tips.${s}`]!.clone().sub(rest[`fing.${s}`]!).normalize()
+      const grip = tip.cross(new Vector3(0, -1, 0)).normalize()
       // How far the arm stands out at rest, and the elbow's axis seen from there.
       const out = Math.atan2(way.x, -way.y)
-      this.arm[s] = { drop: -out, hinge: new Vector3(-1, 0, 0).applyAxisAngle(Z, out), way, low }
+      this.arm[s] = { drop: -out, hinge: new Vector3(-1, 0, 0).applyAxisAngle(Z, out), way, low, grip }
     }
   }
 
@@ -198,7 +201,7 @@ export class Person {
       ['L', 1, -1],
       ['R', -1, 1],
     ] as const) {
-      const { drop, hinge, way, low } = this.arm[name]
+      const { drop, hinge, way, low, grip } = this.arm[name]
       const near = Math.max(0, pose.side * out)
       const up = pose.show * near
       const hail = name === 'R' ? pose.wave : 0
@@ -206,7 +209,7 @@ export class Person {
       const chin = name === 'R' ? pose.think : 0
       const pace = Math.cos(wave) * swing * 0.36 * s * effort
       const lift = pace + 0.03 + up * 0.55 + chin * 0.5 + press * 0.95 + hail * 0.25
-      const open = 0.13 + 0.03 * s + up * 0.62 + hail * 1.2 + breath * 0.006
+      const open = 0.06 + 0.03 * s + up * 0.62 + hail * 1.2 + breath * 0.006
       const arm = new Quaternion().setFromAxisAngle(X, -lift)
       arm.multiply(new Quaternion().setFromAxisAngle(Z, drop + open * out))
       // To wave, the whole arm turns about itself, so the elbow bends upward.
@@ -222,12 +225,11 @@ export class Person {
         hail * (0.95 + (still ? 0 : Math.sin(t * 7.5) * 0.28))
       const fore = new Quaternion().setFromAxisAngle(hinge, bend)
       // At rest the palms face the legs, not the visitor.
-      const palm = (1 - Math.max(up, hail, chin)) * 1.15 * out
+      const palm = (1 - Math.max(up, hail, chin)) * -0.45 * out
       fore.multiply(new Quaternion().setFromAxisAngle(low, palm * 0.45))
       if (chin) fore.premultiply(new Quaternion().setFromAxisAngle(Y, chin * 0.7))
       bones[`fore.${name}`]!.quaternion.copy(fore)
-      const curl = 0.3 * (1 - up * 0.8) * (1 - hail * 0.9) + chin * 0.5
-      const grip = hinge.clone().applyAxisAngle(Y, out * 0.9)
+      const curl = 0.42 * (1 - up * 0.8) * (1 - hail * 0.9) + chin * 0.5
       bones[`fing.${name}`]!.quaternion.setFromAxisAngle(grip, curl)
       bones[`tips.${name}`]!.quaternion.setFromAxisAngle(grip, curl * 1.2)
       bones[`hand.${name}`]!.quaternion.setFromAxisAngle(hinge, -0.08 + up * 0.1).multiply(

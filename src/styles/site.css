@@ -1082,10 +1082,10 @@ html:not([data-live]) :is(.now, .controls) {
     height: var(--band);
   }
 
-  /* Words that have been read go under the band. */
+  /* Words that have been read go under the band, and a tap on the band is never a tap on them. */
   .scene {
     z-index: 2;
-    pointer-events: none;
+    pointer-events: auto;
   }
 
   main {
