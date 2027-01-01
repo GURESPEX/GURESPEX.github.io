@@ -7,7 +7,7 @@ import {
   MathUtils,
   Mesh,
   NearestFilter,
-  NearestMipmapNearestFilter,
+  LinearMipmapLinearFilter,
   Object3D,
   PerspectiveCamera,
   Plane,
@@ -46,7 +46,7 @@ const HOLD = 0.85
 const DOOR_UNTIL = 3.5
 /** A new job is shown on the floor this long before the camera goes back to the counter. */
 const SHOW = 1.2
-/** Seconds without a job before one comes by itself. */
+/** Seconds without a job before the next one comes by itself on the first screen. */
 const REST = 5
 /** Where the job on the first screen lies: beside the belt, so the agent carries it along the counter. */
 const INTRO: [number, number] = [1.25, 1.7]
@@ -88,8 +88,8 @@ function usePixelTexture(url: string, repeat = false): Texture {
   const texture = useLoader(TextureLoader, url)
   return useMemo(() => {
     texture.magFilter = NearestFilter
-    // Smaller copies for what is far away: with one size only, the signs lose strokes.
-    texture.minFilter = NearestMipmapNearestFilter
+    // What is far away is averaged, or the signs lose strokes. Close up every texel stays a square.
+    texture.minFilter = LinearMipmapLinearFilter
     texture.flipY = false
     if (repeat) texture.wrapS = texture.wrapT = RepeatWrapping
     texture.needsUpdate = true
@@ -333,17 +333,20 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     m.time += dt
     resolution.set(gl.domElement.width, gl.domElement.height)
 
+    // The floor is the visitor's: the jobs of the first screen stay there.
+    if (view.shot === 'method' && !floor.visited && floor.world.nextId > 1) {
+      floor.clear()
+      m.after = DOOR_UNTIL
+      m.ages.clear()
+      m.leaving.clear()
+    }
     floor.tick(dt)
     const { world } = floor
-    // The first screen shows the work again and again, and a visitor who only watches the floor
-    // gets a job to watch. After their own first job, no others come.
-    const stage = view.shot === 'hero' || view.shot === 'method'
-    m.idle = floor.busy || !stage ? 0 : m.idle + dt
-    const first = world.nextId === 1 && view.shot === 'hero'
-    if (!still && !floor.visited && m.idle > (first ? 0.8 : REST)) {
+    // The first screen shows the work again and again, until the visitor gives a job.
+    m.idle = floor.busy || view.shot !== 'hero' ? 0 : m.idle + dt
+    if (!still && !floor.visited && m.idle > (world.nextId === 1 ? 0.8 : REST)) {
       m.idle = 0
-      if (view.shot === 'hero') floor.drop(...INTRO, false)
-      else floor.give(false)
+      floor.drop(...INTRO, false)
     }
 
     m.show = Math.max(0, m.show - dt)
@@ -384,6 +387,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     // On tall screens the page ends on him and his desk, without half a sign beside him.
     const alone = portrait && name === 'contact'
     parts.line.visible = !alone
+    // Over his shoulder only a corner of the counter would show, below the words.
+    parts.line.children[0]!.visible = name !== 'door'
     let { fov } = frame
     let lift = frame.shift[1]
     /** Makes `metres` of the subject fill a band of the screen, whatever its size. */
@@ -469,7 +474,8 @@ function Floor({ still, onReady }: { still: boolean; onReady: () => void }) {
     head.rotation.order = 'YXZ'
     head.rotation.set(
       MathUtils.lerp(m.pitch, m.look, m.attend) + m.hello,
-      m.yaw * 0.72 + m.attend * 0.62,
+      // At the desk from the side the glasses would be one dark bar, so the head turns further than he does.
+      m.yaw * 0.72 + m.attend * 0.62 + (shot.pose === 'desk' ? 0.5 : 0),
       0,
     )
     torso.rotation.set(m.attend * 0.06 + breath * 0.006, m.yaw * 0.28, 0)

@@ -113,7 +113,7 @@ export const jobs: Array<Job> = [
   {
     from: 'Jun 2024',
     to: 'Oct 2024',
-    company: 'College of Computing, Khon Kaen University',
+    company: 'Khon Kaen University',
     title: 'Teaching Assistant, Database Architecture Analysis and Design',
     place: 'Khon Kaen, Thailand',
     points: [
@@ -194,6 +194,7 @@ export const skills: Array<{ name: string; icon: IconName; items: Array<string> 
     icon: 'cpu',
     items: [
       'Claude Code',
+      'OpenCode',
       'LangChain',
       'Google AI Studio',
       'NLP',
